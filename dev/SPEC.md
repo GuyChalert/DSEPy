@@ -1,0 +1,239 @@
+# DSEPy-plus: specification of the added features
+
+Written 2026-12-17 from the user's request. **This file is the contract.** The user's own words are
+in §1, word for word. §2 onward breaks them into work packages E0-E7 with the
+open questions. An item marked **U-question** waits for the user's answer. Until they answer, the
+supervisor may build the parts that do not depend on it, with a choice marked "own choice (to confirm)".
+
+## 0. Ground rules from the user
+
+- Work in the fork `GuyChalert/DSEPy` (upstream `adririquelme/DSEPy`), branch `dsepy-plus`.
+  **No pull request to upstream until the user says so.**
+- Test against the **latest stable CloudCompare with Python support**: CloudCompare 2.14.0
+  "Zaporijia" (2026-12-13). Its Windows installer includes the optional Python plugin.
+- Work like the HammerTales repo: one supervisor (`claude -p`) runs subagents in slices
+  (chain folder `%LOCALAPPDATA%\claude-dsepy-chain`, see `CLAUDE.md`).
+- Store these specifications in a dedicated md file (this file).
+
+## 1. The user's request (verbatim, 2026-12-17)
+
+> Additional functionalities:
+>
+> - export 1 meshed cloud for each facet as DXF. Each meshed cloud is given the dip and dip direction of its associated planar best fit calculated by DSEPy, the set name and the facet name. Each also gets area, roughness, biggest length, biggest length along strike, biggest length along dip. Also exported with a companion CSV file with the same information.
+>
+> - same process but for facets from the persistence analysis.
+>
+> - implement the identification of kinematics unstable rock volumes as an optional next step after facet generation; considered failure mechanisms are planar failure, wedge failure (including those with more than 2 facets), toppling with or without tilting; local ground surface is computed for each individual volume and is taken into account on the kinematic analysis; facets can be considered infinite in persistence in which case the procedure to merge discontinuités used in spacing step of DSEPy is used; facets' actual persistence as calculated in the other option of spacing analysis of DSEPy; friction angle along facets can be a single value for all facets of be defined as a function of their roughness; no cohesion is considered by default but user can override this by attributing a non zero cohesion value by set and/or by facet (several facets can be selected in 3d view and/or in table and their friction angle and/or cohesion can be set manually by user with a right click menu item); a dedicated stereogram window is used to represent the kinematic analysis: poles of kinematically unstable volumes are highlighted with different colors depending on their failure mechanisms, stable poles are represented in grey; volumes in CloudCompare 3d window are painted in the same way; this workflow has a dedicated tab in DSEPy window which shows any needed parameter and a table of the computed volumes; this table shows the volumes' id, from which facet sets they originate, their volume, their failure mechanism(s) if unstable; user can decide to ignore some unstable or Stevie volumes, in which case they are ignored in the next steps of the analysis; the following plots can be drawn in a dedicated plot window and filtered on any combination of their fields: frequency and cumulative frequency of their volume.
+>
+> - implement key block theory in the same spirit as previous additional feature.
+>
+> - additional step: mechanical stability of each identified kinematically unstable volume is further checked with Newtonian mechanics (refer to corresponding Rocscience softwares for details); extra loaded beside gravity can be considered as an option: hydrostatic loading through water infiltration by the discontinuities, pseudo static seismic loading; necessary force to counteract the net slipping force is calculated for each volume which is assessed as mechanically unstable under the specific loading conditions and can be exported as a SF for visualization in 2d view; export of DXF and CSV files of these volumes of also implemented (all volumes as default but user can choose to export only stable and/or unstable volumes).
+>
+> - implement a rock fall trajectommetry analysis tab on the same model as RocPro3d software but where topography is a mesh rather than a DEM ; meshed ground surface is first computed from point cloud: small irregularities like low vegetation or rubles shall be smoothed because if not done these irregularities could generate unrealistic rebounds; it is applied only on kinematically and/or mechanically unstable volumes by default but user can select a specific stable volumes or group of volumes to apply the analysis.
+>
+> - implement a bolt support tab which will design support need for each kinematically and/or mechanically unstable volumes; scrap the web to find design characteristics and prices for bolts; best drilling angle, bolt type, spacing and locations are calculated to achieve least cost and/or a specific bolt diameter and/or type.
+
+## 2. Common rules for every package
+
+- **Where the code goes.** Upstream is still active, so the fork must stay easy to rebase. Keep
+  edits to the existing files (`main_gui.py`, `stereonet.py`, ...) **small and additive**:
+  register a new tab or menu entry and call into new modules. New logic goes in new flat modules
+  (upstream layout): `facet_export.py`, `rock_blocks.py`, `kinematics.py`, `keyblock.py`,
+  `limit_equilibrium.py`, `rockfall.py`, `bolting.py`; GUI tabs in `gui_<feature>.py` mixins
+  (same pattern as `gui_config.py` / `gui_state.py`).
+- **Pure numerics stay free of `pycc` and tkinter**, so `pytest` can test them outside
+  CloudCompare. Only thin adapters touch `pycc` (pattern of `cc_compat.py`).
+- **GUI**: tkinter / ttk inside the CloudCompare Python Runtime, like the rest of DSEPy. Every new
+  string goes through `i18n` with an `en.json` key. Other locales fall back to English
+  (**U-question U1**: also machine-translate the 25 other locales?).
+- **Units**: metres, degrees, kN, kPa, kN/m³; dip / dip direction in degrees (0-90 / 0-360).
+- **Every number is cited.** Equations and default values carry their source (book, page) in
+  the docstring and in `dev/SESSIONS.md`. A port of a published method is checked against a
+  worked example from that source (tolerance stated in the test).
+- **Clean room for commercial software.** The Rocscience programs (RocPlane, Swedge, RocTopple,
+  Unwedge, RocFall3) and RocPro3D are references **only through their public theory manuals and
+  the papers they cite**. Never decompile, copy or reproduce their UI or code.
+- **New dependencies** must install into CloudCompare's bundled Python (`python.exe -m pip
+  install --user`) and be GPL-3 compatible; list them in `requirements.txt` (optional ones
+  commented, like `colorcet`). Candidates: `ezdxf` (MIT, DXF writing), `trimesh` (MIT) and/or
+  `manifold3d` (Apache-2.0) for mesh booleans and volumes. **U-question U2**: OK to add these?
+- **Licence**: the repo is GPL-3; new files follow the upstream header style (docstring, no
+  proprietary header).
+
+## 3. Work packages
+
+### E0. Test bench (first)
+
+1. Install CloudCompare 2.14.0 with the Python plugin, and pip-install `requirements.txt` into its
+   Python. Record the bundled Python version and the `pycc` API it exposes (normals, colours,
+   `ccMesh`, scalar fields) in `dev/FINDINGS.md`.
+2. Headless smoke run: start CloudCompare from the command line with a script
+   (`CloudCompare.exe -SILENT -O cloud.bin -PYTHON_SCRIPT script.py`; check the exact flag in the
+   2.14 plugin docs) that loads a cloud, runs the new step and saves the outputs. Build one smoke
+   script per package.
+3. Test data: synthetic clouds with known answers (a planar slope cut by 2-3 known sets, a
+   wedge, a toppling column, a key block), generated by `tests/synthetic.py`. **U-question U3**:
+   can the user give one or two real outcrop clouds (with normals) for end-to-end walks?
+4. Agent walks: drive the DSEPy window inside CloudCompare with screenshots (Windows UI
+   automation, `pywinauto` or `pyautogui` in the dev `.venv` only, never shipped). Steps that need a
+   human go into the consolidated walk `W-release` in `dev/DEVICE_TESTS.md`.
+
+### E1. Facet export (cluster facets) — DXF + CSV
+
+- Input: the facets made by `create_cluster_facets` (`main_gui.py`) and their fitted planes
+  (`self.cluster_planes_results`, `stereonet.compute_cluster_planes`).
+- For each facet: a triangulated mesh of **its own points** (the "meshed cloud"). Method: 2.5D
+  Delaunay in the best-fit plane coordinates, longest edges trimmed (alpha-like threshold
+  = k × mean point spacing, default k to be sourced). **U-question U4**: mesh the points
+  (true surface) or export the planar convex/concave facet DSEPy already builds? Default: mesh the points.
+- One DXF file per facet (`<set>_<facet>.dxf`, 3DFACE entities, layer = set name). The dip / dip
+  direction, set name, facet name and the metrics go in DXF XDATA (app name `DSEPY`) **and** in
+  the companion CSV. One CSV per export run (one row per facet). **U-question U5**: one DXF per
+  facet (as written) or one DXF with one layer/block per facet?
+- Metrics per facet:
+  - `dip`, `dip_dir` of the best-fit plane (DSEPy values, not recomputed);
+  - `area` = sum of triangle areas of the mesh (m²);
+  - `roughness`: own choice (to confirm, **U-question U6**) = standard deviation of the point
+    distances to the best-fit plane (m), also the max peak-to-valley; JRC from these only if
+    the user picks a method (Tse & Cruden 1979 Z2 needs a profile direction);
+  - `L_max` = largest distance between two points of the facet (max Feret length, from the
+    convex hull);
+  - `L_strike`, `L_dip` = extents of the facet points projected on the strike and dip
+    directions of its plane.
+- CSV columns: `set, facet, n_points, dip, dip_dir, area_m2, roughness_std_m, roughness_p2v_m,
+  L_max_m, L_strike_m, L_dip_m, cx, cy, cz, file`.
+- Tests: synthetic rectangle facet with known size and tilt gives the exact area / lengths
+  (tolerance 1e-6 relative); the DXF reopens with `ezdxf` and holds the XDATA.
+
+### E2. Facet export for the persistence analysis
+
+- Same output as E1, applied to the facets of the persistence analysis (`open_persistence_tool`).
+  Before coding, the agent writes in `dev/FINDINGS.md` what a "persistence facet" is in the
+  current code (which points, which plane) and checks it with the user if unclear.
+
+### E3. Kinematically unstable rock volumes (new tab "Kinematics")
+
+Optional step after facet generation.
+
+1. **Discontinuity model**, user's choice:
+   - *infinite persistence*: planes merged with the same procedure as the spacing step
+     (`merge_coplanar_clusters` / the spacing tool's merge);
+   - *actual persistence*: the facets' real extents as computed by the other option of the
+     spacing analysis.
+2. **Block (volume) identification**: closed rock volumes bounded by discontinuities and the
+   **local ground surface**. The ground surface is computed per volume (local mesh of the cloud
+   around it, and its mean plane = local slope face for the daylight tests). Method to be
+   designed and sourced in a first design slice (convex blocks: half-space intersection; finite
+   facets: polygon clipping; volume by the divergence theorem). A design note goes to
+   `dev/DESIGN_E3.md` before coding.
+3. **Failure mechanisms** (Markland-type tests with the local slope face, then the block
+   geometry): planar sliding; wedge sliding including wedges with more than 2 faces (sliding on
+   one or two planes of a polyhedral block, as in block theory's mode analysis); toppling
+   "with or without tilting". **U-question U7**: what "tilting" means here (direct vs flexural
+   toppling? the block base tilted out of the slope = oblique toppling? sliding-toppling?).
+   Sources: Hoek & Bray (1981), Wyllie & Mah (2004), Goodman & Bray (1976), Goodman (1989).
+4. **Strength**: friction angle φ = one value for all facets, or a function of roughness
+   (**U-question U8**: which law, e.g. Barton-Bandis φ = φr + JRC·log10(JCS/σn) with JRC from E1
+   roughness, which needs JCS and σn). Cohesion 0 by default; user overrides by set and/or
+   by facet. Several facets can be picked in the 3D view and/or the table, then a right-click
+   menu item sets φ and/or c for all of them.
+5. **Stereogram window** (reuse `stereonet.py`): poles of the facets of unstable volumes colour-coded
+   by mechanism; stable poles grey; the slope face and friction cone drawn. Volumes in the
+   CloudCompare 3D view painted with the same colours.
+6. **Tab content**: all parameters; a table of volumes: `id, sets of origin, volume (m³),
+   mechanism(s) if unstable`; a per-row "ignore" toggle (unstable **or stable** volumes; the request's
+   "Stevie" is read as "stable", own choice to confirm). Ignored volumes are left out of all
+   later steps (E5-E7).
+7. **Plot window**: frequency and cumulative frequency of volume, with a filter on any
+   combination of the table fields (set, mechanism, ignored, volume range).
+8. Tests: synthetic slope with one known planar block, one known 2-plane wedge, one 3-plane wedge,
+   one toppling column → right mechanism and volume (≤ 1 % error).
+
+### E4. Key block theory (same spirit as E3, own tab)
+
+- Goodman & Shi (1985): joint pyramids, finiteness and removability (Shi's theorem), stereographic
+  JP analysis with the free face(s) given by the local ground surface, mode analysis (lifting, single-
+  face and double-face sliding), key block vs potential key block vs stable.
+- Same table, ignore toggle, stereogram colours, 3D painting and plot window as E3 (shared code).
+- **U-question U9**: run E4 on the same blocks as E3 (blocks from the facets), or on the joint sets
+  only (classic block theory with infinite planes, one JP per set combination), or both?
+- Tests: worked examples from Goodman & Shi (1985).
+
+### E5. Mechanical stability (limit equilibrium)
+
+- For every kinematically unstable, non-ignored volume from E3/E4: factor of safety by vector
+  limit equilibrium (Newtonian statics on the rigid block), as in the theory manuals of
+  RocPlane (planar), Swedge (wedge, Hoek & Bray vector method), RocTopple (Goodman-Bray toppling),
+  Unwedge (polyhedral blocks).
+- Loads: weight (unit weight γ, default 26 kN/m³ to confirm); optional water pressure in the
+  discontinuities (hydrostatic, fill level as a user ratio, distribution per the source method);
+  optional pseudo-static seismic coefficient (horizontal, and vertical if given; direction = most
+  unfavourable or user-set). Cohesion and φ from E3.
+- Output per volume: FS, stable / unstable, and for unstable ones the **force needed to bring FS to
+  the target** (target FS user-set, default 1.0 = just counteract the net sliding force;
+  **U-question U10**: FS target default 1.0 or 1.5?), with its best direction.
+- Export: scalar fields on the cloud (FS, required force) for the 2D view; DXF of the volumes
+  (closed meshes, 3DFACE, layer per status) + CSV (`id, sets, volume, weight, mechanism, FS,
+  required_force_kN, force_trend, force_plunge`). Default all volumes; user can pick only stable and/or
+  only unstable.
+- Tests: worked examples from Hoek & Bray (1981) (planar and wedge, with water) and the
+  Rocscience verification manuals' public examples.
+
+### E6. Rockfall trajectories (new tab "Rockfall")
+
+- Model "on the same model as RocPro3D" (3D trajectories, rigid-body or lumped-mass with
+  restitution) but the terrain is a **mesh**. **U-question U11**: lumped-mass (faster) or rigid-body
+  (block shape and rotation matter) as the first model? Default: lumped-mass first, rigid-body as a
+  later slice. Sources: Guzzetti et al. (2002) STONE; Dorren (2003); Volkwein et al. (2011);
+  the RocFall3 theory manual (public); RocPro3D's published papers only.
+- Ground mesh from the cloud: ground filter (CSF-like, the CloudCompare qCSF plugin if callable from
+  Python), then meshing and smoothing so low vegetation and rubble do not make false bounces
+  (smoothing scale user-set; default to be sourced). Material zones on the mesh with restitution
+  coefficients (Rn, Rt) and roughness (user table).
+- Sources of blocks: by default the kinematically and/or mechanically unstable volumes (not
+  ignored); user can add chosen stable volumes or groups.
+- Outputs: trajectories as polylines in CloudCompare, stop points, and per-cell statistics on the
+  ground mesh as scalar fields (passage count, max kinetic energy, max bounce height); CSV per block.
+- Tests: a ball on a tilted plane with known restitution matches the analytical bounce; energy
+  never grows.
+
+### E7. Bolt support design (new tab "Support")
+
+- For each unstable volume (kinematic and/or mechanical, not ignored): number, length, angle, type and
+  pattern of bolts that reach the target FS, by the E5 equations with bolt forces added.
+  - Best drilling angle: the optimum bolt inclination from the limit equilibrium (Hoek & Bray: the
+    tension angle that minimises the needed force), checked against drilling limits.
+  - Bolt length: through the block plus a bond length in stable rock (bond strength by rock type, user
+    table).
+  - Locations: spread on the block's free face, spacing within user min / max; shown as polylines.
+  - Goal: least cost, and/or a fixed diameter and/or type.
+- **Bolt catalogue**: a user-editable CSV (`type, maker, diameter_mm, yield_kN, ultimate_kN,
+  unit_price_per_m, currency, source_url, date`). "Scrape the web": an optional helper that fills it
+  from public data sheets, saving source URL and date for each row. **U-question U12**: makers' prices
+  are rarely public. OK to ship a catalogue with data-sheet values and leave prices for the user to fill
+  (or quote from public price lists that the helper finds)? Which country and currency?
+- Output: per-volume table (bolts, total length, cost), CSV + DXF of bolt lines.
+
+## 4. Order of work
+
+E0 → E1 → E2 → E3 (design slice, then geometry, kinematics, GUI) → E5 → E4 → E6 → E7.
+E5 comes before E4 because E4 reuses E3's blocks and E5's statics for its mode check (own choice
+to confirm). Each package: design note → numerics + tests → GUI tab → smoke run in
+CloudCompare → agent walk → docs.
+
+## 5. Open questions (answer in an interactive session; they also go to the chain's `questions.md`)
+
+- U1 Translations: English only for new strings (others fall back), or machine-translate all 26 locales?
+- U2 Dependencies: OK to add `ezdxf`, `trimesh` and/or `manifold3d` to CloudCompare's Python?
+- U3 Test data: can you give one or two real outcrop clouds with normals?
+- U4 Facet mesh: mesh the facet's points (true rough surface) or export DSEPy's planar facet?
+- U5 DXF: one file per facet as written, or one file with one layer per facet?
+- U6 Roughness: which measure (std of distances to plane, peak-to-valley, JRC by which method)?
+- U7 Toppling "with or without tilting": what does tilting mean?
+- U8 Friction as a function of roughness: which law and which extra inputs (JCS, σn)?
+- U9 Key blocks: on E3's blocks, on joint sets only, or both?
+- U10 Required force: target FS 1.0 (just balance) or 1.5?
+- U11 Rockfall: lumped-mass first, rigid-body later?
+- U12 Bolt prices: data-sheet catalogue with user-filled prices? Country and currency?
+- U13 Pushing: the fork is public. OK for the supervisor to push `dsepy-plus` to the fork after each
+  merge (needed for the phone status and as a backup)?
