@@ -744,6 +744,20 @@
     "facet.type.ellipse": "Ellipse",
     "facet.type.rectangle": "Rektangel",
     "plot.cluster_normals": "J_{family}: klynge normaler",
-    "plot.mean_pole": "J_{family}: gjennomsnittspol"
+    "plot.mean_pole": "J_{family}: gjennomsnittspol",
+    "facet_export.menu": "Eksporter fasetter (DXF + CSV)...",
+    "facet_export.title": "Eksporter fasetter",
+    "facet_export.folder": "Utdatamappe",
+    "facet_export.browse": "Bla gjennom...",
+    "facet_export.mode_points": "Nett av fasettpunktene (virkelig overflate)",
+    "facet_export.mode_planar": "Plan fasett (DSEPy-fasettform)",
+    "facet_export.run": "Eksporter",
+    "facet_export.done": "{count} fasett(er) eksportert. CSV: {path}",
+    "facet_export.skipped_count": "{count} fasett(er) hoppet over; CSV-filen lister dem med årsak.",
+    "facet_export.skipped_facet": "Fasett {name} ble ikke eksportert ({reason}).",
+    "facet_export.error": "Eksport av fasetter mislyktes: {error}",
+    "tip.tools.facet_export_layers": "Skriver én DXF (ett lag per klyngefasett) og én CSV med fall, fallretning, areal, ruhet og lengder. Fasetter med NaN-verdier eller uten DSEPy-fasettform hoppes over og listes.",
+    "persistence.export_facets": "Eksporter fasetter (DXF + CSV)",
+    "gui.persistence_export_facets_layers": "Skriver også persistence_facets.dxf (ett lag per persistensplan) og persistence_facets.csv til valgt mappe. Fall = beste tilpasning av alle punktene i planet. Hvis denne eksporten mislykkes, skrives rapporten og histogrammene likevel."
   }
 }

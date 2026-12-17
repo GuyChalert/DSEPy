@@ -744,6 +744,20 @@
     "facet.type.ellipse": "Elipsa",
     "facet.type.rectangle": "Obdélník",
     "plot.cluster_normals": "J_{family}: shluk normály",
-    "plot.mean_pole": "J_{family}: střední pól"
+    "plot.mean_pole": "J_{family}: střední pól",
+    "facet_export.menu": "Exportovat plošky (DXF + CSV)...",
+    "facet_export.title": "Exportovat plošky",
+    "facet_export.folder": "Výstupní složka",
+    "facet_export.browse": "Procházet...",
+    "facet_export.mode_points": "Síť z bodů plošky (skutečný povrch)",
+    "facet_export.mode_planar": "Rovinná ploška (tvar plošky DSEPy)",
+    "facet_export.run": "Exportovat",
+    "facet_export.done": "Exportováno plošek: {count}. CSV: {path}",
+    "facet_export.skipped_count": "Přeskočeno plošek: {count}; CSV je uvádí s důvodem.",
+    "facet_export.skipped_facet": "Ploška {name} nebyla exportována ({reason}).",
+    "facet_export.error": "Export plošek selhal: {error}",
+    "tip.tools.facet_export_layers": "Zapíše jeden DXF (jedna hladina na plošku shluku) a jeden CSV se sklonem, směrem sklonu, plochou, drsností a délkami. Plošky s hodnotami NaN nebo bez tvaru plošky DSEPy jsou přeskočeny a uvedeny.",
+    "persistence.export_facets": "Exportovat plošky (DXF + CSV)",
+    "gui.persistence_export_facets_layers": "Zapíše také persistence_facets.dxf (jedna hladina na rovinu persistence) a persistence_facets.csv do vybrané složky. Sklon = nejlepší proložení všech bodů roviny. Pokud tento export selže, zpráva a histogramy se přesto zapíší."
   }
 }

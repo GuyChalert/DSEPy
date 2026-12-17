@@ -744,6 +744,20 @@
     "facet.type.ellipse": "楕円",
     "facet.type.rectangle": "長方形",
     "plot.cluster_normals": "J_{family}: クラスター 法線",
-    "plot.mean_pole": "J_{family}: mean pole"
+    "plot.mean_pole": "J_{family}: mean pole",
+    "facet_export.menu": "ファセットをエクスポート (DXF + CSV)...",
+    "facet_export.title": "ファセットのエクスポート",
+    "facet_export.folder": "出力フォルダー",
+    "facet_export.browse": "参照...",
+    "facet_export.mode_points": "ファセット点のメッシュ (実際の面)",
+    "facet_export.mode_planar": "平面ファセット (DSEPy ファセット形状)",
+    "facet_export.run": "エクスポート",
+    "facet_export.done": "{count} 個のファセットをエクスポートしました。CSV: {path}",
+    "facet_export.skipped_count": "{count} 個のファセットをスキップしました。CSV に理由とともに記載されています。",
+    "facet_export.skipped_facet": "ファセット {name} はエクスポートされませんでした ({reason})。",
+    "facet_export.error": "ファセットのエクスポートに失敗しました: {error}",
+    "tip.tools.facet_export_layers": "DXF を 1 つ (クラスターファセットごとに 1 レイヤー) と、傾斜、傾斜方向、面積、粗さ、長さを含む CSV を 1 つ書き出します。NaN 値を含むファセットや DSEPy ファセット形状のないファセットはスキップされ、一覧に記載されます。",
+    "persistence.export_facets": "ファセットをエクスポート (DXF + CSV)",
+    "gui.persistence_export_facets_layers": "選択したフォルダーに persistence_facets.dxf (連続性平面ごとに 1 レイヤー) と persistence_facets.csv も書き出します。傾斜 = 平面の全点の最適フィット。このエクスポートが失敗しても、レポートとヒストグラムは書き出されます。"
   }
 }

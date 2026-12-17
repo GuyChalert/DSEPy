@@ -744,6 +744,20 @@
     "facet.type.ellipse": "Эллипс",
     "facet.type.rectangle": "Прямоугольник",
     "plot.cluster_normals": "J_{family}: cluster нормали",
-    "plot.mean_pole": "J_{family}: средний полюс"
+    "plot.mean_pole": "J_{family}: средний полюс",
+    "facet_export.menu": "Экспорт граней (DXF + CSV)...",
+    "facet_export.title": "Экспорт граней",
+    "facet_export.folder": "Папка вывода",
+    "facet_export.browse": "Обзор...",
+    "facet_export.mode_points": "Сетка по точкам грани (реальная поверхность)",
+    "facet_export.mode_planar": "Плоская грань (форма грани DSEPy)",
+    "facet_export.run": "Экспорт",
+    "facet_export.done": "Экспортировано граней: {count}. CSV: {path}",
+    "facet_export.skipped_count": "Пропущено граней: {count}; в CSV они указаны с причиной.",
+    "facet_export.skipped_facet": "Грань {name} не экспортирована ({reason}).",
+    "facet_export.error": "Ошибка экспорта граней: {error}",
+    "tip.tools.facet_export_layers": "Записывает один DXF (один слой на грань кластера) и один CSV с углом падения, азимутом падения, площадью, шероховатостью и длинами. Грани со значениями NaN или без формы грани DSEPy пропускаются и перечисляются.",
+    "persistence.export_facets": "Экспорт граней (DXF + CSV)",
+    "gui.persistence_export_facets_layers": "Также записывает persistence_facets.dxf (один слой на плоскость протяжённости) и persistence_facets.csv в выбранную папку. Угол падения = наилучшая аппроксимация всех точек плоскости. Если этот экспорт не удался, отчёт и гистограммы всё равно записываются."
   }
 }

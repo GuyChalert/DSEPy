@@ -744,6 +744,20 @@
     "facet.type.ellipse": "Ellipse",
     "facet.type.rectangle": "Rechteck",
     "plot.cluster_normals": "J_{family}: cluster Normalen",
-    "plot.mean_pole": "J_{family}: mittlerer Pol"
+    "plot.mean_pole": "J_{family}: mittlerer Pol",
+    "facet_export.menu": "Facetten exportieren (DXF + CSV)...",
+    "facet_export.title": "Facetten exportieren",
+    "facet_export.folder": "Ausgabeordner",
+    "facet_export.browse": "Durchsuchen...",
+    "facet_export.mode_points": "Netz der Facettenpunkte (echte Oberfläche)",
+    "facet_export.mode_planar": "Ebene Facette (DSEPy-Facettenform)",
+    "facet_export.run": "Exportieren",
+    "facet_export.done": "{count} Facette(n) exportiert. CSV: {path}",
+    "facet_export.skipped_count": "{count} Facette(n) übersprungen; die CSV listet sie mit Grund auf.",
+    "facet_export.skipped_facet": "Facette {name} nicht exportiert ({reason}).",
+    "facet_export.error": "Facettenexport fehlgeschlagen: {error}",
+    "tip.tools.facet_export_layers": "Schreibt eine DXF (eine Ebene pro Cluster-Facette) und eine CSV mit Fallwinkel, Fallrichtung, Fläche, Rauigkeit und Längen. Facetten mit NaN-Werten oder ohne DSEPy-Facettenform werden übersprungen und aufgelistet.",
+    "persistence.export_facets": "Facetten exportieren (DXF + CSV)",
+    "gui.persistence_export_facets_layers": "Schreibt zusätzlich persistence_facets.dxf (eine Ebene pro Persistenzebene) und persistence_facets.csv in den gewählten Ordner. Fallwinkel = beste Anpassung aller Punkte der Ebene. Schlägt dieser Export fehl, werden Bericht und Histogramme trotzdem geschrieben."
   }
 }

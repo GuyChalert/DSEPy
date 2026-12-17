@@ -744,6 +744,20 @@
     "facet.type.ellipse": "Elipse",
     "facet.type.rectangle": "Retângulo",
     "plot.cluster_normals": "J_{family}: normais de os clusters",
-    "plot.mean_pole": "J_{family}: polo medio"
+    "plot.mean_pole": "J_{family}: polo medio",
+    "facet_export.menu": "Exportar facetas (DXF + CSV)...",
+    "facet_export.title": "Exportar facetas",
+    "facet_export.folder": "Pasta de saída",
+    "facet_export.browse": "Procurar...",
+    "facet_export.mode_points": "Malha dos pontos da faceta (superfície real)",
+    "facet_export.mode_planar": "Faceta plana (forma de faceta DSEPy)",
+    "facet_export.run": "Exportar",
+    "facet_export.done": "{count} faceta(s) exportada(s). CSV: {path}",
+    "facet_export.skipped_count": "{count} faceta(s) ignorada(s); o CSV lista-as com o motivo.",
+    "facet_export.skipped_facet": "Faceta {name} não exportada ({reason}).",
+    "facet_export.error": "Falha ao exportar as facetas: {error}",
+    "tip.tools.facet_export_layers": "Grava um DXF (uma camada por faceta de cluster) e um CSV com mergulho, direção de mergulho, área, rugosidade e comprimentos. Facetas com valores NaN ou sem forma de faceta DSEPy são ignoradas e listadas.",
+    "persistence.export_facets": "Exportar facetas (DXF + CSV)",
+    "gui.persistence_export_facets_layers": "Grava também persistence_facets.dxf (uma camada por plano de persistência) e persistence_facets.csv na pasta selecionada. Mergulho = melhor ajuste de todos os pontos do plano. Se esta exportação falhar, o relatório e os histogramas são gravados mesmo assim."
   }
 }

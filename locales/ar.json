@@ -744,6 +744,20 @@
     "facet.type.ellipse": "قطع ناقص",
     "facet.type.rectangle": "مستطيل",
     "plot.cluster_normals": "J_{family}: cluster متجهات عمودية",
-    "plot.mean_pole": "J_{family}: القطب المتوسط"
+    "plot.mean_pole": "J_{family}: القطب المتوسط",
+    "facet_export.menu": "تصدير الأوجه (DXF + CSV)...",
+    "facet_export.title": "تصدير الأوجه",
+    "facet_export.folder": "مجلد الإخراج",
+    "facet_export.browse": "استعراض...",
+    "facet_export.mode_points": "شبكة نقاط الوجه (السطح الحقيقي)",
+    "facet_export.mode_planar": "وجه مستوٍ (شكل وجه DSEPy)",
+    "facet_export.run": "تصدير",
+    "facet_export.done": "تم تصدير {count} وجه. CSV: {path}",
+    "facet_export.skipped_count": "تم تخطي {count} وجه؛ يسردها ملف CSV مع السبب.",
+    "facet_export.skipped_facet": "لم يُصدَّر الوجه {name} ({reason}).",
+    "facet_export.error": "فشل تصدير الأوجه: {error}",
+    "tip.tools.facet_export_layers": "يكتب ملف DXF واحدًا (طبقة لكل وجه عنقود) وملف CSV واحدًا يتضمن الميل واتجاه الميل والمساحة والخشونة والأطوال. تُتخطى الأوجه ذات قيم NaN أو التي ليس لها شكل وجه DSEPy وتُسرد.",
+    "persistence.export_facets": "تصدير الأوجه (DXF + CSV)",
+    "gui.persistence_export_facets_layers": "يكتب أيضًا persistence_facets.dxf (طبقة لكل مستوى استمرارية) و persistence_facets.csv في المجلد المحدد. الميل = أفضل مطابقة لكل نقاط المستوى. إذا فشل هذا التصدير، يُكتب التقرير والمدرجات التكرارية رغم ذلك."
   }
 }

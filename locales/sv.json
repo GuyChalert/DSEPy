@@ -744,6 +744,20 @@
     "facet.type.ellipse": "Ellips",
     "facet.type.rectangle": "Rektangel",
     "plot.cluster_normals": "J_{family}: kluster normaler",
-    "plot.mean_pole": "J_{family}: medelpol"
+    "plot.mean_pole": "J_{family}: medelpol",
+    "facet_export.menu": "Exportera fasetter (DXF + CSV)...",
+    "facet_export.title": "Exportera fasetter",
+    "facet_export.folder": "Utdatamapp",
+    "facet_export.browse": "Bläddra...",
+    "facet_export.mode_points": "Nät av fasettens punkter (verklig yta)",
+    "facet_export.mode_planar": "Plan fasett (DSEPy-fasettform)",
+    "facet_export.run": "Exportera",
+    "facet_export.done": "{count} fasett(er) exporterade. CSV: {path}",
+    "facet_export.skipped_count": "{count} fasett(er) överhoppade; CSV-filen listar dem med orsak.",
+    "facet_export.skipped_facet": "Fasett {name} exporterades inte ({reason}).",
+    "facet_export.error": "Export av fasetter misslyckades: {error}",
+    "tip.tools.facet_export_layers": "Skriver en DXF (ett lager per klusterfasett) och en CSV med stupning, stupningsriktning, area, råhet och längder. Fasetter med NaN-värden eller utan DSEPy-fasettform hoppas över och listas.",
+    "persistence.export_facets": "Exportera fasetter (DXF + CSV)",
+    "gui.persistence_export_facets_layers": "Skriver även persistence_facets.dxf (ett lager per persistensplan) och persistence_facets.csv till vald mapp. Stupning = bästa anpassning av planets alla punkter. Om exporten misslyckas skrivs rapporten och histogrammen ändå."
   }
 }

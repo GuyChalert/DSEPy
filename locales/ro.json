@@ -744,6 +744,20 @@
     "facet.type.ellipse": "Elipsă",
     "facet.type.rectangle": "Dreptunghi",
     "plot.cluster_normals": "J_{family}: cluster normale",
-    "plot.mean_pole": "J_{family}: pol mediu"
+    "plot.mean_pole": "J_{family}: pol mediu",
+    "facet_export.menu": "Exportă fațete (DXF + CSV)...",
+    "facet_export.title": "Exportă fațete",
+    "facet_export.folder": "Dosar de ieșire",
+    "facet_export.browse": "Răsfoiește...",
+    "facet_export.mode_points": "Plasă din punctele fațetei (suprafața reală)",
+    "facet_export.mode_planar": "Fațetă plană (forma de fațetă DSEPy)",
+    "facet_export.run": "Exportă",
+    "facet_export.done": "{count} fațetă(e) exportată(e). CSV: {path}",
+    "facet_export.skipped_count": "{count} fațetă(e) omisă(e); CSV-ul le listează cu motivul.",
+    "facet_export.skipped_facet": "Fațeta {name} nu a fost exportată ({reason}).",
+    "facet_export.error": "Exportul fațetelor a eșuat: {error}",
+    "tip.tools.facet_export_layers": "Scrie un DXF (un strat pe fațetă de cluster) și un CSV cu înclinare, direcția înclinării, arie, rugozitate și lungimi. Fațetele cu valori NaN sau fără formă de fațetă DSEPy sunt omise și listate.",
+    "persistence.export_facets": "Exportă fațete (DXF + CSV)",
+    "gui.persistence_export_facets_layers": "Scrie și persistence_facets.dxf (un strat pe plan de persistență) și persistence_facets.csv în dosarul selectat. Înclinare = cea mai bună potrivire a tuturor punctelor planului. Dacă acest export eșuează, raportul și histogramele sunt totuși scrise."
   }
 }

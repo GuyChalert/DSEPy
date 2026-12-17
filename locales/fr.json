@@ -744,6 +744,20 @@
     "facet.type.ellipse": "Ellipse",
     "facet.type.rectangle": "Rectangle",
     "plot.cluster_normals": "J_{family}: normales de les clusters",
-    "plot.mean_pole": "J_{family}: pôle medio"
+    "plot.mean_pole": "J_{family}: pôle medio",
+    "facet_export.menu": "Exporter les facettes (DXF + CSV)...",
+    "facet_export.title": "Exporter les facettes",
+    "facet_export.folder": "Dossier de sortie",
+    "facet_export.browse": "Parcourir...",
+    "facet_export.mode_points": "Maillage des points de la facette (surface réelle)",
+    "facet_export.mode_planar": "Facette plane (forme de facette DSEPy)",
+    "facet_export.run": "Exporter",
+    "facet_export.done": "{count} facette(s) exportée(s). CSV : {path}",
+    "facet_export.skipped_count": "{count} facette(s) ignorée(s) ; le CSV les liste avec la raison.",
+    "facet_export.skipped_facet": "Facette {name} non exportée ({reason}).",
+    "facet_export.error": "Échec de l'export des facettes : {error}",
+    "tip.tools.facet_export_layers": "Écrit un DXF (un calque par facette de cluster) et un CSV avec pendage, direction de pendage, aire, rugosité et longueurs. Les facettes avec des valeurs NaN ou sans forme de facette DSEPy sont ignorées et listées.",
+    "persistence.export_facets": "Exporter les facettes (DXF + CSV)",
+    "gui.persistence_export_facets_layers": "Écrit aussi persistence_facets.dxf (un calque par plan de persistance) et persistence_facets.csv dans le dossier choisi. Pendage = meilleur ajustement de tous les points du plan. Si cet export échoue, le rapport et les histogrammes sont quand même écrits."
   }
 }
