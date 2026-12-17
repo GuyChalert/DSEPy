@@ -256,7 +256,7 @@ CloudCompare → agent walk → docs.
 ### Answers (user 2026-12-17 ~14:50 / ~15:40)
 - **U73**, user words: "Do 1 as default but overriding is possible with any number and the no time budget option". So: 120 s per window + split by default; the user can set any budget value or choose "no time budget" (windows never split for time), in the GUI parameters and the headless API.
 - **U74**: yes, 1e-8 relative volume check.
-- **U75**: BUILD A FASTER BLOCK CORE (manifold3d booleans and/or numba, chosen on a benchmark; before/after times in SESSIONS, equality tests old vs new). Goal: the whole Ouray cloud in minutes, not hours.
+- **U75**: BUILD A FASTER BLOCK CORE (manifold3d booleans and/or numba, chosen on a benchmark; before/after times in SESSIONS, equality tests old vs new). Goal: the whole Ouray cloud in minutes, not hours. [E3: U75 faster core DONE s42 (15x; bounded Ouray 2.7 min); whole cloud not run (RAM, U105)]
 - **U76** (~15:40 entry REPLACES the ~14:50 one, which said to merge inside windows and then raise the cap): in the infinite-persistence case the joints are merged BEFORE the window search, with the DSEPy spacing logic, not inside windows. Checked in the code: DSEPy fixes each set's cluster planes to the set normal (compute_cluster_planes, fix_orientation=True), so a set's planes are exactly parallel and differ only by D; the Step 3 coplanarity merge (D ± 1.5 sigma overlap) and the spacing tool's grouping (|dD| <= 1e-5 m) are already reused by planes_from_groups / groups_from_cloud. Decision: ONE global pre-merge step before find_blocks (infinite persistence only): in each set, planes whose D differ by less than a 'minimum block thickness' merge into one plane (D = point-weighted mean, set normal unchanged, merged points kept for later metrics); merge count before/after logged. Default = spacing tool 'Minimum spacing' (0.01 m), user-editable. No merge inside windows. Raised plane cap at the smallest window stays only as a logged last-resort fallback; nothing skipped. Measure plane count and run time on Ouray before/after.
 - **U77**: yes, 5.2 m is a misprint; test against Table 1 with a2 = 5.0 m, note it in the test.
 - **U78/U79**: yes to both (waviness before the 70 deg cap; toppling FS by signed load parts).
@@ -276,7 +276,7 @@ CloudCompare → agent walk → docs.
 - All questions up to U72 are answered.
 
 ### Answers (user 2026-12-17 ~07:40)
-- **U1**: TRANSLATE ALL: every new UI string into all 25 other locales (machine translation), at each GUI slice.
+- **U1**: TRANSLATE ALL: every new UI string into all 25 other locales (machine translation), at each GUI slice. [U1: translation catch-up DONE s43 (14 keys × 24 locales; tests/test_locales.py)]
 - **U2**: ADD all three (ezdxf, trimesh, manifold3d) to CloudCompare's Python and requirements.txt. Replace own geometry / ray / DXF code by them where they are more robust or faster (keep the replaceable function names; equality tests old vs new before switching).
 - **U5**: ONE DXF file with one layer per facet (not one file per facet). Applies to E1 and E2.
 - **U6/U23**: keep std + noise-corrected peak-to-valley + Barton A/L JRC, AND add the profile route (JRC from 2D profiles along dip, Tse & Cruden Z2) as a second roughness column.
@@ -456,3 +456,9 @@ CloudCompare → agent walk → docs.
 - U100 (s39) exclude two-joint wedges from auto crack?
 - U101 (s40) Perozzo CRS UTM 32N, north +Y?
 - U102 (s40) rely on Ouray CC-BY 4.0 Zenodo copy?
+- U103 (s42) keep the old block core as reference or delete after a release?
+- U104 (s42) equality tolerances 1e-9 rel + 1e-12 × coordinate vertex shift?
+- U105 (s42) whole-cloud Ouray needs 8 GB headroom (PC 5.5-5.8): allow 6 GB or another PC?
+- U106 (s42) keep 120 s window budget or lower (30 s)?
+- U107 (s43) translate upstream active_cloud_changed into 23 locales?
+- U108 (s43) es.json 4 extra keys: drop or add to en; plan a translation-quality pass?

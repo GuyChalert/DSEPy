@@ -12,6 +12,8 @@ All notable changes to DSEPy are documented in this file.
 - Bolt catalogue `data/bolt_catalogue.csv` (data-sheet loads, few prices) for the coming Support tab.
 - Tools > Persistence: new 'Export facets (DXF + CSV)' option writes one DXF mesh per persistence plane and persistence_facets.csv (dip, dip direction, area, roughness, lengths).
 - Design note `dev/DESIGN_U8.md` (friction from roughness review).
+- Rock block search about 10-15x faster (same blocks).
+- All GUI languages now include the facet export (DXF + CSV) texts; new locale consistency test.
 - Rock block geometry (`rock_blocks.py`) and limit-equilibrium solver (`limit_equilibrium.py`), not yet in the GUI.
 - Rock blocks: find kinematically unstable blocks from DSE planes (pipeline and CloudCompare adapter; GUI tab to come).
 - Rock-block stability: water pressure on joints (Hoek-Bray planar/wedge, hydrostatic, constant), checked against RocPlane Kliche and Priest examples.

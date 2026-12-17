@@ -1,5 +1,7 @@
 START HERE: read dev/SPEC.md §0, §2, §5 (both Answers blocks), then the top of dev/SESSIONS.md; next = the queue below.
 
+Slow tests run again (fast core s42): full suite incl. slow ~6 min.
+
 ## Last run
 - s2-s4 (2026-12-17): CC Python deps + headless smoke bench (`tests/smoke`) + walk helper (baseline walk not run, U15); `tests/synthetic.py` + Ouray data (U3).
 - s4 docs: FINDINGS §3-§4, U14-U19 in SPEC §5, U7 confirmed by the user.
@@ -19,16 +21,18 @@ START HERE: read dev/SPEC.md §0, §2, §5 (both Answers blocks), then the top o
 - s36: docs; answers ~14:50/~15:40 (U73-U80, E8).
 - s37-s40: U76 pre-merge (0 merges on Ouray, non-parallel set planes), U73 budget, E5d numerics, review s39 (3 fixes), real data copied (Perozzo, Han). Merged 223df3a; suite without slow 189 passed.
 - s41: docs.
+- s42-s43: block core 15x faster (FAST_CORE, numpy cut_convex; bounded Ouray 30 → 2.7 min), translations catch-up. Merged cd10eed; FULL suite incl. slow 222 passed (361 s).
+- s44: docs.
 
 ## Queue
-1. U75 faster block core (s42, running). 2. Translations catch-up (s43, running).
-3. Slow Ouray test (whole cloud if minutes) — needs RAM.
+1. E3f Kinematics GUI tab (s45, running). 2. E6a rockfall numerics core (s46, running).
+3. Whole cloud Ouray run when RAM headroom ≥ 8 GB (U105).
 4. Agent walks E0/E1/E2 (U15 screensaver off/on, U26 RAM).
-5. E3f/E3g GUI (incl. budget setting U73, crack override column U65), E5d GUI.
+5. E3g GUI (incl. budget setting U73, crack override column U65), E5d GUI.
 6. trimesh/manifold3d swaps with equality tests (U2).
-7. E4 (both, U9), E6 (U11/U58-U61), E7 (U30/U31 user prices).
+7. E4 (both, U9), E6b-e (U11/U58-U61), E7 (U30/U31 user prices).
 8. E8 simplify + speed up all workflows (last).
-9. Review-and-fix over 223df3a..HEAD after 3-4 more feature slices.
+9. Review-and-fix over 223df3a..HEAD after s45/s46.
 
 ## Still open
-- U81, U82, U85-U102. Next free U number: U103.
+- U81, U82, U85-U108. Next free U number: U109.

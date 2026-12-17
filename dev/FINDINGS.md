@@ -1,5 +1,11 @@
 # DSEPy-plus findings (newest § on top, simple words)
 
+## §27 Locales (s43)
+- Upstream locales: two upstream keys (active_cloud_changed) exist only in en and es; es has 4 keys en lacks; many upstream translations are half-English (e.g. de "Erstellen Cluster Facetten"). Our new strings are in all 24 languages, checked by a test.
+
+## §26 Speed (s42)
+- Block search 15x faster. Most of the time went into two places: each cut piece was rebuilt from scratch with a linear program and a convex hull, and every shared face was clipped even when it could never glue two pieces. Now a piece is cut directly (like slicing a box with a knife: keep the corners on one side, add the cut points), and faces of endless joints are skipped. Same blocks; the 10 m Ouray test went from 30 min to under 3 min.
+
 ## §25 Real data on the PC (s40)
 - Real data is now on the PC outside git: Perozzo 2024 (a 3.2 M point cloud with normals, 1405 hand-measured planes with dip, dip direction, radius, centre and normal, and CloudCompare plane/trace files) and Han 2025 (six slope clouds, xyz + colour, from 0.07 M to 9.8 M points). Perozzo and Han 4_x use big map coordinates (about 447000 / 4890000 and 682000 / 4803000), so tests must shift or use float64. Han 5 and 6 are local, not georeferenced. The Perozzo report does not state the map system or north, so we assume UTM 32N with north up (+Y) until the user confirms. Ouray is CC-BY 4.0 on Zenodo; we can use it in tests but not ship it, and must cite Lato et al. 2013.
 
