@@ -78,6 +78,17 @@ def test_trimming_removes_bay():
     assert 3.0 <= area < 3.05
 
 
+@pytest.mark.parametrize("n, keep", [(200, 0.85), (5000, 0.95)])
+def test_trimming_keeps_random_points(n, keep):
+    """Uniform random points (no holes): the trimmed mesh keeps most of the convex hull area."""
+    from scipy.spatial import ConvexHull
+    from facet_export import triangle_areas
+    for seed in range(5):
+        xy = np.random.default_rng(seed).uniform(0, 10, (n, 2))
+        area = triangle_areas(*mesh_points(np.column_stack([xy, np.zeros(n)]))).sum()
+        assert area >= keep * ConvexHull(xy).volume
+
+
 def test_noisy_plane_roughness(tmp_path):
     sigma = 0.01
     rng = np.random.default_rng(1)

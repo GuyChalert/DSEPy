@@ -17,13 +17,16 @@ import csv
 import os
 
 import numpy as np
-from scipy.spatial import ConvexHull, Delaunay, QhullError, cKDTree
+from scipy.spatial import ConvexHull, Delaunay, QhullError
 from scipy.spatial.distance import pdist
 
-# Edge trimming factor: a triangle is dropped when its longest edge > EDGE_K x mean point spacing.
-# Own choice (to confirm, U20): no published default found for this rule (alpha shapes,
-# Edelsbrunner & Muecke 1994, leave the threshold to the user). 3 keeps the triangles of a regular
-# grid (longest edge = sqrt(2) x spacing) and of uniform random points, and cuts bays wider than ~3 spacings.
+# Edge trimming: a triangle is dropped when its longest edge > EDGE_K x point spacing, with spacing =
+# median edge length of the Delaunay triangulation. Own choice (to confirm, U20): no published default
+# found (alpha shapes, Edelsbrunner & Muecke 1994, leave the threshold to the user). Measured (s5):
+# a regular grid keeps every triangle (longest edge sqrt(2) x spacing); uniform random points keep
+# >= 90 % of their hull area (200 pts) / >= 96 % (5000 pts); a 1 m notch in a 0.1 m grid is cut back
+# to 0.02 m2 left. The mean nearest-neighbour distance was tried first: with random points k = 3 kept
+# only 23-28 % of the area, so it is not used.
 EDGE_K = 3.0
 
 CSV_COLUMNS = ["set", "facet", "n_points", "dip", "dip_dir", "area_m2", "roughness_std_m", "roughness_p2v_m",
@@ -55,18 +58,17 @@ def triangle_areas(vertices, triangles):
 def mesh_points(points, k=EDGE_K):
     """Mesh of the facet's own points: 2.5D Delaunay in best-fit plane coordinates, long edges trimmed.
 
-    Returns (vertices = points, triangles (M x 3) int). Mean point spacing = mean nearest-neighbour
-    distance in the plane coordinates; triangles whose longest 3D edge > k x spacing are dropped.
+    Returns (vertices = points, triangles (M x 3) int). Triangles whose longest 3D edge > k x spacing
+    are dropped; spacing = median 3D edge length of the triangulation (see EDGE_K).
     """
     points = np.asarray(points, float)
     c, n = best_fit_plane(points)
     u, v = _plane_basis(n)
     xy = np.column_stack([(points - c) @ u, (points - c) @ v])
     tri = Delaunay(xy).simplices
-    spacing = cKDTree(xy).query(xy, k=2)[0][:, 1].mean()
     p = points[tri]
-    longest = np.max(np.linalg.norm(p - np.roll(p, 1, axis=1), axis=2), axis=1)
-    return points, tri[longest <= k * spacing]
+    edges = np.linalg.norm(p - np.roll(p, 1, axis=1), axis=2)
+    return points, tri[edges.max(axis=1) <= k * np.median(edges)]
 
 
 def mesh_planar(points, normal, facet=None):
