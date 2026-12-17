@@ -1,5 +1,11 @@
 # DSEPy-plus findings (newest § on top, simple words)
 
+## §21 Why one Ouray block was 'ambiguous' (s34)
+- The program checks how a block can move (lift off, slide on one face, slide on two faces). It allowed a tiny rounding margin of 1e-9 kN on the forces, but never less than that. One Ouray block is a sub-millimetre sliver weighing only 3.6e-9 kN, so the margin was almost as big as its own weight, and two ways of moving looked possible at once. The margin is now a fraction of the block's weight, so the answer is the same for small and big blocks: this one slides on one face.
+
+## §20 Roughness numbers (s35)
+- Tse & Cruden's JRC formula was fitted on tiny 1.27 mm steps. Our point clouds are spaced mm to cm, so the Z2 JRC comes out lower than a lab JRC. Barton's straight-edge chart is a straight power law: JRC ≈ 400 a/L at 10 cm and 450 a/L at 1 m.
+
 ## §19 Block search speed (s31)
 - The block search was slow because it compared every face with every other face on the same plane. Doubling the pieces made that four times slower. A cheap "are the boxes even close?" test removes almost all of these comparisons and the blocks stay exactly the same. The Ouray cut is very densely jointed (219 planes on about 30 × 30 m, median block 0.4 litre), so the whole cloud still takes hours in Python. A 10 m patch takes 30 min.
 

@@ -18,6 +18,10 @@ All notable changes to DSEPy are documented in this file.
 - New dependencies: ezdxf, trimesh, manifold3d.
 - Rock block search: much faster on densely jointed slopes; each search window has a time budget (120 s) and is split, logged and listed when it runs over.
 - Stability (E5): rock unit weight default 27 kN/m³; status 'marginal' between FS 1 and the target (default 1.5); Barton-Bandis joint strength per set (falls back to Mohr-Coulomb when an input is missing); single-block and Goodman-Bray multi-block toppling factors of safety; smallest bolt force to reach the target FS.
+- Rock blocks (mesh ground): a window whose ground mesh leaves blocks open is retried with more mesh points (up to 8x) before the open blocks are closed with a local plane.
+- Kinematics: very small blocks no longer get the 'ambiguous' mechanism from a rounding margin.
+- Facet and persistence CSV: noise-corrected peak-to-valley, Barton amplitude/length JRC and Tse & Cruden Z2 JRC along dip.
+- Block water: the tension-crack face is found automatically; a crack face given by the user wins.
 
 ### Fixed
 

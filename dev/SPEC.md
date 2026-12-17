@@ -84,7 +84,7 @@ supervisor may build the parts that do not depend on it, with a choice marked "o
 
 ### E1. Facet export (cluster facets) — DXF + CSV
 
-**Status: numerics DONE (s5: facet_export.py, tests); walk left. GUI hook done (s9: gui_facet_export.py, Tools menu). Walk written, not run yet (U15, U26). Real CloudCompare smoke ok (s7). Trimming uses 3 × median Delaunay edge, not mean point spacing (U20).** User answers U5, U21, U27-U29, U32-U36, U56 implemented (s28); U6/U23 roughness columns still to do.
+**Status: numerics DONE (s5: facet_export.py, tests); walk left. GUI hook done (s9: gui_facet_export.py, Tools menu). Walk written, not run yet (U15, U26). Real CloudCompare smoke ok (s7). Trimming uses 3 × median Delaunay edge, not mean point spacing (U20).** User answers U5, U21, U27-U29, U32-U36, U56 implemented (s28); U6/U23 roughness columns DONE (s35).
 
 - Input: the facets made by `create_cluster_facets` (`main_gui.py`) and their fitted planes
   (`self.cluster_planes_results`, `stereonet.compute_cluster_planes`).
@@ -115,7 +115,7 @@ supervisor may build the parts that do not depend on it, with a choice marked "o
 
 ### E2. Facet export for the persistence analysis
 
-- **DONE (s13):** checkbox in the persistence window; walk written, not run. User answers U35, U36, U56 implemented (s28); U6/U23 roughness columns still to do.
+- **DONE (s13):** checkbox in the persistence window; walk written, not run. User answers U35, U36, U56 implemented (s28); U6/U23 roughness columns DONE (s35, same columns via export_facets).
 - **Answers 2026-12-17 ~07:40:** U35 both modes like E1 (points mesh + planar); U36 facet dip = best fit over all merged points; U56 export failure in Persistence: log and carry on; one DXF with one layer per plane (U5).
 - Same output as E1, applied to the facets of the persistence analysis (`open_persistence_tool`).
   Before coding, the agent writes in `dev/FINDINGS.md` what a "persistence facet" is in the
@@ -123,7 +123,7 @@ supervisor may build the parts that do not depend on it, with a choice marked "o
 
 ### E3. Kinematically unstable rock volumes (new tab "Kinematics")
 
-- Design done: `dev/DESIGN_E3.md` (s14), slices E3a-E3g; U38-U41. E3d (s22), E3e (s25) done. User answers U38, U40/U43/U66, U44/U63, U49, U53, U54/U57 implemented (s29); Ouray multi-scale run: s31 speed fix (bounding-box prefilter, shared sub-windows once, 120 s window budget); slow test on a 10 m crop runs (30 min) but fails on 1 'ambiguous' block.
+- Design done: `dev/DESIGN_E3.md` (s14), slices E3a-E3g; U38-U41. E3d (s22), E3e (s25) done. User answers U38, U40/U43/U66, U44/U63, U49, U53, U54/U57 implemented (s29); Ouray multi-scale run: s31 speed fix (bounding-box prefilter, shared sub-windows once, 120 s window budget); slow test on a 10 m crop runs (30 min) but failed on 1 'ambiguous' block. U62 mesh retry DONE s34; ambiguous-block tolerance fix s34.
 - E3a, E3b, E3c done (s16, s17, s19): rock_blocks.py geometry, subdivision, finite facets, mesh ground.
 Optional step after facet generation.
 
@@ -177,7 +177,7 @@ Optional step after facet generation.
 
 ### E5. Mechanical stability (limit equilibrium)
 
-- Design done: dev/DESIGN_E5.md (s18); E5a solver core done (s20). E5b (s26) done. E5c (s32) done: γ 27, target 1.5 + marginal, Barton-Bandis + fallback + caps, toppling by moments, Goodman-Bray multi-block (U46), required force closed form, U51 bolt term, U50 helper.
+- Design done: dev/DESIGN_E5.md (s18); E5a solver core done (s20). E5b (s26) done. E5c (s32) done: γ 27, target 1.5 + marginal, Barton-Bandis + fallback + caps, toppling by moments, Goodman-Bray multi-block (U46), required force closed form, U51 bolt term, U50 helper. Water: crack face auto + override (U64/U65) DONE s35.
 - For every kinematically unstable, non-ignored volume from E3/E4: factor of safety by vector
   limit equilibrium (Newtonian statics on the rigid block), as in the theory manuals of
   RocPlane (planar), Swedge (wedge, Hoek & Bray vector method), RocTopple (Goodman-Bray toppling),
@@ -240,14 +240,29 @@ Optional step after facet generation.
 - Catalogue research done (s10): data/bolt_catalogue.csv, dev/DESIGN_E7_catalogue.md; U30, U31.
 - **Answers 2026-12-17 (later), U30/U31:** ship the loads and indicative EUR 2026 prices where found (flagged as indicative, with source and date), a helper that drafts a quote request per maker, AND price entry / override by the user in the Support tab, saved to a user catalogue file that survives updates. Design load = safety factor × yield; the newer data sheet wins.
 
+### E8. Simplify and speed up all workflows (last package, user ~15:40)
+
+- After E7: try to SIMPLIFY and SPEED UP ALL the workflows of the plugin (upstream Steps 1-3 and every new package). Profile each workflow on Ouray / Perozzo / Han, list the slow steps and the clumsy UI paths (clicks, repeated dialogs, re-computation), fix them with before/after numbers and equality tests (results must not change unless the user agrees). Proposals that touch upstream logic go to the user first.
+
 ## 4. Order of work
 
-E0 → E1 → E2 → E3 (design slice, then geometry, kinematics, GUI) → E5 → E4 → E6 → E7.
+E0 → E1 → E2 → E3 (design slice, then geometry, kinematics, GUI) → E5 → E4 → E6 → E7 → E8 (last).
 E5 comes before E4 because E4 reuses E3's blocks and E5's statics for its mode check (own choice
 to confirm). Each package: design note → numerics + tests → GUI tab → smoke run in
 CloudCompare → agent walk → docs.
 
 ## 5. Open questions (answer in an interactive session; they also go to the chain's `questions.md`)
+
+### Answers (user 2026-12-17 ~14:50 / ~15:40)
+- **U73**, user words: "Do 1 as default but overriding is possible with any number and the no time budget option". So: 120 s per window + split by default; the user can set any budget value or choose "no time budget" (windows never split for time), in the GUI parameters and the headless API.
+- **U74**: yes, 1e-8 relative volume check.
+- **U75**: BUILD A FASTER BLOCK CORE (manifold3d booleans and/or numba, chosen on a benchmark; before/after times in SESSIONS, equality tests old vs new). Goal: the whole Ouray cloud in minutes, not hours.
+- **U76** (~15:40 entry REPLACES the ~14:50 one, which said to merge inside windows and then raise the cap): in the infinite-persistence case the joints are merged BEFORE the window search, with the DSEPy spacing logic, not inside windows. Checked in the code: DSEPy fixes each set's cluster planes to the set normal (compute_cluster_planes, fix_orientation=True), so a set's planes are exactly parallel and differ only by D; the Step 3 coplanarity merge (D ± 1.5 sigma overlap) and the spacing tool's grouping (|dD| <= 1e-5 m) are already reused by planes_from_groups / groups_from_cloud. Decision: ONE global pre-merge step before find_blocks (infinite persistence only): in each set, planes whose D differ by less than a 'minimum block thickness' merge into one plane (D = point-weighted mean, set normal unchanged, merged points kept for later metrics); merge count before/after logged. Default = spacing tool 'Minimum spacing' (0.01 m), user-editable. No merge inside windows. Raised plane cap at the smallest window stays only as a logged last-resort fallback; nothing skipped. Measure plane count and run time on Ouray before/after.
+- **U77**: yes, 5.2 m is a misprint; test against Table 1 with a2 = 5.0 m, note it in the test.
+- **U78/U79**: yes to both (waviness before the 70 deg cap; toppling FS by signed load parts).
+- **U80**: separate side-friction input for Goodman-Bray columns, default = base friction.
+- **NEW PACKAGE E8** (user, last, after E7): simplify and speed up all workflows (see §3 E8).
+- All questions up to U80 are answered.
 
 ### Answers (user 2026-12-17 ~10:55)
 - **U62**, user words: "Do 1 but if topo doesn't close increase mesh points number". So: keep max 1000 mesh points per window by default, but when the ground mesh fails to close a block / the window (open or leaky cut), retry that window with more mesh points (e.g. x2 per retry up to a cap, logged), before the open-block second pass.
@@ -413,11 +428,17 @@ CloudCompare → agent walk → docs.
 - U70 Multi-scale start window 2 × spacing, depth 1 × spacing, ×2 per pass, split floor W0/8? (s29) — **answered 2026-12-17**, see Answers (~10:55)
 - U71 Blocks open at the mesh edge closed by one local plane over the whole block top, or keep the mesh parts? (s29) — **answered 2026-12-17**, see Answers (~10:55)
 - U72 Wedge tipping ignores friction on faces that slide while tipping (cautious)? (s29) — **answered 2026-12-17**, see Answers (~10:55)
-- U73 (s31) 120 s time budget per window, over-budget window split like over-cap?
-- U74 (s31) 1e-8 relative volume check on Ouray?
-- U75 (s31) whole Ouray ~2.5-3 h: bounded 10 m slow test enough, or faster block core?
-- U76 (s31) 3 windows at the 0.625 m floor still > 60 planes: lower floor or raise plane cap?
-- U77 (s32) Goodman & Bray a2 = 5.2 m in text vs 5.0 in Table 1: misprint?
-- U78 (s32) waviness i added before the 70° cap?
-- U79 (s32) toppling FS load split normal/along base, sign decides resisting/overturning?
-- U80 (s32) separate side friction for Goodman-Bray columns?
+- U73 (s31) 120 s time budget per window, over-budget window split like over-cap? — **answered 2026-12-17**, see Answers (~14:50 / ~15:40)
+- U74 (s31) 1e-8 relative volume check on Ouray? — **answered 2026-12-17**, see Answers (~14:50 / ~15:40)
+- U75 (s31) whole Ouray ~2.5-3 h: bounded 10 m slow test enough, or faster block core? — **answered 2026-12-17**, see Answers (~14:50 / ~15:40)
+- U76 (s31) 3 windows at the 0.625 m floor still > 60 planes: lower floor or raise plane cap? — **answered 2026-12-17**, see Answers (~14:50 / ~15:40)
+- U77 (s32) Goodman & Bray a2 = 5.2 m in text vs 5.0 in Table 1: misprint? — **answered 2026-12-17**, see Answers (~14:50 / ~15:40)
+- U78 (s32) waviness i added before the 70° cap? — **answered 2026-12-17**, see Answers (~14:50 / ~15:40)
+- U79 (s32) toppling FS load split normal/along base, sign decides resisting/overturning? — **answered 2026-12-17**, see Answers (~14:50 / ~15:40)
+- U80 (s32) separate side friction for Goodman-Bray columns? — **answered 2026-12-17**, see Answers (~14:50 / ~15:40)
+- U81 (s34) Mesh retry 2x up to 3 times (8 000 points), stop when no improvement?
+- U82 (s34) 1.3e-10 m³ sliver block passed the sliver filter: drop below a minimum volume or flag?
+- U85 (s35) Crack face minimum dip 70°?
+- U86 (s35) Crack within 45° of down-dip?
+- U87 (s35) 9-neighbour median filter; Barton a/L with L = L_dip?
+- U88 (s35) Z2 step 2 × median spacing, cell means, pooled slopes?
