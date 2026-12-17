@@ -1,4 +1,4 @@
-START HERE: read `dev/SPEC.md` §0, §2 and §5 (Answers 2026-12-17 ~07:40), then the top entries of `dev/SESSIONS.md`; next = user-answer tasks (s28 facet-export answers + U2 deps, s29 E3 answers), then walks, translations, E5c ...
+START HERE: read dev/SPEC.md §0, §2, §5 (both Answers blocks), then the top of dev/SESSIONS.md; next = the queue below.
 
 ## Last run
 - s2-s4 (2026-12-17): CC Python deps + headless smoke bench (`tests/smoke`) + walk helper (baseline walk not run, U15); `tests/synthetic.py` + Ouray data (U3).
@@ -11,16 +11,19 @@ START HERE: read `dev/SPEC.md` §0, §2 and §5 (Answers 2026-12-17 ~07:40), the
 - s16-s21: E3a-E3c rock-block geometry (`rock_blocks.py`), E5 design + E5a `limit_equilibrium.py` (U42-U51); merged 6aeefcf, full suite 90 passed, 1 skipped; s21 docs.
 - s22-s26: E3d kinematics, review fixes, E6 design, E3e rock-block pipeline + CloudCompare adapter, E5b water forces (U58-U65); merged 87e8cb7, full suite 124 passed, 1 skipped.
 - s27: user answers 2026-12-17 ~07:40 recorded in SPEC §5; docs for s22-s26.
+- s28-s29 (worktrees): U2 deps (ezdxf, trimesh, manifold3d), ezdxf DXF with one layer per facet, E1/E2 answers (ef14737); E3 multi-scale search, second pass, wedge toppling (b3dcacb b3adc4f); merged 4fc363f, suite without slow: 137 passed. Ouray multi-scale run did not finish (speed).
+- s30: user answers (later batch) recorded; docs for s28/s29.
 
 ## Queue
-1. s28: U2 deps into CloudCompare's Python + requirements, ezdxf DXF, E1/E2 facet-export answers (U5, U21, U27-U29, U32-U36, U56, U33).
-2. s29: E3 answers (multi-scale windows U40/U43/U66, open-block second pass U49, γ 27 U44, toppling lateral 10° U38, wedge toppling U53) + DESIGN_E3.md update.
-3. Roughness columns (U6/U23: Barton A/L JRC + Z2 profile JRC).
-4. Agent walks E0/E1/E2 (screensaver may be switched off, U15; RAM floor 6 GB for tiny clouds, U26).
-5. Translations of all new strings to 25 locales (U1).
-6. E5c (FS target 1.5, Barton caps, Goodman-Bray multi-block toppling U46, required force), E3f/E3g GUI, E5d.
-7. trimesh/manifold3d swaps with equality tests (U2).
-8. E4 (both, U9), E6, E7.
+1. Block-search speed: cheap pieces-cap check / time budget per window, then the slow Ouray test once (it hangs now: the supervisor runs the full suite with `-m "not slow"` until fixed).
+2. limit_equilibrium GAMMA_ROCK 26 -> 27 (U44) + E5c (target FS 1.5, marginal, Barton fallback + caps U24/U25, Goodman-Bray multi-block toppling U46, required force, U51 bolt term in planar_fs_2d, U50 helpers).
+3. Roughness columns (U6/U23: Barton A/L JRC + Tse & Cruden Z2 profile JRC).
+4. Real-data setup: copy Perozzo 2024 + Han 2025 from G:\Mon Drive\Code\DSEPy\ (read-only) into data\, check the Perozzo xlsx + north, rockbench.org terms for Ouray (U17/U18).
+5. Agent walks E0/E1/E2 (screensaver may be switched off and back on, U15; RAM 6 GB for tiny clouds, U26).
+6. Translations of all new strings to 25 locales (U1; drop removed keys facet_export.skipped, tip.tools.facet_export, gui.persistence_export_facets).
+7. E3f/E3g GUI, E5d.
+8. trimesh/manifold3d swaps with equality tests (U2).
+9. E4 (both, U9), E6 (answers U11/U58-U61), E7 (U30/U31 user prices).
 
 ## Still open
-- U11, U17, U18, U30, U31, U50, U51, U58-U62, U64, U65. Next free U number: U67.
+- U62, U64, U65, U67-U72. Next free U number: U73.

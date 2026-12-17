@@ -1,15 +1,17 @@
 # Walks (agent walks report here; human-only steps collect in W-release, walked by the user before a PR)
 
 ## W-release (human steps, filled by the slices)
-- **E1 facet export**
+- **E1 facet export** (updated s30)
   1. Load a cloud with normals and run Steps 1-3 (cluster analysis).
-  2. Tools > "Export Facets (DXF + CSV)..." is enabled (greyed before Step 3).
-  3. Pick a folder, keep "Mesh of the facet points", Export: message "N facet(s) exported. CSV: <path>".
-  4. Open facets.csv: one row per cluster facet; open one J_x_CL_y.dxf in CloudCompare: a mesh at the facet's place (also try AutoCAD/QGIS if at hand).
-  5. Repeat with "Planar facet": flat polygons in the Settings facet shape.
-- **E2 persistence facet export**
-  1. Run Steps 1-3, Tools > Persistence..., tick "Export facets (DXF + CSV)", Calculate, pick a folder.
-  2. The folder has persistence_facets.csv and one J_<family>_P_<plane>.dxf per row of persistence-report.txt.
-  3. Open one DXF in CloudCompare or QGIS: the mesh sits on the persistence plane's points.
+  2. Tools > "Export Facets (DXF + CSV)..." sits right after Persistence (tooltip shown; label still right after a language switch; greyed before Step 3, enabled after). Technical Report still shows its icon.
+  3. The folder prompt starts in the loaded cloud's folder. Keep "Mesh of the facet points", Export: message "N facet(s) exported. CSV: <path>".
+  4. One facets.dxf with one layer per J_x_CL_y; only the first face of each layer carries DSEPY XDATA. Open it in CloudCompare (also AutoCAD/QGIS if at hand). facets.csv has one row per facet with `layer` and `status`.
+  5. Repeat with "Planar facet": flat polygons; with Facet shape = disk in Settings, disk layers.
+  6. A failed cluster (e.g. collinear points) appears as a "skipped:" row in facets.csv and as a log line.
+- **E2 persistence facet export** (updated s30)
+  1. Run Steps 1-3, Tools > Persistence..., tick "Export facets (DXF + CSV)", try each mode (points mesh, planar), Calculate, pick a folder.
+  2. The folder has persistence_facets.dxf (one layer per plane) and persistence_facets.csv, one row per plane of persistence-report.txt; dip = best fit over all merged points.
+  3. Open the DXF in CloudCompare or QGIS: the mesh sits on the persistence plane's points.
   4. Repeat with Family = one set: only that set is exported.
   5. Tick both export boxes: one folder prompt; report, histograms and facets all land there.
+  6. Force a failure (read-only folder): the facet error is logged; the report and histograms still appear.

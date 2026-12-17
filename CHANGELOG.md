@@ -15,6 +15,7 @@ All notable changes to DSEPy are documented in this file.
 - Rock block geometry (`rock_blocks.py`) and limit-equilibrium solver (`limit_equilibrium.py`), not yet in the GUI.
 - Rock blocks: find kinematically unstable blocks from DSE planes (pipeline and CloudCompare adapter; GUI tab to come).
 - Rock-block stability: water pressure on joints (Hoek-Bray planar/wedge, hydrostatic, constant), checked against RocPlane Kliche and Priest examples.
+- New dependencies: ezdxf, trimesh, manifold3d.
 
 ### Fixed
 
@@ -33,6 +34,11 @@ All notable changes to DSEPy are documented in this file.
 
 ### Changed
 
+- Facet export (Tools menu, now next to Persistence, and the Persistence window) writes ONE DXF with one layer per facet through ezdxf (XDATA once per facet); the CSV gets `layer` and `status` columns.
+- Facets with NaN values or a failed DSEPy shape are skipped, logged and listed; no convex-hull fallback.
+- Default export folder = the cloud file's folder.
+- Persistence facet export offers both mesh modes, uses the best-fit dip of all merged points; a failure no longer stops the report.
+- Kinematics: multi-scale block search; open blocks at the mesh edge closed in a second pass; wedges checked for toppling; default unit weight 27 kN/m³, toppling lateral limit 10°.
 - The default DBSCAN k-th neighbour changed from 4 to 5. The remaining
   requested defaults are k-sigma 2.0, minPts 4, minimum cluster size 100 and
   coplanarity merge factor 1.5.

@@ -1,5 +1,20 @@
 # DSEPy-plus findings (newest § on top, simple words)
 
+## §17 Multi-scale block search (s29)
+- Bigger windows find bigger blocks; a crowded window is cut into nine smaller ones instead of being skipped.
+- Blocks cut by the edge of the ground mesh are closed with a local flat ground and marked ("second pass").
+- Wedges can now also topple (weight turns the block over an edge without pushing into the rock).
+- On Ouray the multi-scale search is much slower than the old single pass (lighter run still going after 74 min); it needs a cheaper cap check.
+
+## §16 Facet export after the user answers (s28)
+- One DXF per export with a layer per facet, written by ezdxf; skipped facets (NaN values, failed shape) are listed in the CSV with the reason.
+
+## Real-data clouds (user, 2026-12-17)
+- Mittagong is dropped (Mendeley page answers 404; the public file list holds only Groundtruth.csv, 245 B).
+- Perozzo et al. (2024), DOI 10.5281/zenodo.12684022, CC BY 4.0: Finale Ligure railway tunnel portal slope, UAV photogrammetry; DSE was one of the methods; manual mapping in CloudCompare. Files: Pointcloud-Subsampled-10cm-forROKA.txt, Manual-Discontinuities-Geometrical-Info.xlsx, Mapped_Discontinuity_Traces-Planes.dxf, Fitted_Discontinuity_Planes.bin, DOM_Processing-Report.pdf. Plan: manual planes = reference answers, after checking that the xlsx holds dip / dip direction and that the model is north-oriented (processing report).
+- Han (2025), DOI 10.5281/zenodo.16934958, CC BY 4.0: Slope_4_1..4_4, Slope_5, Slope_6 .txt, no reference orientations: use only to show the pipeline runs.
+- Location: Google Drive `G:\Mon Drive\Code\DSEPy\` (sizes match Zenodo). Read-only: copy into `%LOCALAPPDATA%\claude-dsepy-chain\data\perozzo2024\` / `data\han2025\` first, never write to G:. Slope_4_1 is 739 MB: subsample before CloudCompare runs (RAM floor).
+
 ## §15 Water and bolts in the block safety factor (s26)
 - Three water options (fixed pressure per set, Hoek & Bray pattern for one plane or a two-joint wedge, flat water table).
 - With water, earthquake, outside load and a bolt the program matches RocPlane's two published planar examples to 5 decimals.
@@ -64,6 +79,7 @@
 | Mittagong, NSW (not downloaded: Cloudflare check, U19) | https://doi.org/10.17632/dmtmt96g4t.1 | CC BY 4.0 | Singh, S. (2020) Mendeley Data | LAS 59 MB filtered / 484 MB raw, clustered CSV, Groundtruth.csv | ? | field compass ground truth + several algorithms |
 | Riquelme lab granite blocks (not downloaded, 1.7 GB .ptx) | https://doi.org/10.5281/zenodo.6772960 | CC BY 4.0 | Riquelme, A. (2022) Zenodo | .ptx | ? | persistence test cloud |
 
+- Licence to be checked against rockbench.org terms (U17).
 - Ouray set means from cluster.txt (normals up, weighted by points; dip direction/dip): 251/36, 178/70, 132/72, 092/56, 294/66. They are in the scanner frame; north not checked (U18).
 - `tests/synthetic.py` makes known-answer clouds: slope + 3 sets 70/180 s=2 m, 45/090 s=1.5 m, 80/300 s=3 m; wedge 60/135 + 60/225 -> trend 180, plunge 50.77 deg; toppling column with b/h < tan(psi) flag; key block of 4 planes, volume ~95 m3. Conventions checked against `stereonet.f_vnorm2clar_v02`.
 - Citations still missing a page: Hoek & Bray 1981 toppling criterion, apparent-dip formula (add before E3 uses them).
