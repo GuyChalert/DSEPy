@@ -38,7 +38,11 @@ class CCWalk:
         if ".scr\"" in tasks or "logonui.exe" in tasks:
             raise RuntimeError("not run: desktop busy (screensaver or lock screen active)")
         self.proc = start_cc([cloud])  # a bare file argument opens the GUI with the cloud loaded
-        self.main = wait_window(r".*CloudCompare.*", timeout=90)
+        try:
+            self.main = wait_window(r".*CloudCompare.*", timeout=90)
+        except Exception:  # callers only close() a built walk: kill our PID here or it is left running
+            stop_cc(self.proc)
+            raise
         self.n = 0
 
     def shot(self, win, label):

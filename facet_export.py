@@ -193,8 +193,13 @@ def write_csv(path, rows):
 
 def export_facets(facets, out_dir, csv_name="facets.csv", **kw):
     """Export an iterable of (set_name, facet_name, points, info) or (..., info, facet) tuples;
-    returns (csv path, rows). kw goes to export_facet (mode, k)."""
+    returns (csv path, rows). kw goes to export_facet (mode, k). Degenerate facets are skipped,
+    so len(rows) can be smaller than the number of facets."""
     os.makedirs(out_dir, exist_ok=True)
-    rows = [export_facet(f[2], f[3], f[0], f[1], out_dir, facet=f[4] if len(f) > 4 else None, **kw)
-            for f in facets]
+    rows = []
+    for f in facets:
+        try:
+            rows.append(export_facet(f[2], f[3], f[0], f[1], out_dir, facet=f[4] if len(f) > 4 else None, **kw))
+        except QhullError:  # collinear / coincident points: no surface to mesh, facet skipped (no row, no DXF)
+            continue
     return write_csv(os.path.join(out_dir, csv_name), rows), rows
