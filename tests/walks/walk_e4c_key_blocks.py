@@ -38,7 +38,7 @@ def main(name="s54"):
         time.sleep(2)
         kin = Desktop(backend="uia").window(title="Kinematics", control_type="Window", found_index=0)
         print("block table:", walk.shot(kin, "e4c_block_table"))
-        kin.child_window(title="Key blocks...", control_type="Button").invoke()
+        kin.child_window(title="Key blocks...", control_type="Button").click_input()  # Tk buttons: real click, no UIA Invoke
         kb = cc_walk.wait_window(r"^Key blocks \(block theory\)$", timeout=30)
         time.sleep(1)
         print("key blocks:", walk.shot(kb, "e4c_key_blocks"))
