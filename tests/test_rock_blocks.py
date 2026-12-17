@@ -23,10 +23,11 @@ TOL = 1e-9
 
 def same_blocks(b0, b1, disc, rtol=1e-9):
     """True if two block lists match (s42 old vs new core): same count, same face keys (block_faces_key) and open flag,
-    volumes and per-label face areas within rtol relative (fragments may split differently, their sums may not) plus
-    a vertex shift e = 1e-12 x max(|coordinate|, 1 m) (volume tol += e x block area, area tol += e x 8 sqrt(area)).
-    Own choice (to confirm, U104): the old core's vertices come from Qhull's dual hull and differ by ~1e-13 m on
-    the Ouray windows (|x| ~ 35 m), so mm-size blocks (1e-10 m3) differ by ~1e-8 relative between the two cores."""
+    volume within rtol relative, area of the faces of each label within rtol x the block area S (fragments may split
+    differently, their sums may not), plus a vertex shift e = 1e-12 x max(|coordinate|, 1 m) (volume tol += e S,
+    area tol += 8 e sqrt(S)). Own choice (to confirm, U104): the old core's vertices come from Qhull's dual hull and
+    differ by ~1e-13 m on the Ouray windows (|x| ~ 35 m); mm-size blocks (1e-10 m3) differ by ~1e-8 relative and
+    sub-mm faces between nearly parallel planes by ~1e-6 relative (2e-14 m2) between the two cores."""
     e = 1e-12 * max([1.0] + [np.abs(f["polygon"]).max() for b in list(b0) + list(b1) for f in b["faces"]])
 
     def sig(b):
@@ -38,7 +39,7 @@ def same_blocks(b0, b1, disc, rtol=1e-9):
     s1 = sorted((sig(b) for b in b1), key=lambda x: (x[0], x[1], x[2]))
     return len(s0) == len(s1) and all(
         k0 == k1 and o0 == o1 and abs(v0 - v1) <= rtol * abs(v0) + e * sum(a0.values()) and a0.keys() == a1.keys()
-        and all(abs(a0[l] - a1[l]) <= rtol * a0[l] + 8 * e * np.sqrt(a0[l]) for l in a0)
+        and all(abs(a0[l] - a1[l]) <= rtol * sum(a0.values()) + 8 * e * np.sqrt(sum(a0.values())) for l in a0)
         for (k0, o0, v0, a0), (k1, o1, v1, a1) in zip(s0, s1))
 
 

@@ -52,12 +52,17 @@ def ouray_ground(a, crop, step=20):
 @pytest.mark.slow
 @pytest.mark.skipif(not DATA.exists(), reason="Ouray data not downloaded")
 def test_ouray_windows_old_core_equals_new(monkeypatch):
-    """s42 (U75): 3 pass-0 windows of the 10 m crop give the same blocks with the old (LP + Qhull) and new core."""
+    """s42 (U75): 3 windows of side W/2 (the split size, under the plane cap) of the 10 m crop give the same blocks
+    with the old (LP + Qhull) and the new core (same_blocks tolerances). ~2 min."""
     a = np.loadtxt(DATA, dtype=np.float64)
     disc, _ = disc_from_cloud(FakeCloud(a[:, :3], dict(zip(NAMES, a[:, 3:9].T))))
     P = ouray_ground(a, 10.0)
-    W, H = (x / 2 for x in default_sizes())
-    wins = make_windows(P, W)
+    W, H = (x / 4 for x in default_sizes())
+    wins = []
+    for win in make_windows(P, W):
+        dom = rock_blocks.convex_from_halfspaces(*rock_blocks.domain_halfspaces(win, best_fit_plane(P[win["idx"]]), H))
+        if dom is not None and len(rock_blocks.planes_cutting(dom, disc)) <= rock_blocks.MAX_PLANES:
+            wins.append(win)
     tree = cKDTree(P)
     for win in wins[::max(1, len(wins) // 3)][:3]:
         out = []
