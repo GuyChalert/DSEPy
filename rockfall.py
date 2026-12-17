@@ -1,4 +1,4 @@
-"""Rockfall trajectories on a ground mesh, lumped-mass model (dev/DESIGN_E6.md, slice E6a: numerics core).
+"""Rockfall trajectories on a ground mesh, lumped-mass model (dev/DESIGN_E6.md, slices E6a-E6c: numerics core, sliding and outputs, ground).
 
 Pure numpy, no pycc / tkinter. Conventions: x East, y North, z Up, metres, seconds, kg, J.
 Mesh = (V (n,3) float, T (m,3) int); triangle unit normals point up (n_z > 0).
@@ -693,3 +693,65 @@ def write_rockfall_csv(out_dir, runs, params=None, materials=None):
         json.dump(dict(params={**PARAMS_DEFAULT, **(params or {})},
                        materials=materials or [MATERIALS_DEFAULT[DEFAULT_MATERIAL]]), f, indent=1)
     return paths + [p3]
+
+
+# --- Ground (DESIGN_E6 §1, slice E6c) -----------------------------------------------------------------------------
+# CSF values: Zhang et al. 2016 Remote Sens. 8(6) 501 [CSF] §2.5 (cloth resolution 0.5, class threshold 0.5 m) and
+# §4.2 (rigidness 1 "SLOPE" for steep slopes, 500 iterations); page numbers not seen (web version). CloudCompare's
+# own command-line defaults differ (resolution 2.0, RELIEF, qCSFCommands.h v2.14.0). Editable and saved (U60).
+CSF_DEFAULT = dict(scene="SLOPE", resolution=0.5, threshold=0.5, iterations=500, proc_slope=True)
+SMOOTH_MIN = 0.5  # m, = [CSF] §2.5 cloth resolution; raised to the largest block radius (U59, DESIGN_E6 §1.2)
+
+
+def csf_command(cc_exe, in_path, **params):
+    """Argument list of the CSF ground filter run by CloudCompare.exe (qCSF is not in pycc, FINDINGS §3).
+
+    Keywords checked in CloudCompare v2.14.0 source plugins/core/Standard/qCSF/include/qCSFCommands.h
+    (https://github.com/CloudCompare/CloudCompare/blob/v2.14.0/plugins/core/Standard/qCSF/include/qCSFCommands.h)
+    and the wiki "Command line mode" (-CSF since 2.12). Order matters: -SILENT first; -C_EXPORT_FMT is a global
+    setting read when -EXPORT_GROUND saves, so it goes before -CSF (after it, the ground file keeps the BIN default:
+    the "keyword order" forum report). BIN keeps double coordinates and the global shift (PLY = float32).
+    The ground cloud is written next to in_path as <in_path stem>_ground_points.bin (no timestamp)."""
+    p = {**CSF_DEFAULT, **params}
+    return [str(cc_exe), "-SILENT", "-AUTO_SAVE", "OFF", "-C_EXPORT_FMT", "BIN", "-O", str(in_path),
+            "-CSF", "-SCENES", str(p["scene"]), *(["-PROC_SLOPE"] if p["proc_slope"] else []),
+            "-CLOTH_RESOLUTION", repr(float(p["resolution"])), "-CLASS_THRESHOLD", repr(float(p["threshold"])),
+            "-MAX_ITERATION", str(int(p["iterations"])), "-EXPORT_GROUND"]
+
+
+def default_smoothing(sources=()):
+    """Voxel size s (m) = max(SMOOTH_MIN, largest source radius r): a lumped mass cannot see bumps smaller than
+    itself ([VOL] Volkwein 2011 §4.3.5 pp. 2628-2629, roughness = block size / debris size; U59 answer)."""
+    return max([SMOOTH_MIN] + [float(s["r"]) for s in sources])
+
+
+def voxel_downsample(points, size):
+    """Centroid of the points in each cubic voxel of edge `size` (grid anchored at the points' minimum corner).
+    Keeps cliff faces, unlike a 2D z-grid (DESIGN_E6 §1.2). size <= 0 returns the points unchanged."""
+    P = np.asarray(points, float)
+    if size <= 0 or len(P) == 0:
+        return P
+    key = np.floor((P - P.min(axis=0)) / size).astype(np.int64)
+    _, inv, cnt = np.unique(key, axis=0, return_inverse=True, return_counts=True)
+    out = np.zeros((len(cnt), 3))
+    np.add.at(out, inv.ravel(), P)
+    return out / cnt[:, None]
+
+
+def ground_mesh(points, smooth=SMOOTH_MIN, k=None):
+    """(V, T) ground mesh: voxel_downsample(points, smooth) then facet_export.mesh_points (2.5D Delaunay in the
+    best-fit plane, triangles with an edge > k x median edge dropped, k = facet_export.EDGE_K; U20).
+    Limitation: overhangs relative to the best-fit plane fold or leave holes (DESIGN_E6 §1.3)."""
+    import facet_export
+    return facet_export.mesh_points(voxel_downsample(points, smooth), facet_export.EDGE_K if k is None else k)
+
+
+def stats_at(points, stats):
+    """(count, E_max kJ, h_max m) of cell_stats per point, by its xy cell; points outside the grid get 0."""
+    q = np.floor((np.asarray(points, float)[:, :2] - stats["origin"]) / stats["cell"]).astype(int)
+    nx, ny = stats["shape"]
+    ok = (q[:, 0] >= 0) & (q[:, 0] < nx) & (q[:, 1] >= 0) & (q[:, 1] < ny)
+    out = [np.zeros(len(q)) for _ in range(3)]
+    for o, key in zip(out, ("count", "E_max", "h_max")):
+        o[ok] = stats[key][q[ok, 0], q[ok, 1]]
+    return tuple(out)
