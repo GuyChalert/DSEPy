@@ -139,3 +139,15 @@ def test_dxf_opens_with_ezdxf(tmp_path):
     faces = doc.modelspace().query("3DFACE")
     assert len(faces) > 0 and faces[0].dxf.layer == "J_1"
     assert faces[0].has_xdata("DSEPY")
+
+
+@pytest.mark.parametrize("mode", ["points", "planar"])
+def test_degenerate_facet_is_skipped_not_fatal(tmp_path, mode):
+    """Collinear points (>= 3, so gather_facets keeps them) have no surface: skipped, the others export."""
+    line = np.outer(np.linspace(0, 1, 5), [1.0, 2.0, 0.0])
+    csv_path, rows = export_facets([("J_1", "CL_1", line, info_of()), ("J_1", "CL_2", rect_grid(step=0.5), info_of())],
+                                   tmp_path, mode=mode)
+    assert [r["facet"] for r in rows] == ["CL_2"]
+    assert not (tmp_path / "J_1_CL_1.dxf").exists()
+    with open(csv_path, newline="") as f:
+        assert [r["file"] for r in csv.DictReader(f)] == ["J_1_CL_2.dxf"]

@@ -46,7 +46,8 @@ def wait_ram_floor(max_wait_s=45 * 60, step_s=300):
 
 
 def write_plane_ply(path, n=200, seed=0):
-    """Tiny ASCII PLY: a noisy plane z = 0.5 x (dip 26.57 deg) with unit normals. Returns the xyz array."""
+    """Tiny ASCII PLY: a noisy plane z = 0.5 x (dip 26.57 deg) with unit normals. Returns the xyz array.
+    n, slope 0.5, 10 m extent and 1 cm z noise: own choice (smoke fixture)."""
     rng = np.random.default_rng(seed)
     xy = rng.uniform(0.0, 10.0, (n, 2))
     xyz = np.column_stack([xy, 0.5 * xy[:, 0] + rng.normal(0.0, 0.01, n)])

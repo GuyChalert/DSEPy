@@ -97,4 +97,7 @@ class _FacetExportMixin:
                                self.cluster_planes_results, facet_fn)
         if not facets:
             raise ValueError(self.tr("dialog.facets_missing"))
-        return facet_export.export_facets(facets, out_dir, mode=mode)
+        csv_path, rows = facet_export.export_facets(facets, out_dir, mode=mode)
+        if len(rows) < len(facets):
+            self.log(self.tr("facet_export.skipped", count=len(facets) - len(rows)))
+        return csv_path, rows

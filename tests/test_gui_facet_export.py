@@ -43,3 +43,52 @@ def test_gathered_tuples_export(tmp_path):
     csv_path, rows = facet_export.export_facets(gather_facets(coords, js, cl, results), str(tmp_path))
     with open(csv_path, newline="") as f:
         assert [r["file"] for r in csv.DictReader(f)] == ["J_1_CL_1.dxf", "J_1_CL_2.dxf", "J_2_CL_1.dxf"]
+
+
+class _SF:
+    def __init__(self, a):
+        self.a = a
+
+    def asArray(self):
+        return self.a
+
+
+class _Cloud:
+    """Stand-in for a pycc cloud: points() and the two DSE scalar fields."""
+    def __init__(self, coords, js, cl):
+        self.coords, self.fields = coords, {"Discontinuity Set (DS)": js, "Cluster id (cl)": cl}
+
+    def points(self):
+        return self.coords
+
+    def getScalarFieldIndexByName(self, name):
+        return name
+
+    def getScalarField(self, name):
+        return _SF(self.fields[name])
+
+
+def test_export_logs_skipped_degenerate_facets(tmp_path):
+    from gui_facet_export import _FacetExportMixin
+    coords, js, cl, results = _state()
+    coords[:, 2] = 0.0
+    coords[10:20] = np.outer(np.arange(10.0), [1.0, 1.0, 0.0])  # (1, 2) collinear -> skipped
+    app, logs = _FacetExportMixin(), []
+    app.cluster_planes_results, app.log = results, logs.append
+    app.tr = lambda key, **kw: (key, kw)
+    _, rows = app._export_cluster_facets(_Cloud(coords, js, cl), str(tmp_path), "points")
+    assert [r["facet"] for r in rows] == ["CL_1", "CL_1"] and logs == [("facet_export.skipped", {"count": 1})]
+
+
+def test_language_refresh_relabels_facet_export_entry():
+    from unittest.mock import MagicMock
+    from gui_translations import _TranslationMixin
+    app = _TranslationMixin.__new__(_TranslationMixin)
+    for name in ("menu_bar", "tools_menu", "i18n"):
+        setattr(app, name, MagicMock())
+    app.i18n.get.side_effect = lambda key, default=None: f"<{key}>"
+    for name in ("tools_menu_index", "settings_menu_index", "language_menu_index", "about_menu_index"):
+        setattr(app, name, 0)
+    app._language_menu_label = app._rebuild_language_menu = lambda: None
+    app._refresh_menu_language()
+    app.tools_menu.entryconfig.assert_any_call(7, label="<facet_export.menu>")

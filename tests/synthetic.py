@@ -10,6 +10,8 @@ Lines are (trend 0-360, plunge 0-90), plunging downward, trend as a compass azim
 Every generator returns (xyz (N, 3), normals (N, 3), answers dict). The answers are set
 by the inputs (exact geometry), not measured from the points; the tests fit the points
 and compare. Per-point labels are in the answers (key "label").
+All default orientations, sizes, spacings, point counts, noises and seeds are own choice
+(test fixtures, no source); only toppling_column's criterion has one.
 """
 
 import sys

@@ -208,6 +208,7 @@ class _TranslationMixin:
             for index, key in zip((3, 4), ("Normal Spacing...", "Persistence...")):
                 self.tools_menu.entryconfig(index, label=self.tx(key))
             self.tools_menu.entryconfig(6, label=self.tx("Technical Report..."))
+            self.tools_menu.entryconfig(7, label=self.tr("facet_export.menu"))
             self._rebuild_language_menu()
         except Exception:
             pass
