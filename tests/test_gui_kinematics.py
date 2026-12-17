@@ -78,3 +78,19 @@ def test_water_lowers_fs_and_field_labels(planar):
     en = json.loads((Path(gk.__file__).parent / "locales" / "en.json").read_text(encoding="utf-8"))["messages"]
     used = [k for _, k in gk.ENTRIES] + [f"kinematics.col_{c}" for c in gk.COLUMNS]
     assert all(k in en for k in used)
+
+
+def test_error_row_is_unknown_not_stable(planar):
+    """s48: analyse_blocks leaves removable None on an 'error' row; block_fs must not call it 'stable' (U97)."""
+    disc, _, b = planar
+    out = gk.block_fs(b, dict(mechanism="error", removable=None), disc, gk.parse_params(gk.DEFAULTS))
+    assert out["status"] == "unknown" and np.isnan(out["FS"])
+
+
+def test_previous_run_other_cloud_dropped():
+    """s48: a result of cloud 1 is not shown when the window opens on cloud 2; its parameters are kept."""
+    raw = dict(gk.DEFAULTS, phi="35")
+    res = dict(rows=[], raw=raw, cloud_id=1)
+    assert gk.previous_run(res, 1) == (res, raw)
+    assert gk.previous_run(res, 2) == (None, raw)
+    assert gk.previous_run(None, 2) == (None, gk.DEFAULTS)

@@ -70,10 +70,10 @@ def block_fs(block, row, disc, p, set_props=None, crack="auto"):
     faces = le.contact_faces(block)
     found = le.find_crack_face(faces) if isinstance(crack, str) and crack == "auto" else crack
     out = dict(FS=np.nan, status="stable", crack=found, error=None)
-    if not row.get("removable"):  # tapered / not removable: stable whatever the strength (DESIGN_E3 2.6)
-        return out
-    if row["mechanism"] in ("ambiguous", "error"):
+    if row["mechanism"] in ("ambiguous", "error"):  # first: an "error" row has removable None (analyse_blocks)
         out["status"] = "unknown"
+        return out
+    if not row.get("removable"):  # tapered / not removable: stable whatever the strength (DESIGN_E3 2.6)
         return out
     try:
         props = {f["label"]: kinematics.friction(f, None, disc, set_props, (p["phi"], p["c"])) for f in faces}
@@ -118,6 +118,16 @@ def table_values(row, ignored, disc):
             ", ".join(f"J{int(s)}" for s in row["sets"]), crack_text(row.get("crack"), disc))
 
 
+def previous_run(res, cloud_id):
+    """(result to show or None, parameters to prefill) when the window opens on cloud cloud_id: a result of
+    another cloud is dropped (logged), its parameters are kept."""
+    res = res or {}
+    if res and res.get("cloud_id") != cloud_id:
+        LOG.info("kinematics: result of another cloud dropped, run again for this cloud")
+        return None, res.get("raw", DEFAULTS)
+    return res or None, res.get("raw", DEFAULTS)
+
+
 class _KinematicsMixin:
     def _refresh_menu_language(self):
         super()._refresh_menu_language()  # gui_translations; then our entry (main_gui hook: index 8)
@@ -134,7 +144,7 @@ class _KinematicsMixin:
         win.title(self.tr("kinematics.title"))
         win.transient(self.root)
         self.kinematics_window = win
-        prev = (getattr(self, "kinematics_result", None) or {}).get("raw", DEFAULTS)
+        self.kinematics_result, prev = previous_run(getattr(self, "kinematics_result", None), cloud.getUniqueID())
         v = {k: (tk.BooleanVar if isinstance(d, bool) else tk.StringVar)(value=prev.get(k, d))
              for k, d in DEFAULTS.items()}
 
@@ -211,7 +221,7 @@ class _KinematicsMixin:
                 dlg.close()
         # stored for E4-E7 (DESIGN_E3 5)
         self.kinematics_result = dict(blocks=blocks, rows=rows, ignored=set(), disc=disc, params=p, raw=raw,
-                                      set_props={}, cracks={}, log=wlog)
+                                      set_props={}, cracks={}, log=wlog, cloud_id=cloud.getUniqueID())
         self._fill_kinematics_table()
         status = [r["status"] for r in rows]
         self.log(self.tr("kinematics.done", count=len(rows), unstable=status.count("unstable"),
