@@ -11,7 +11,10 @@ E4c (SPEC E4, U9 both levels): a "Key blocks..." window (key_blocks, jp_values, 
 joint pyramids of the cloud's sets under its free face and the per-JP-code summary of the E3 blocks; the block
 table gets JP code and key-block class columns (keyblock.check_blocks on the stored run, no block recompute).
 E3g: a "Stereogram..." window (gui_stereogram, lateral limits lam 20 / 10 deg U112); a "Volume plot..." window
-(gui_volume_plot, filters on set / mechanism / ignored / range); 3D painting not yet.
+(gui_volume_plot, filters on set / mechanism / ignored / range); 3D painting after a run (kinematics_cc.paint,
+"Paint in 3D" ticked by default, own choice U157): Block id / Mechanism / Key-block class fields + block meshes
+coloured by mechanism or key-block class, replaced by the next run.
+s63: pre-merge angle tolerance (default 5 deg, U92) and minimum block volume (default 1e-4 m3, U82) fields.
 Mechanism / status / key-block class words in the block table go through the translator (word_key, U110).
 """
 
@@ -32,10 +35,12 @@ from facet_export import best_fit_plane
 LOG = logging.getLogger(__name__)
 
 DEFAULTS = dict(persistence="infinite", ground="plane", phi="30", c="0", gamma="27", target="1.5", W="",
-                H_max="", budget="120", no_budget=False, min_thickness="0.01", fill="0")
+                H_max="", budget="120", no_budget=False, min_thickness="0.01", fill="0",
+                merge_angle="5", min_volume="1e-4", paint=True, colour_by="mechanism")
 ENTRIES = (("phi", "kinematics.phi"), ("c", "kinematics.c"), ("gamma", "kinematics.gamma"),
            ("target", "kinematics.target"), ("W", "kinematics.window"), ("H_max", "kinematics.depth"),
-           ("budget", "kinematics.budget"), ("min_thickness", "kinematics.min_thickness"), ("fill", "kinematics.fill"))
+           ("budget", "kinematics.budget"), ("min_thickness", "kinematics.min_thickness"), ("fill", "kinematics.fill"),
+           ("merge_angle", "kinematics.merge_angle"), ("min_volume", "kinematics.min_volume"))
 COLUMNS = ("ignore", "id", "volume", "mechanism", "fs", "status", "sets", "crack", "jp", "kb")
 JP_COLUMNS = ("jp", "type", "mode", "fs", "class")  # set-level table (keyblock.analyse_sets)
 SUMMARY_COLUMNS = ("jp", "n", "volume", "classes", "agree")  # per JP code (keyblock.summary)
@@ -57,7 +62,8 @@ def _number(raw, key, lo=None, hi=None, blank=False, strict_lo=False):
 def parse_params(raw):
     """Tk variable values (strings / bools, keys of DEFAULTS) -> run parameters; ValueError(key) on a bad field.
     W / H_max empty = find_blocks' automatic sizes (U70); no_budget -> window_budget_s None (U73);
-    min_block_thickness 0 = no pre-merge, ignored with actual persistence (U76)."""
+    min_block_thickness 0 = no pre-merge, ignored with actual persistence (U76); merge_angle_deg 0-90 (U92);
+    min_volume m3, 0 = keep all blocks (U82); paint / colour_by ("mechanism" | "class") for the 3D painting."""
     actual = raw.get("persistence") == "actual"
     return dict(actual=actual, mode="mesh" if raw.get("ground") == "mesh" else "plane",
                 phi=_number(raw, "phi", 0, 90), c=_number(raw, "c", 0),
@@ -65,7 +71,9 @@ def parse_params(raw):
                 W=_number(raw, "W", 0, blank=True, strict_lo=True), H_max=_number(raw, "H_max", 0, blank=True, strict_lo=True),
                 window_budget_s=None if raw.get("no_budget") else _number(raw, "budget", 0, strict_lo=True),
                 min_block_thickness=0.0 if actual else _number(raw, "min_thickness", 0),
-                fill=_number(raw, "fill", 0, 1))
+                fill=_number(raw, "fill", 0, 1), merge_angle_deg=_number(raw, "merge_angle", 0, 90),
+                min_volume=_number(raw, "min_volume", 0), paint=bool(raw.get("paint")),
+                colour_by="class" if raw.get("colour_by") == "class" else "mechanism")
 
 
 def block_fs(block, row, disc, p, set_props=None, crack="auto"):
@@ -202,30 +210,32 @@ class _KinematicsMixin:
         par = ttk.LabelFrame(win, text=" " + self.tr("kinematics.parameters") + " ")
         par.pack(fill=tk.X, padx=8, pady=6)
         radios = (("persistence", "kinematics.persistence", (("infinite", "kinematics.infinite"), ("actual", "kinematics.actual"))),
-                  ("ground", "kinematics.ground", (("plane", "kinematics.ground_plane"), ("mesh", "kinematics.ground_mesh"))))
+                  ("ground", "kinematics.ground", (("plane", "kinematics.ground_plane"), ("mesh", "kinematics.ground_mesh"))),
+                  ("colour_by", "kinematics.colour_by", (("mechanism", "kinematics.colour_mechanism"), ("class", "kinematics.colour_class"))))
         for r, (key, label, choices) in enumerate(radios):
             tk.Label(par, text=self.tr(label)).grid(row=r, column=0, sticky="w", padx=6, pady=2)
             for c, (value, text) in enumerate(choices, 1):
                 tk.Radiobutton(par, text=self.tr(text), variable=v[key], value=value).grid(row=r, column=c, sticky="w")
-        entries = ENTRIES
+        tk.Checkbutton(par, text=self.tr("kinematics.paint"), variable=v["paint"]).grid(row=2, column=3, sticky="w")
+        entries, top = ENTRIES, len(radios)
         for i, (key, label) in enumerate(entries):
-            r, c = 2 + i // 2, (i % 2) * 2
+            r, c = top + i // 2, (i % 2) * 2
             tk.Label(par, text=self.tr(label)).grid(row=r, column=c, sticky="w", padx=6, pady=2)
             tk.Entry(par, textvariable=v[key], width=8).grid(row=r, column=c + 1, sticky="w", padx=4)
         tk.Checkbutton(par, text=self.tr("kinematics.no_budget"), variable=v["no_budget"]
-                       ).grid(row=2 + len(entries) // 2, column=2, columnspan=2, sticky="w", padx=6)
+                       ).grid(row=top + len(entries) // 2, column=2, columnspan=2, sticky="w", padx=6)
         run = lambda *_: self._run_kinematics(cloud, {k: x.get() for k, x in v.items()})
         button = tk.Button(par, text=self.tr("kinematics.run"), bg="#d1e7dd", width=16, command=run)
         for w in par.winfo_children():  # Enter in the parameters runs (as facet export), not in the table
             w.bind("<Return>", run)
         button.focus_set()
-        button.grid(row=3 + len(entries) // 2, column=0, columnspan=2, pady=8)
+        button.grid(row=top + 1 + len(entries) // 2, column=0, columnspan=2, pady=8)
         tk.Button(par, text=self.tr("kinematics.key_blocks"), width=16, command=self._open_key_blocks
-                  ).grid(row=3 + len(entries) // 2, column=2, columnspan=2, pady=8)
+                  ).grid(row=top + 1 + len(entries) // 2, column=2, columnspan=2, pady=8)
         tk.Button(par, text=self.tr("kinematics.stereogram"), width=16, command=lambda: gui_stereogram.open_window(self)
-                  ).grid(row=3 + len(entries) // 2, column=4, columnspan=2, pady=8)
+                  ).grid(row=top + 1 + len(entries) // 2, column=4, columnspan=2, pady=8)
         tk.Button(par, text=self.tr("kinematics.volume_plot"), width=16, command=lambda: gui_volume_plot.open_window(self)
-                  ).grid(row=3 + len(entries) // 2, column=6, columnspan=2, pady=8)
+                  ).grid(row=top + 1 + len(entries) // 2, column=6, columnspan=2, pady=8)
 
         frame = tk.Frame(win)
         frame.pack(fill=tk.BOTH, expand=True, padx=8, pady=(0, 8))
@@ -258,13 +268,14 @@ class _KinematicsMixin:
             return
         dlg = None
         try:
-            disc, merge_log = kinematics_cc.disc_from_cloud(cloud, p["actual"], p["min_block_thickness"])
+            disc, merge_log = kinematics_cc.disc_from_cloud(cloud, p["actual"], p["min_block_thickness"],
+                                                             p["merge_angle_deg"])
             LOG.info("kinematics: pre-merge (U76) %s", merge_log)
             dlg = DSEProgressDialog(self.root, title)
             dlg.lbl_title.config(text=self.tr("kinematics.progress"))
             blocks, wlog = rock_blocks.find_blocks(
                 np.asarray(cloud.points(), dtype=np.float64), disc, mode=p["mode"], W=p["W"], H_max=p["H_max"],
-                window_budget_s=p["window_budget_s"], progress=dlg.update_progress)
+                window_budget_s=p["window_budget_s"], progress=dlg.update_progress, min_volume=p["min_volume"])
             rows = compute_rows(blocks, disc, p)
             face = free_face(cloud.points())
         except stereonet.CalculationCancelledException:
@@ -282,9 +293,27 @@ class _KinematicsMixin:
                                       set_props={}, cracks={}, log=wlog, cloud_id=cloud.getUniqueID(), face=face)
         self._update_key_blocks()
         self._fill_kinematics_table()
+        small = wlog[-1]  # find_blocks' last log entry: blocks below min_volume dropped (U82)
+        self.log(self.tr("kinematics.small_dropped", count=small["small_dropped"], volume=f"{small['small_volume']:.4g}",
+                         min=f"{p['min_volume']:g}"))
+        if p["paint"]:
+            self._paint_kinematics(cloud)
         status = [r["status"] for r in rows]
         self.log(self.tr("kinematics.done", count=len(rows), unstable=status.count("unstable"),
                          marginal=status.count("marginal")))
+
+    def _paint_kinematics(self, cloud):
+        """E3g: fields + block meshes of the stored run in CloudCompare; a failure only logs (the table stays)."""
+        import kinematics_cc
+        import pycc  # type: ignore
+        res = self.kinematics_result
+        try:
+            group = kinematics_cc.paint(pycc, cloud, res["blocks"], res["rows"], (res.get("kb") or {}).get("checked"),
+                                        res["params"]["colour_by"])
+            self.log(self.tr("kinematics.painted", group=group.getName(), count=len(res["blocks"])))
+        except Exception as exc:
+            LOG.exception("kinematics 3D painting")
+            self.log(self.tr("kinematics.error", error=exc))
 
     def _fill_kinematics_table(self):
         res, tree = getattr(self, "kinematics_result", None), getattr(self, "kinematics_tree", None)
