@@ -102,8 +102,8 @@ def free_face_groups(faces, angle_deg=MERGE_ANGLE_DEG):
 
 def face_grid(faces, s):
     """Square grid of spacing s over a face or a group of faces (free_face_groups), centred on the vertex mean of a
-    single face or the area-weighted centre of a group (a triangulated face gives the same grid), axes strike / dip of the largest (first) face -> (k, 3) points, each on one face of the group (projected onto
-    its plane for a group); the vertex mean of the first face alone if no node falls inside (small face)."""
+    single face or the area-weighted centre of a group (a triangulated face gives the same grid), axes strike / dip of the
+    largest (first) face -> (k, 3) points, each on one face of the group (projected onto its plane for a group); the vertex mean of the first face alone if no node falls inside (small face)."""
     faces = [faces] if isinstance(faces, dict) else faces
     P, m = np.vstack([f["polygon"] for f in faces]), faces[0]["m"]
     if len(faces) == 1:
