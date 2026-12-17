@@ -207,8 +207,8 @@ class _TranslationMixin:
             self.tools_menu.entryconfig(1, label=self.tx("Spectral Clustering..."))
             for index, key in zip((3, 4), ("Normal Spacing...", "Persistence...")):
                 self.tools_menu.entryconfig(index, label=self.tx(key))
-            self.tools_menu.entryconfig(6, label=self.tx("Technical Report..."))
-            self.tools_menu.entryconfig(7, label=self.tr("facet_export.menu"))
+            self.tools_menu.entryconfig(5, label=self.tr("facet_export.menu"))
+            self.tools_menu.entryconfig(7, label=self.tx("Technical Report..."))
             self._rebuild_language_menu()
         except Exception:
             pass

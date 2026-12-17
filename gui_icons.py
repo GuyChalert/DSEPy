@@ -311,7 +311,7 @@ class _IconMixin:
             1: "spectral_clustering_icon1",
             3: "spacing",
             4: "persistence",
-            6: "technical_report",
+            7: "technical_report",
         }
         for index, name in tools_icons.items():
             icon = self.icons.get(name)

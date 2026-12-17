@@ -1,3 +1,4 @@
 # Dev-only tools (dev .venv, never shipped, never in requirements.txt)
 pytest
 pywinauto  # agent walks, tests/walks/
+ezdxf  # also a runtime dep (requirements.txt); listed so the dev .venv runs the DXF re-read tests (U33)
