@@ -18,7 +18,7 @@ def main(name="s02"):
     cloud = BENCH_DIR / "shots" / name / "walk_input.ply"
     cloud.parent.mkdir(parents=True, exist_ok=True)
     write_plane_ply(cloud)
-    walk = CCWalk(name, cloud)
+    walk = CCWalk(name, cloud)  # raises before starting CloudCompare if the desktop is busy
     try:
         print("CC main:", walk.shot(walk.main, "cloudcompare"))
         dse = walk.open_dsepy()

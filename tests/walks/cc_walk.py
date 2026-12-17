@@ -3,6 +3,7 @@
 Starts CloudCompare (GUI) on a cloud, opens the Python plugin REPL, runs DSEPy's main_gui.py in it
 (the README launch way: exec in the Python console), takes cropped 1x screenshots, kills our PID.
 """
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -27,6 +28,10 @@ class CCWalk:
     def __init__(self, name, cloud):
         self.shots = BENCH_DIR / "shots" / name
         self.shots.mkdir(parents=True, exist_ok=True)
+        # Never send clicks / Ctrl+V / Enter while a screensaver or lock screen has the input.
+        tasks = subprocess.run(["tasklist", "/FO", "CSV", "/NH"], capture_output=True, text=True).stdout.lower()
+        if ".scr\"" in tasks or "logonui.exe" in tasks:
+            raise RuntimeError("not run: desktop busy (screensaver or lock screen active)")
         self.proc = start_cc([cloud])  # a bare file argument opens the GUI with the cloud loaded
         self.main = wait_window(r".*CloudCompare.*", timeout=90)
         self.n = 0
