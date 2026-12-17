@@ -461,3 +461,52 @@ def test_mesh_retry_with_more_points_closes_the_window(caplog):
         run(3, e3)
     assert e0["mesh_tries"] == [(37, 1)] and e0["n_open_mesh"] == 1
     assert e3["mesh_tries"] == [(37, 1), (66, 0)] and e3["n_open_mesh"] == 0 and "retry with up to 80" in caplog.text
+
+
+# ------------------------------------------------------------------ s37: global pre-merge (U76), budget options (U73)
+def _group(f, D, n_pts, normal=(0.0, 0.0, 1.0), cid=1):
+    return dict(family_id=f, plane_id=0, normal=np.array(normal), D=D, cluster_ids=[cid],
+                points=np.full((n_pts, 3), float(cid)), global_indices=np.arange(n_pts) + 100 * cid)
+
+
+def test_merge_near_planes_chain_weighted_d_normals_unchanged():
+    """Set 1: D 0, 0.008, 0.016 (gaps 0.008 <= 0.01, span 0.016) chain into one plane (U89), 0.5 stays alone.
+    Set 2: three planes 0.003 apart merge; one plane stored with the flipped normal (D flipped) joins them.
+    D = point-weighted mean (exact to 1e-12); normals = set normal unchanged; points concatenated."""
+    n2 = np.array([0.6, 0.0, 0.8])
+    g = [_group(1, 0.0, 1, cid=1), _group(1, 0.008, 2, cid=2), _group(1, 0.016, 1, cid=3), _group(1, 0.5, 5, cid=4),
+         _group(2, 1.0, 3, n2, 5), _group(2, 1.003, 1, n2, 6), _group(2, -1.006, 1, -n2, 7)]
+    out, log = rock_blocks.merge_near_planes(g, 0.01)
+    assert log["before"] == 7 and log["after"] == 3 and abs(log["max_span"] - 0.016) < 1e-12
+    a, b, c = out
+    assert abs(a["D"] - 0.008) < 1e-12 and a["cluster_ids"] == [1, 2, 3] and len(a["points"]) == 4
+    assert len(a["global_indices"]) == 4 and (a["plane_id"], b["plane_id"], c["plane_id"]) == (1, 2, 1)
+    assert b["D"] == 0.5 and b["cluster_ids"] == [4]
+    assert abs(c["D"] - (3 * 1.0 + 1.003 + 1.006) / 5) < 1e-12 and np.allclose(c["normal"], n2)
+    assert all(np.allclose(o["normal"], [0, 0, 1]) for o in (a, b))
+    gap, _ = rock_blocks.merge_near_planes([_group(1, 0.0, 1), _group(1, 0.0101, 1)], 0.01)
+    assert len(gap) == 2  # only gaps <= min thickness merge (spacing tool: spacing > minimum kept)
+    tilt = (0.0, np.sin(1e-3), np.cos(1e-3))  # not the set normal (DSE output without fixed orientation): kept apart
+    sep, _ = rock_blocks.merge_near_planes([_group(1, 0.0, 1), _group(1, 0.001, 1, tilt)], 0.01)
+    assert len(sep) == 2 and np.allclose(sep[1]["normal"], tilt) and sep[1]["D"] == 0.001
+
+
+def test_budget_none_never_splits_any_value_accepted():
+    """U73: window_budget_s=None -> no window over budget nor split for time; a large value gives the same blocks."""
+    pts, disc = slope_case((4.0, 3.0, 6.0))
+    blocks, log = find_blocks(pts, disc, W=16.0, H_max=2.5, window_budget_s=None)
+    assert blocks and not any(e.get("over_budget") or "split" in e for e in log)
+    same, _ = find_blocks(pts, disc, W=16.0, H_max=2.5, window_budget_s=1e6)
+    assert sorted(block_faces_key(b, disc) for b in same) == sorted(block_faces_key(b, disc) for b in blocks)
+
+
+def test_floor_window_over_plane_cap_retried_with_raised_cap(caplog):
+    """U76: max_planes 1 splits down to the floor (2 m = W/8); floor windows over the cap are retried with
+    floor_max_planes (warned, floor_retry logged) and none is skipped; the default floor cap 120 > 1 is used."""
+    pts, disc = slope_case((4.0, 3.0, 6.0))
+    with caplog.at_level("WARNING", logger="rock_blocks"):
+        _, log = find_blocks(pts, disc, W=16.0, H_max=2.5, max_planes=1, W_max=16.0)
+    win = [e for e in log if "window" in e]
+    retried = [e for e in win if "floor_retry" in e]
+    assert retried and all(e["side"] == 2.0 and "n_planes" in e for e in retried) and "retried with" in caplog.text
+    assert not any(e.get("skipped") == "over caps at the minimum size" for e in win)
