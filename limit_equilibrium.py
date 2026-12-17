@@ -10,7 +10,8 @@ Manual "Tetrahedral Wedges" [SWt] section 6 p. 20).
 Sources (cached public Rocscience manuals): [PRE] chapter "A slope stability problem in Hong Kong",
 eqs. 1-11 pp. 5-6, as printed in the RocPlane Verification Manual 2022 [RPv] Problem 1 eqs. 1.1.1-1.2.6
 pp. 6-9; [SWt] sections 2.1-6 pp. 6-21.
-Not in E5a: water models other than "constant" (E5b), required force and toppling (E5c), Barton-Bandis.
+E5b: water_forces ("hoek_bray" planar / two-joint wedge, "hydrostatic", "constant").
+Not yet: required force and toppling (E5c), Barton-Bandis.
 """
 
 import numpy as np
@@ -43,7 +44,8 @@ def planar_fs_2d(H, psi_f, psi_p, c, phi, gamma, gamma_w, z=None, zw=0.0, Hw=0.0
     FS = [c A + (W (cos psi_p - alpha sin psi_p) - U - V sin psi_p) tan phi]
          / [W (sin psi_p + alpha cos psi_p) + V cos psi_p]                      (eqs. 1 and 5)
     alpha = horizontal seismic coefficient, force alpha W out of the slope. Any consistent units.
-    Bolt term (T, theta) left out: its angle convention is not verified yet (E5c, test T5).
+    Bolt term (T, theta) left out (U51, E5c): T5 runs through the 3D solver; RocPlane bolt angle = below the
+    horizontal, pointing into the slope ([RPt] 2.4 p. 14, page image s26).
     """
     f, p, ph = np.radians(psi_f), np.radians(psi_p), np.radians(phi)
     if z is None:
@@ -68,7 +70,7 @@ def line_vector(trend, plunge):
 
 def contact_faces(block):
     """Joint faces of a Block (kinematics.contact_faces: merged per label) or of a Piece:
-    list of dict(label, m (into block), area[, polygon])."""
+    list of dict(label, m (into block), area, polygons)."""
     if "vertices" not in block:  # E3 Block (fuse_pieces): faces already carry m and area
         return kinematics.contact_faces(block)
     out = []
@@ -79,7 +81,7 @@ def contact_faces(block):
         a = block["halfspaces"][f["row"], :3]
         m = -a / np.linalg.norm(a)  # half-space a.x + d <= 0 inside: a points out
         area = 0.5 * abs(np.cross(P - P[0], np.roll(P, -1, axis=0) - P[0]).sum(axis=0) @ m)
-        out.append(dict(label=int(f["label"]), m=m, area=float(area), polygon=P))
+        out.append(dict(label=int(f["label"]), m=m, area=float(area), polygon=P, polygons=[P]))
     return out
 
 
@@ -109,6 +111,113 @@ def loads(block, gamma=GAMMA_ROCK, water=None, seismic=None, external=()):
     E = seismic_vector(weight, *seismic) if seismic else np.zeros(3)
     T = sum((np.asarray(t, float) for t in external), np.zeros(3))
     return dict(weight=weight, W=W, U=U, E=E, T=T, A=W + U + E + T)
+
+
+# ---------------------------------------------------------------- water (DESIGN_E5 2, slice E5b)
+
+def _clip_z(P, z0, below):
+    """Part of a convex polygon (k, 3) with z <= z0 (below) or z >= z0: one Sutherland-Hodgman step."""
+    s = z0 - P[:, 2] if below else P[:, 2] - z0
+    out = []
+    for i in range(len(P)):
+        j = (i + 1) % len(P)
+        if s[i] >= 0:
+            out.append(P[i])
+        if s[i] * s[j] < 0:
+            out.append(P[i] + s[i] / (s[i] - s[j]) * (P[j] - P[i]))
+    return np.array(out).reshape(-1, 3)
+
+
+def _integral(polys, u, z_lo=-np.inf, z_hi=np.inf):
+    """Exact integral over convex polygons, clipped to z_lo <= z <= z_hi, of a pressure u(z) linear there:
+    sum of area x u(centroid z) (a linear field integrates to its centroid value times the area)."""
+    total = 0.0
+    for P in polys:
+        if np.isfinite(z_hi):
+            P = _clip_z(P, z_hi, True)
+        if np.isfinite(z_lo) and len(P):
+            P = _clip_z(P, z_lo, False)
+        if len(P) < 3:
+            continue
+        c = np.cross(P[1:-1] - P[0], P[2:] - P[0])
+        n = c.sum(axis=0)
+        if not n.any():
+            continue
+        a = 0.5 * c @ (n / np.linalg.norm(n))
+        G = (a[:, None] * (P[0] + P[1:-1] + P[2:])).sum(axis=0) / (3.0 * a.sum())
+        total += a.sum() * u(G[2])
+    return total
+
+
+def _zs(polys):
+    return np.concatenate([np.asarray(P)[:, 2] for P in polys])
+
+
+def water_forces(block, method="hoek_bray", fill=0.0, pressures=None, gamma_w=GAMMA_WATER, crack=None,
+                 set_ids=None):
+    """Water on the joint faces -> {face label: mean pressure u_i = P_i / A_i (kPa)}, the form loads(water=)
+    takes (force U_i = u_i A_i m_i, pushing the block off face i, [SWt] 2.1.4 p. 7).
+
+    fill = r in [0, 1]; crack = label of the tension-crack joint face (None: no crack).
+    "constant": u_i = pressures[label] (or pressures[set_ids[label]] if set_ids is given) ([SWt] p. 7).
+    "hoek_bray", planar block (one joint face + optional crack; [PRE] eqs. 4, 10, 11 pp. 5-6, [RPt] 2.1.2-2.1.3):
+      no crack: Hw = r H (H = height of the base face), tent in z on the base: u = gw (z - z_toe) up to mid
+      height, gw (z_toe + Hw - z) above, 0 above z_toe + Hw  -> gw Hw^2 / (4 sin psi_p) per metre (eq. 4).
+      crack: zw = r z (z = vertical extent of the crack face); crack face hydrostatic below its water line
+      (-> gw zw^2 / 2, eq. 11), base linear from gw zw at the crack base to 0 at the toe (-> gw zw A / 2, eq. 10).
+    "hoek_bray", two-joint wedge ([SWt] p. 8, after Hoek & Bray 1981 ch. 8 [V]; p^3 read on the page, s20):
+      no crack: U = (1/6) p^3 gw Hw sum_{i=1,2} a_i m_i, Hw = vertical height of the line of intersection;
+      crack:    U = (1/3) p^3 gw Hw sum_{i=1..3} a_i m_i, Hw = depth of the crack base below the upper face.
+    "hydrostatic" (own choice, to confirm U44): horizontal table z_w = z_min + r (z_max - z_min) over the block
+      vertices, u = gw max(0, z_w - z) on every joint face (free faces dry); twice the Hoek-Bray U on a planar
+      block without crack (DESIGN_E5 2).
+    """
+    faces = contact_faces(block)
+    if method == "constant":
+        pressures = pressures or {}
+        return {f["label"]: float(pressures.get(set_ids[f["label"]] if set_ids is not None else f["label"], 0.0))
+                for f in faces}
+    polys = {f["label"]: f["polygons"] for f in faces}
+    P = dict.fromkeys(polys, 0.0)
+    gw = gamma_w
+    if method == "hydrostatic":
+        if "vertices" in block:
+            z = block["vertices"][:, 2]
+        else:
+            z = _zs([f["polygon"] for f in block["faces"]])
+        zw = z.min() + fill * (z.max() - z.min())
+        for lab, pl in polys.items():
+            P[lab] = _integral(pl, lambda zz: gw * (zw - zz), z_hi=zw)
+    elif method == "hoek_bray":
+        joints = [lab for lab in polys if lab != crack]
+        # shortcut: crack depth = vertical extent of the crack face, exact for a vertical crack under a
+        # horizontal upper face; upgrade to the upper-face plane above the crack base if sloping crests matter.
+        zc = _zs(polys[crack]) if crack is not None else None
+        if len(joints) == 1:
+            base = joints[0]
+            z0 = _zs(polys[base]).min()
+            if crack is None:
+                Hw = fill * (_zs(polys[base]).max() - z0)
+                zm = z0 + Hw / 2
+                P[base] = (_integral(polys[base], lambda zz: gw * (zz - z0), z_hi=zm)
+                           + _integral(polys[base], lambda zz: gw * (z0 + Hw - zz), z_lo=zm, z_hi=z0 + Hw))
+            else:
+                zcb, zw = zc.min(), fill * (zc.max() - zc.min())
+                P[base] = _integral(polys[base], lambda zz: gw * zw * (zz - z0) / (zcb - z0))
+                P[crack] = _integral(polys[crack], lambda zz: gw * (zcb + zw - zz), z_hi=zcb + zw)
+        elif len(joints) == 2:
+            if crack is None:
+                a, b = (np.vstack(polys[lab]) for lab in joints)
+                shared = a[np.linalg.norm(a[:, None] - b[None], axis=2).min(axis=1) < 1e-6 * (1 + np.abs(a).max())]
+                u_mean = fill ** 3 * gw * np.ptp(shared[:, 2]) / 6.0
+            else:
+                u_mean = fill ** 3 * gw * np.ptp(zc) / 3.0
+            return {lab: float(u_mean) for lab in polys}
+        else:
+            raise ValueError(f"hoek_bray water needs a planar or two-joint wedge block, got {len(joints)} joints")
+    else:
+        raise ValueError(f"unknown water method {method!r}")
+    return {f["label"]: P[f["label"]] / f["area"] for f in faces}
 
 
 # ---------------------------------------------------------------- mode and FS (DESIGN_E5 3)
