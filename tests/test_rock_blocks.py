@@ -1,4 +1,4 @@
-"""Known-answer tests of rock_blocks.py geometry (dev/DESIGN_E3.md section 6, tests 1-2, 3-5 geometry part).
+"""Known-answer tests of rock_blocks.py geometry (dev/DESIGN_E3.md section 6, tests 1-2, 3-5 geometry part, 7-8).
 
 Tolerances: volumes and centroids 1e-9 (absolute, sizes ~1-10 m) against analytic values and
 scipy ConvexHull.volume; polygon areas 1e-12.
@@ -9,10 +9,12 @@ import pytest
 from scipy.spatial import ConvexHull
 
 from facet_export import _plane_basis
+from facet_export import best_fit_plane
 from rock_blocks import (BOX, GROUND, CapError, block_key, chebyshev_centre, clip_mesh_by_plane,
-                         clip_polygon, convex_from_halfspaces, default_sizes, domain_halfspaces,
-                         halfspaces_from_planes, is_open, make_windows, pieces_in_windows,
-                         planes_cutting, polyhedron_volume, subdivide)
+                         clip_polygon, convex_from_halfspaces, cut_by_ground_mesh, default_sizes,
+                         domain_halfspaces, facet_polygons, fuse_pieces, halfspaces_from_planes, is_open,
+                         make_windows, piece_adjacency, pieces_in_windows, planes_cutting, polygon_area,
+                         polyhedron_volume, subdivide)
 from tests.synthetic import key_block, planar_block, plane_normal, wedge_block
 
 TOL = 1e-9
@@ -258,3 +260,109 @@ def test_caps_skip_window():
     with pytest.raises(CapError):
         dom = convex_from_halfspaces(box_H((0, 0, 0), (4, 4, 4)), [BOX] * 6)
         subdivide(dom, dict(normals=np.eye(3)[[0, 0, 1]], offsets=[-1.0, -2.0, -1.0]), [0, 1, 2], 4)
+
+
+# --- E3c: finite facets (test 7) and mesh ground (test 8) ---
+
+def rect_x(x, y0, y1, z0=-0.5, z1=1.5):
+    """Facet polygon on the plane x = const."""
+    return np.array([[x, y0, z0], [x, y1, z0], [x, y1, z1], [x, y0, z1]], float)
+
+
+def rect_y(y, x0, x1, z0=-0.5, z1=1.5):
+    return np.array([[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]], float)
+
+
+def cut_box(hi, normals, offsets):
+    dom = convex_from_halfspaces(box_H((0, 0, 0), hi), [BOX] * 6)
+    return subdivide(dom, dict(normals=np.array(normals, float), offsets=np.array(offsets, float)),
+                     range(len(offsets)))
+
+
+def test_facet_polygons_hull_on_plane():
+    n = plane_normal(60, 180)
+    u, v = _plane_basis(n)
+    c = np.array([1.0, 2.0, 3.0])
+    ab = np.random.default_rng(0).uniform([0, 0], [2, 3], (200, 2))
+    pts = c + np.vstack([ab, [[0, 0], [2, 0], [2, 3], [0, 3]]]) @ np.array([u, v]) + 0.01 * n  # 1 cm off
+    poly, empty = facet_polygons([dict(normal=n, D=-n @ c, points=pts),
+                                  dict(normal=n, D=0.0, points=pts[:2])])
+    assert len(poly) == 4 and abs(polygon_area(poly) - 6.0) < 1e-12
+    assert np.allclose(poly @ n - n @ c, 0.0, atol=1e-12) and empty.shape == (0, 3)
+
+
+def test_adjacency_two_cubes():
+    pieces = cut_box((2, 1, 1), [[1, 0, 0]], [-1.0])
+    adj = piece_adjacency(pieces)
+    assert len(adj) == 1 and abs(polygon_area(adj[0][4]) - 1.0) < 1e-12
+    p, i = adj[0][:2]
+    assert pieces[p]["faces"][i]["label"] == 0
+
+
+@pytest.mark.parametrize("y1, f_min, n_blocks", [(1.2, 0.95, 2), (0.5, 0.95, 1), (0.96, 0.95, 2),
+                                                 (0.96, 0.97, 1), (None, 0.95, 2)])
+def test_fuse_two_cubes_by_coverage(y1, f_min, n_blocks):  # test 7: facet covers 100 % / 50 % / 96 %
+    pieces = cut_box((2, 1, 1), [[1, 0, 0]], [-1.0])
+    disc = dict(polygons=[None if y1 is None else rect_x(1, -0.2, y1)])
+    blocks = fuse_pieces(pieces, disc, f_min)
+    assert len(blocks) == n_blocks
+    for b in blocks:
+        assert abs(b["volume"] - sum(p["volume"] for p in b["pieces"])) < TOL
+        assert abs(sum(f["area"] for f in b["faces"]) - (6.0 if n_blocks == 2 else 10.0)) < 1e-12
+        assert b["open"] and b["sets"] == (0,)[:n_blocks - 1]  # fused: the joint face is internal
+    if n_blocks == 1:
+        assert np.allclose(blocks[0]["centroid"], [1, 0.5, 0.5], atol=TOL)
+
+
+def test_fuse_l_shaped_block():  # test 7: joint y = 1 ends on joint x = 1, which ends on y = 1
+    pieces = cut_box((2, 2, 1), [[1, 0, 0], [0, 1, 0]], [-1.0, -1.0])
+    assert len(pieces) == 4
+    disc = dict(polygons=[rect_x(1, -0.5, 1), rect_y(1, -0.5, 1)], set_ids=np.array([3, 7]))
+    blocks = sorted(fuse_pieces(pieces, disc), key=lambda b: b["volume"])
+    assert [len(b["pieces"]) for b in blocks] == [1, 3]
+    L = blocks[1]
+    # union faces (divergence theorem) = sum of the 3 unit cubes; centroid of the 3 cube centres
+    assert abs(L["volume"] - 3.0) < TOL and abs(sum(p["volume"] for p in L["pieces"]) - 3.0) < TOL
+    assert np.allclose(L["centroid"], [7 / 6, 7 / 6, 0.5], atol=TOL)
+    assert abs(sum(f["area"] for f in L["faces"]) - 14.0) < 1e-12  # 3 + 3 + perimeter 8 x 1
+    verts = np.vstack([f["polygon"] for f in L["faces"]])
+    assert abs(ConvexHull(verts).volume - 3.5) < TOL  # non-convex: hull cuts the corner at (1, 1)
+    joint = [f for f in L["faces"] if f["label"] >= 0]
+    assert sorted((f["label"], round(f["area"], 9)) for f in joint) == [(0, 1.0), (1, 1.0)] and L["sets"] == (3, 7)
+    for f in joint:  # m points into the L, i.e. away from the cube Q00 at the origin
+        assert f["m"] @ (f["polygon"].mean(axis=0) - [0.5, 0.5, 0.5]) > 0
+
+
+def test_mesh_ground_plane_as_two_triangles():  # test 8: same volumes as plane mode (1e-9)
+    pts, disc = slope_case()
+    win = make_windows(pts, 6.0)[4]
+    gc, gn = best_fit_plane(pts[win["idx"]])
+    H, lab = domain_halfspaces(win, (gc, gn), 2.5)
+    plane_pieces = subdivide(convex_from_halfspaces(H, lab), disc, planes_cutting(convex_from_halfspaces(H, lab), disc))
+    H[4] = halfspaces_from_planes(gn, -gn @ gc - 1.0, -1)[0]  # ground row -> BOX 1 m higher
+    lab = lab.copy()
+    lab[4] = BOX
+    dom = convex_from_halfspaces(H, lab)
+    u, v = win["axes"][:2]
+    o = win["centre"] - (gn @ win["centre"] - gn @ gc) * gn
+    mesh = o + np.array([[-9, -9], [9, -9], [9, 9], [-9, 9]], float) @ np.array([u, v])
+    parts = [q for p in subdivide(dom, disc, planes_cutting(dom, disc))
+             for q in cut_by_ground_mesh(p, mesh, [[0, 1, 2], [0, 2, 3]], (win["centre"], win["axes"]))]
+    blocks = fuse_pieces(parts, disc)
+    assert len(parts) > len(blocks) == len(plane_pieces)  # the diagonal split some pieces, fused back
+    vb = np.sort([b["volume"] for b in blocks])
+    assert np.allclose(vb, np.sort([p["volume"] for p in plane_pieces]), rtol=0, atol=TOL)
+    assert np.allclose(vb, np.sort([sum(p["volume"] for p in b["pieces"]) for b in blocks]), rtol=0, atol=TOL)
+
+
+def test_mesh_ground_valley_prism():  # test 8: kinked (2-step) ground z = 1 + |x - 1| on a 2 x 1 x 3 box
+    dom = convex_from_halfspaces(box_H((0, 0, 0), (2, 1, 3)), [BOX] * 6)
+    V = np.array([[0, 0, 2], [1, 0, 1], [2, 0, 2], [0, 1, 2], [1, 1, 1], [2, 1, 2]], float)
+    parts = cut_by_ground_mesh(dom, V, [[0, 1, 4], [0, 4, 3], [1, 2, 5], [1, 5, 4]], (np.zeros(3), np.eye(3)))
+    assert len(parts) == 4 and abs(sum(p["volume"] for p in parts) - 3.0) < TOL
+    (b,) = fuse_pieces(parts, {})
+    # V = int_0^2 (1 + |x - 1|) dx = 3; z_c = int h^2 / 2 dx / V = (7 / 3) / 3 = 7 / 9
+    assert abs(b["volume"] - 3.0) < TOL and np.allclose(b["centroid"], [1, 0.5, 7 / 9], atol=TOL)
+    ground = [f for f in b["faces"] if f["free"]]
+    assert abs(sum(f["area"] for f in ground) - 2 * np.sqrt(2)) < 1e-12
+    assert all(f["m"][2] < 0 for f in ground)  # into the rock: downward
