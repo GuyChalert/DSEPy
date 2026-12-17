@@ -744,6 +744,20 @@
     "facet.type.ellipse": "दीर्घवृत्त",
     "facet.type.rectangle": "आयत",
     "plot.cluster_normals": "J_{family}: क्लस्टर अभिलंब",
-    "plot.mean_pole": "J_{family}: mean pole"
+    "plot.mean_pole": "J_{family}: mean pole",
+    "facet_export.menu": "फ़ेसेट निर्यात करें (DXF + CSV)...",
+    "facet_export.title": "फ़ेसेट निर्यात करें",
+    "facet_export.folder": "आउटपुट फ़ोल्डर",
+    "facet_export.browse": "ब्राउज़ करें...",
+    "facet_export.mode_points": "फ़ेसेट बिंदुओं का मेश (वास्तविक सतह)",
+    "facet_export.mode_planar": "समतल फ़ेसेट (DSEPy फ़ेसेट आकार)",
+    "facet_export.run": "निर्यात करें",
+    "facet_export.done": "{count} फ़ेसेट निर्यात किए गए। CSV: {path}",
+    "facet_export.skipped_count": "{count} फ़ेसेट छोड़े गए; CSV उन्हें कारण सहित सूचीबद्ध करता है।",
+    "facet_export.skipped_facet": "फ़ेसेट {name} निर्यात नहीं हुआ ({reason})।",
+    "facet_export.error": "फ़ेसेट निर्यात विफल: {error}",
+    "tip.tools.facet_export_layers": "एक DXF (प्रति क्लस्टर फ़ेसेट एक लेयर) और एक CSV लिखता है जिसमें डिप, डिप दिशा, क्षेत्रफल, खुरदरापन और लंबाइयाँ होती हैं। NaN मानों वाले या DSEPy फ़ेसेट आकार के बिना फ़ेसेट छोड़ दिए जाते हैं और सूचीबद्ध किए जाते हैं।",
+    "persistence.export_facets": "फ़ेसेट निर्यात करें (DXF + CSV)",
+    "gui.persistence_export_facets_layers": "चुने गए फ़ोल्डर में persistence_facets.dxf (प्रति परसिस्टेंस तल एक लेयर) और persistence_facets.csv भी लिखता है। डिप = तल के सभी बिंदुओं का सर्वश्रेष्ठ फ़िट। यदि यह निर्यात विफल हो, तब भी रिपोर्ट और हिस्टोग्राम लिखे जाते हैं।"
   }
 }

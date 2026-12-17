@@ -744,6 +744,20 @@
     "facet.type.ellipse": "Ellisse",
     "facet.type.rectangle": "Rettangolo",
     "plot.cluster_normals": "J_{family}: normali de i cluster",
-    "plot.mean_pole": "J_{family}: polo medio"
+    "plot.mean_pole": "J_{family}: polo medio",
+    "facet_export.menu": "Esporta faccette (DXF + CSV)...",
+    "facet_export.title": "Esporta faccette",
+    "facet_export.folder": "Cartella di output",
+    "facet_export.browse": "Sfoglia...",
+    "facet_export.mode_points": "Mesh dei punti della faccetta (superficie reale)",
+    "facet_export.mode_planar": "Faccetta piana (forma di faccetta DSEPy)",
+    "facet_export.run": "Esporta",
+    "facet_export.done": "{count} faccetta/e esportata/e. CSV: {path}",
+    "facet_export.skipped_count": "{count} faccetta/e saltata/e; il CSV le elenca con il motivo.",
+    "facet_export.skipped_facet": "Faccetta {name} non esportata ({reason}).",
+    "facet_export.error": "Esportazione delle faccette non riuscita: {error}",
+    "tip.tools.facet_export_layers": "Scrive un DXF (un layer per faccetta di cluster) e un CSV con inclinazione, direzione di immersione, area, rugosità e lunghezze. Le faccette con valori NaN o senza forma di faccetta DSEPy vengono saltate ed elencate.",
+    "persistence.export_facets": "Esporta faccette (DXF + CSV)",
+    "gui.persistence_export_facets_layers": "Scrive anche persistence_facets.dxf (un layer per piano di persistenza) e persistence_facets.csv nella cartella selezionata. Inclinazione = miglior adattamento di tutti i punti del piano. Se questa esportazione fallisce, il report e gli istogrammi vengono comunque scritti."
   }
 }

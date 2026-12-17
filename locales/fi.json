@@ -744,6 +744,20 @@
     "facet.type.ellipse": "Ellipsi",
     "facet.type.rectangle": "Suorakulmio",
     "plot.cluster_normals": "J_{family}: cluster normaalit",
-    "plot.mean_pole": "J_{family}: keskinapa"
+    "plot.mean_pole": "J_{family}: keskinapa",
+    "facet_export.menu": "Vie fasetit (DXF + CSV)...",
+    "facet_export.title": "Vie fasetit",
+    "facet_export.folder": "Tulostekansio",
+    "facet_export.browse": "Selaa...",
+    "facet_export.mode_points": "Fasetin pisteiden verkko (todellinen pinta)",
+    "facet_export.mode_planar": "Tasomainen fasetti (DSEPy-fasetin muoto)",
+    "facet_export.run": "Vie",
+    "facet_export.done": "{count} fasettia viety. CSV: {path}",
+    "facet_export.skipped_count": "{count} fasettia ohitettu; CSV listaa ne syineen.",
+    "facet_export.skipped_facet": "Fasettia {name} ei viety ({reason}).",
+    "facet_export.error": "Fasettien vienti epäonnistui: {error}",
+    "tip.tools.facet_export_layers": "Kirjoittaa yhden DXF:n (yksi taso klusterifasettia kohden) ja yhden CSV:n, jossa kaade, kaadesuunta, pinta-ala, karheus ja pituudet. Fasetit, joissa on NaN-arvoja tai joilla ei ole DSEPy-fasetin muotoa, ohitetaan ja listataan.",
+    "persistence.export_facets": "Vie fasetit (DXF + CSV)",
+    "gui.persistence_export_facets_layers": "Kirjoittaa myös persistence_facets.dxf (yksi taso persistenssitasoa kohden) ja persistence_facets.csv valittuun kansioon. Kaade = tason kaikkien pisteiden paras sovitus. Jos vienti epäonnistuu, raportti ja histogrammit kirjoitetaan silti."
   }
 }

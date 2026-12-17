@@ -744,6 +744,20 @@
     "facet.type.ellipse": "橢圓",
     "facet.type.rectangle": "矩形",
     "plot.cluster_normals": "J_{family}: 叢集 法向量",
-    "plot.mean_pole": "J_{family}：平均極點"
+    "plot.mean_pole": "J_{family}：平均極點",
+    "facet_export.menu": "匯出面片 (DXF + CSV)...",
+    "facet_export.title": "匯出面片",
+    "facet_export.folder": "輸出資料夾",
+    "facet_export.browse": "瀏覽...",
+    "facet_export.mode_points": "面片點網格 (真實表面)",
+    "facet_export.mode_planar": "平面面片 (DSEPy 面片形狀)",
+    "facet_export.run": "匯出",
+    "facet_export.done": "已匯出 {count} 個面片。CSV: {path}",
+    "facet_export.skipped_count": "已略過 {count} 個面片；CSV 中列出了它們及原因。",
+    "facet_export.skipped_facet": "面片 {name} 未匯出 ({reason})。",
+    "facet_export.error": "面片匯出失敗: {error}",
+    "tip.tools.facet_export_layers": "寫出一個 DXF (每個叢集面片一個圖層) 和一個 CSV，包含傾角、傾向、面積、粗糙度和長度。含 NaN 值或沒有 DSEPy 面片形狀的面片將被略過並列出。",
+    "persistence.export_facets": "匯出面片 (DXF + CSV)",
+    "gui.persistence_export_facets_layers": "同時將 persistence_facets.dxf (每個延續性平面一個圖層) 和 persistence_facets.csv 寫入所選資料夾。傾角 = 平面所有點的最佳擬合。如果此匯出失敗，報告和直方圖仍會寫出。"
   }
 }

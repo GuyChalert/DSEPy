@@ -744,6 +744,20 @@
     "facet.type.ellipse": "วงรี",
     "facet.type.rectangle": "สี่เหลี่ยมผืนผ้า",
     "plot.cluster_normals": "J_{family}: คลัสเตอร์ เวกเตอร์ตั้งฉาก",
-    "plot.mean_pole": "J_{family}: mean pole"
+    "plot.mean_pole": "J_{family}: mean pole",
+    "facet_export.menu": "ส่งออกเฟซิต (DXF + CSV)...",
+    "facet_export.title": "ส่งออกเฟซิต",
+    "facet_export.folder": "โฟลเดอร์ผลลัพธ์",
+    "facet_export.browse": "เรียกดู...",
+    "facet_export.mode_points": "เมชจากจุดของเฟซิต (พื้นผิวจริง)",
+    "facet_export.mode_planar": "เฟซิตระนาบ (รูปทรงเฟซิตของ DSEPy)",
+    "facet_export.run": "ส่งออก",
+    "facet_export.done": "ส่งออกเฟซิตแล้ว {count} รายการ CSV: {path}",
+    "facet_export.skipped_count": "ข้ามเฟซิต {count} รายการ; CSV แสดงรายการพร้อมเหตุผล",
+    "facet_export.skipped_facet": "ไม่ได้ส่งออกเฟซิต {name} ({reason})",
+    "facet_export.error": "ส่งออกเฟซิตล้มเหลว: {error}",
+    "tip.tools.facet_export_layers": "เขียน DXF หนึ่งไฟล์ (หนึ่งเลเยอร์ต่อเฟซิตของคลัสเตอร์) และ CSV หนึ่งไฟล์ที่มีมุมเท ทิศทางการเท พื้นที่ ความขรุขระ และความยาว เฟซิตที่มีค่า NaN หรือไม่มีรูปทรงเฟซิตของ DSEPy จะถูกข้ามและแสดงรายการ",
+    "persistence.export_facets": "ส่งออกเฟซิต (DXF + CSV)",
+    "gui.persistence_export_facets_layers": "เขียน persistence_facets.dxf (หนึ่งเลเยอร์ต่อระนาบความต่อเนื่อง) และ persistence_facets.csv ลงในโฟลเดอร์ที่เลือกด้วย มุมเท = การปรับที่ดีที่สุดของทุกจุดในระนาบ หากการส่งออกนี้ล้มเหลว รายงานและฮิสโตแกรมจะยังคงถูกเขียน"
   }
 }

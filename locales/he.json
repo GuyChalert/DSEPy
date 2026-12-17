@@ -744,6 +744,20 @@
     "facet.type.ellipse": "אליפסה",
     "facet.type.rectangle": "מלבן",
     "plot.cluster_normals": "J_{family}: אשכול נורמלים",
-    "plot.mean_pole": "J_{family}: mean pole"
+    "plot.mean_pole": "J_{family}: mean pole",
+    "facet_export.menu": "ייצוא פאות (DXF + CSV)...",
+    "facet_export.title": "ייצוא פאות",
+    "facet_export.folder": "תיקיית פלט",
+    "facet_export.browse": "עיון...",
+    "facet_export.mode_points": "רשת מנקודות הפאה (משטח אמיתי)",
+    "facet_export.mode_planar": "פאה מישורית (צורת פאה של DSEPy)",
+    "facet_export.run": "ייצוא",
+    "facet_export.done": "יוצאו {count} פאות. CSV: {path}",
+    "facet_export.skipped_count": "דולגו {count} פאות; קובץ ה-CSV מפרט אותן עם הסיבה.",
+    "facet_export.skipped_facet": "הפאה {name} לא יוצאה ({reason}).",
+    "facet_export.error": "ייצוא הפאות נכשל: {error}",
+    "tip.tools.facet_export_layers": "כותב קובץ DXF אחד (שכבה לכל פאת אשכול) וקובץ CSV אחד עם נטייה, כיוון נטייה, שטח, חספוס ואורכים. פאות עם ערכי NaN או ללא צורת פאה של DSEPy מדולגות ומפורטות.",
+    "persistence.export_facets": "ייצוא פאות (DXF + CSV)",
+    "gui.persistence_export_facets_layers": "כותב גם persistence_facets.dxf (שכבה לכל מישור רציפות) ו-persistence_facets.csv לתיקייה שנבחרה. נטייה = ההתאמה הטובה ביותר לכל נקודות המישור. אם הייצוא נכשל, הדוח וההיסטוגרמות נכתבים בכל זאת."
   }
 }

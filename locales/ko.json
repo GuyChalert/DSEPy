@@ -744,6 +744,20 @@
     "facet.type.ellipse": "타원",
     "facet.type.rectangle": "직사각형",
     "plot.cluster_normals": "J_{family}: cluster 법선",
-    "plot.mean_pole": "J_{family}: mean pole"
+    "plot.mean_pole": "J_{family}: mean pole",
+    "facet_export.menu": "면 내보내기 (DXF + CSV)...",
+    "facet_export.title": "면 내보내기",
+    "facet_export.folder": "출력 폴더",
+    "facet_export.browse": "찾아보기...",
+    "facet_export.mode_points": "면 점들의 메시 (실제 표면)",
+    "facet_export.mode_planar": "평면 면 (DSEPy 면 형상)",
+    "facet_export.run": "내보내기",
+    "facet_export.done": "면 {count}개를 내보냈습니다. CSV: {path}",
+    "facet_export.skipped_count": "면 {count}개를 건너뛰었습니다. CSV에 이유와 함께 나열됩니다.",
+    "facet_export.skipped_facet": "면 {name}을(를) 내보내지 못했습니다 ({reason}).",
+    "facet_export.error": "면 내보내기 실패: {error}",
+    "tip.tools.facet_export_layers": "DXF 1개(클러스터 면마다 레이어 1개)와 경사, 경사 방향, 면적, 거칠기, 길이가 담긴 CSV 1개를 씁니다. NaN 값이 있거나 DSEPy 면 형상이 없는 면은 건너뛰고 나열합니다.",
+    "persistence.export_facets": "면 내보내기 (DXF + CSV)",
+    "gui.persistence_export_facets_layers": "선택한 폴더에 persistence_facets.dxf(연속성 평면마다 레이어 1개)와 persistence_facets.csv도 씁니다. 경사 = 평면의 모든 점에 대한 최적 맞춤. 이 내보내기가 실패해도 보고서와 히스토그램은 기록됩니다."
   }
 }

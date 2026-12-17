@@ -750,6 +750,20 @@
     "facet.type.ellipse": "Elipse",
     "facet.type.rectangle": "Rectángulo",
     "plot.cluster_normals": "J_{family}: normales de los clústeres",
-    "plot.mean_pole": "J_{family}: polo medio"
+    "plot.mean_pole": "J_{family}: polo medio",
+    "facet_export.menu": "Exportar facetas (DXF + CSV)...",
+    "facet_export.title": "Exportar facetas",
+    "facet_export.folder": "Carpeta de salida",
+    "facet_export.browse": "Examinar...",
+    "facet_export.mode_points": "Malla de los puntos de la faceta (superficie real)",
+    "facet_export.mode_planar": "Faceta plana (forma de faceta DSEPy)",
+    "facet_export.run": "Exportar",
+    "facet_export.done": "{count} faceta(s) exportada(s). CSV: {path}",
+    "facet_export.skipped_count": "{count} faceta(s) omitida(s); el CSV las lista con el motivo.",
+    "facet_export.skipped_facet": "Faceta {name} no exportada ({reason}).",
+    "facet_export.error": "Error al exportar las facetas: {error}",
+    "tip.tools.facet_export_layers": "Escribe un DXF (una capa por faceta de clúster) y un CSV con buzamiento, dirección de buzamiento, área, rugosidad y longitudes. Las facetas con valores NaN o sin forma de faceta DSEPy se omiten y se listan.",
+    "persistence.export_facets": "Exportar facetas (DXF + CSV)",
+    "gui.persistence_export_facets_layers": "Escribe también persistence_facets.dxf (una capa por plano de persistencia) y persistence_facets.csv en la carpeta elegida. Buzamiento = mejor ajuste de todos los puntos del plano. Si esta exportación falla, el informe y los histogramas se escriben igualmente."
   }
 }

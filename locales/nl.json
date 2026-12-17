@@ -744,6 +744,20 @@
     "facet.type.ellipse": "Ellips",
     "facet.type.rectangle": "Rechthoek",
     "plot.cluster_normals": "J_{family}: cluster normalen",
-    "plot.mean_pole": "J_{family}: gemiddelde pool"
+    "plot.mean_pole": "J_{family}: gemiddelde pool",
+    "facet_export.menu": "Facetten exporteren (DXF + CSV)...",
+    "facet_export.title": "Facetten exporteren",
+    "facet_export.folder": "Uitvoermap",
+    "facet_export.browse": "Bladeren...",
+    "facet_export.mode_points": "Mesh van de facetpunten (werkelijk oppervlak)",
+    "facet_export.mode_planar": "Vlak facet (DSEPy-facetvorm)",
+    "facet_export.run": "Exporteren",
+    "facet_export.done": "{count} facet(ten) geëxporteerd. CSV: {path}",
+    "facet_export.skipped_count": "{count} facet(ten) overgeslagen; de CSV vermeldt ze met de reden.",
+    "facet_export.skipped_facet": "Facet {name} niet geëxporteerd ({reason}).",
+    "facet_export.error": "Facetexport mislukt: {error}",
+    "tip.tools.facet_export_layers": "Schrijft één DXF (één laag per clusterfacet) en één CSV met helling, hellingsrichting, oppervlakte, ruwheid en lengtes. Facetten met NaN-waarden of zonder DSEPy-facetvorm worden overgeslagen en vermeld.",
+    "persistence.export_facets": "Facetten exporteren (DXF + CSV)",
+    "gui.persistence_export_facets_layers": "Schrijft ook persistence_facets.dxf (één laag per persistentievlak) en persistence_facets.csv naar de gekozen map. Helling = beste fit van alle punten van het vlak. Als deze export mislukt, worden het rapport en de histogrammen toch geschreven."
   }
 }

@@ -744,6 +744,20 @@
     "facet.type.ellipse": "El·lipse",
     "facet.type.rectangle": "Rectangle",
     "plot.cluster_normals": "J_{family}: normals dels clústers",
-    "plot.mean_pole": "J_{family}: pol mitjà"
+    "plot.mean_pole": "J_{family}: pol mitjà",
+    "facet_export.menu": "Exporta facetes (DXF + CSV)...",
+    "facet_export.title": "Exporta facetes",
+    "facet_export.folder": "Carpeta de sortida",
+    "facet_export.browse": "Navega...",
+    "facet_export.mode_points": "Malla dels punts de la faceta (superfície real)",
+    "facet_export.mode_planar": "Faceta plana (forma de faceta DSEPy)",
+    "facet_export.run": "Exporta",
+    "facet_export.done": "{count} faceta/es exportada/es. CSV: {path}",
+    "facet_export.skipped_count": "{count} faceta/es omesa/es; el CSV les llista amb el motiu.",
+    "facet_export.skipped_facet": "Faceta {name} no exportada ({reason}).",
+    "facet_export.error": "Ha fallat l'exportació de facetes: {error}",
+    "tip.tools.facet_export_layers": "Escriu un DXF (una capa per faceta de clúster) i un CSV amb cabussament, direcció de cabussament, àrea, rugositat i longituds. Les facetes amb valors NaN o sense forma de faceta DSEPy s'ometen i es llisten.",
+    "persistence.export_facets": "Exporta facetes (DXF + CSV)",
+    "gui.persistence_export_facets_layers": "Escriu també persistence_facets.dxf (una capa per pla de persistència) i persistence_facets.csv a la carpeta seleccionada. Cabussament = millor ajust de tots els punts del pla. Si aquesta exportació falla, l'informe i els histogrames s'escriuen igualment."
   }
 }

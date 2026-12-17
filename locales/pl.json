@@ -744,6 +744,20 @@
     "facet.type.ellipse": "Elipsa",
     "facet.type.rectangle": "Prostokąt",
     "plot.cluster_normals": "J_{family}: klaster normalne",
-    "plot.mean_pole": "J_{family}: średni biegun"
+    "plot.mean_pole": "J_{family}: średni biegun",
+    "facet_export.menu": "Eksportuj fasety (DXF + CSV)...",
+    "facet_export.title": "Eksportuj fasety",
+    "facet_export.folder": "Folder wyjściowy",
+    "facet_export.browse": "Przeglądaj...",
+    "facet_export.mode_points": "Siatka punktów fasety (rzeczywista powierzchnia)",
+    "facet_export.mode_planar": "Płaska faseta (kształt fasety DSEPy)",
+    "facet_export.run": "Eksportuj",
+    "facet_export.done": "Wyeksportowano faset: {count}. CSV: {path}",
+    "facet_export.skipped_count": "Pominięto faset: {count}; plik CSV podaje je z przyczyną.",
+    "facet_export.skipped_facet": "Faseta {name} nie została wyeksportowana ({reason}).",
+    "facet_export.error": "Eksport faset nie powiódł się: {error}",
+    "tip.tools.facet_export_layers": "Zapisuje jeden DXF (jedna warstwa na fasetę klastra) i jeden CSV z upadem, kierunkiem upadu, polem, chropowatością i długościami. Fasety z wartościami NaN lub bez kształtu fasety DSEPy są pomijane i wymieniane.",
+    "persistence.export_facets": "Eksportuj fasety (DXF + CSV)",
+    "gui.persistence_export_facets_layers": "Zapisuje też persistence_facets.dxf (jedna warstwa na płaszczyznę ciągłości) i persistence_facets.csv w wybranym folderze. Upad = najlepsze dopasowanie wszystkich punktów płaszczyzny. Jeśli ten eksport się nie powiedzie, raport i histogramy i tak zostaną zapisane."
   }
 }
