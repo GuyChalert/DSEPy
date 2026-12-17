@@ -82,7 +82,7 @@ Count: about A·H/(s1·s2·s3) pieces per window (3 sets, spacings s_i); W = 4s,
 - **Split, never skip** (caps 60 planes / 20 000 pieces, U40): a window of pass 0 over a cap is split into
   3 × 3 sub-windows of side W/2 at steps of W/4 (overlap half their side, as the grid) and each sub-window
   is run the same way (recursive). Floor: side ≥ W_0/8 (3 splits); a window still over a cap there is
-  logged `skipped: over caps at the minimum size` (safety stop, never seen on the test data). A window of
+  logged `skipped: over caps at the minimum size` (safety stop; s31: 3 Ouray windows at the 0.625 m floor still exceed 60 planes, U76). Time budget (s31, U73): a window running over 120 s is split like a window over a cap, flagged `over_budget`, warned and listed. A window of
   pass k ≥ 1 over a cap is logged `split: covered by the previous scale`: its 3 × 3 sub-windows of side
   W_k/2 = W_{k-1} would repeat pass k-1, which covered every place with windows of that side and overlap
   (so it is not run again). In words: each place is analysed with the largest window under the caps there.

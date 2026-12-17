@@ -13,17 +13,20 @@ START HERE: read dev/SPEC.md §0, §2, §5 (both Answers blocks), then the top o
 - s27: user answers 2026-12-17 ~07:40 recorded in SPEC §5; docs for s22-s26.
 - s28-s29 (worktrees): U2 deps (ezdxf, trimesh, manifold3d), ezdxf DXF with one layer per facet, E1/E2 answers (ef14737); E3 multi-scale search, second pass, wedge toppling (b3dcacb b3adc4f); merged 4fc363f, suite without slow: 137 passed. Ouray multi-scale run did not finish (speed).
 - s30: user answers (later batch) recorded; docs for s28/s29.
+- s31-s32 (worktrees): block search ~3x faster (adjacency prefilter, shared sub-windows once, 120 s window budget); Ouray slow test bounded to a central 10 m crop (30 min) but fails on 1 'ambiguous' block; E5c done (γ 27, target 1.5 + marginal, Barton-Bandis, toppling + Goodman-Bray, required force, U51 bolt). Merged 0303ba5, suite without slow 163 passed.
+- s33: docs; answers ~10:55 recorded.
 
 ## Queue
-1. Block-search speed: cheap pieces-cap check / time budget per window, then the slow Ouray test once (it hangs now: the supervisor runs the full suite with `-m "not slow"` until fixed).
-2. limit_equilibrium GAMMA_ROCK 26 -> 27 (U44) + E5c (target FS 1.5, marginal, Barton fallback + caps U24/U25, Goodman-Bray multi-block toppling U46, required force, U51 bolt term in planar_fs_2d, U50 helpers).
-3. Roughness columns (U6/U23: Barton A/L JRC + Tse & Cruden Z2 profile JRC).
-4. Real-data setup: copy Perozzo 2024 + Han 2025 from G:\Mon Drive\Code\DSEPy\ (read-only) into data\, check the Perozzo xlsx + north, rockbench.org terms for Ouray (U17/U18).
-5. Agent walks E0/E1/E2 (screensaver may be switched off and back on, U15; RAM 6 GB for tiny clouds, U26).
+1. Answer tasks: U62 ground-mesh retry with more points when the cut does not close (s34, running); U64/U65 program finds the tension-crack face, user override (s35, running).
+2. Ouray 'ambiguous' block + slow test once (s34, running).
+3. Roughness columns U6/U23 (s35, running).
+4. Real-data setup: copy Perozzo 2024 + Han 2025 from G:\Mon Drive\Code\DSEPy\ (read-only) into data\, check Perozzo xlsx + north, rockbench.org terms for Ouray (U17/U18).
+5. Agent walks E0/E1/E2 (U15 screensaver off/on, U26 RAM).
 6. Translations of all new strings to 25 locales (U1; drop removed keys facet_export.skipped, tip.tools.facet_export, gui.persistence_export_facets).
-7. E3f/E3g GUI, E5d.
+7. E5d leftovers (required force fixed point for Barton-Bandis + mode re-check, toppling required force, toe-block toppling in goodman_bray, 3D-block to Goodman-Bray bridge), E3f/E3g GUI.
 8. trimesh/manifold3d swaps with equality tests (U2).
-9. E4 (both, U9), E6 (answers U11/U58-U61), E7 (U30/U31 user prices).
+9. E4 (both, U9), E6 (U11/U58-U61), E7 (U30/U31 user prices).
+10. Review-and-fix over 4fc363f..HEAD after s34/s35.
 
 ## Still open
-- U62, U64, U65, U67-U72. Next free U number: U73.
+- U73-U80. Next free U number: U81.

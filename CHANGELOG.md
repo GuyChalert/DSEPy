@@ -16,6 +16,8 @@ All notable changes to DSEPy are documented in this file.
 - Rock blocks: find kinematically unstable blocks from DSE planes (pipeline and CloudCompare adapter; GUI tab to come).
 - Rock-block stability: water pressure on joints (Hoek-Bray planar/wedge, hydrostatic, constant), checked against RocPlane Kliche and Priest examples.
 - New dependencies: ezdxf, trimesh, manifold3d.
+- Rock block search: much faster on densely jointed slopes; each search window has a time budget (120 s) and is split, logged and listed when it runs over.
+- Stability (E5): rock unit weight default 27 kN/m³; status 'marginal' between FS 1 and the target (default 1.5); Barton-Bandis joint strength per set (falls back to Mohr-Coulomb when an input is missing); single-block and Goodman-Bray multi-block toppling factors of safety; smallest bolt force to reach the target FS.
 
 ### Fixed
 

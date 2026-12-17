@@ -1,5 +1,11 @@
 # DSEPy-plus findings (newest § on top, simple words)
 
+## §19 Block search speed (s31)
+- The block search was slow because it compared every face with every other face on the same plane. Doubling the pieces made that four times slower. A cheap "are the boxes even close?" test removes almost all of these comparisons and the blocks stay exactly the same. The Ouray cut is very densely jointed (219 planes on about 30 × 30 m, median block 0.4 litre), so the whole cloud still takes hours in Python. A 10 m patch takes 30 min.
+
+## §18 Sources for the stability checks (E5c, s32)
+- Goodman & Bray 1976 toppling paper: the public scan on rocscience.com is image-only (no text layer). In Example 1 the text says a2 = 5.2 m, but the printed table only comes out with a2 = 5.0 m. With 5.0 m we get every printed force to 0.1 kN and the 2013 kN toe force to 0.1 %. Barton-Bandis: Hoek's spreadsheet (PRE, Figure 9) gives a ready worked example (φr 29°, JRC 16.9, JCS 96 MPa); its smallest normal stress (0.36 MPa) is exactly where the angle reaches 70°.
+
 ## §17 Multi-scale block search (s29)
 - Bigger windows find bigger blocks; a crowded window is cut into nine smaller ones instead of being skipped.
 - Blocks cut by the edge of the ground mesh are closed with a local flat ground and marked ("second pass").

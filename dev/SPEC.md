@@ -123,7 +123,7 @@ supervisor may build the parts that do not depend on it, with a choice marked "o
 
 ### E3. Kinematically unstable rock volumes (new tab "Kinematics")
 
-- Design done: `dev/DESIGN_E3.md` (s14), slices E3a-E3g; U38-U41. E3d (s22), E3e (s25) done. User answers U38, U40/U43/U66, U44/U63, U49, U53, U54/U57 implemented (s29); Ouray multi-scale run open (speed).
+- Design done: `dev/DESIGN_E3.md` (s14), slices E3a-E3g; U38-U41. E3d (s22), E3e (s25) done. User answers U38, U40/U43/U66, U44/U63, U49, U53, U54/U57 implemented (s29); Ouray multi-scale run: s31 speed fix (bounding-box prefilter, shared sub-windows once, 120 s window budget); slow test on a 10 m crop runs (30 min) but fails on 1 'ambiguous' block.
 - E3a, E3b, E3c done (s16, s17, s19): rock_blocks.py geometry, subdivision, finite facets, mesh ground.
 Optional step after facet generation.
 
@@ -177,12 +177,12 @@ Optional step after facet generation.
 
 ### E5. Mechanical stability (limit equilibrium)
 
-- Design done: dev/DESIGN_E5.md (s18); E5a solver core done (s20). E5b (s26) done.
+- Design done: dev/DESIGN_E5.md (s18); E5a solver core done (s20). E5b (s26) done. E5c (s32) done: γ 27, target 1.5 + marginal, Barton-Bandis + fallback + caps, toppling by moments, Goodman-Bray multi-block (U46), required force closed form, U51 bolt term, U50 helper.
 - For every kinematically unstable, non-ignored volume from E3/E4: factor of safety by vector
   limit equilibrium (Newtonian statics on the rigid block), as in the theory manuals of
   RocPlane (planar), Swedge (wedge, Hoek & Bray vector method), RocTopple (Goodman-Bray toppling),
   Unwedge (polyhedral blocks).
-- Loads: weight (unit weight γ, default 26 kN/m³ to confirm); optional water pressure in the
+- Loads: weight (unit weight γ, default 27 kN/m³, U44); optional water pressure in the
   discontinuities (hydrostatic, fill level as a user ratio, distribution per the source method);
   optional pseudo-static seismic coefficient (horizontal, and vertical if given; direction = most
   unfavourable or user-set). Cohesion and φ from E3.
@@ -248,6 +248,17 @@ to confirm). Each package: design note → numerics + tests → GUI tab → smok
 CloudCompare → agent walk → docs.
 
 ## 5. Open questions (answer in an interactive session; they also go to the chain's `questions.md`)
+
+### Answers (user 2026-12-17 ~10:55)
+- **U62**, user words: "Do 1 but if topo doesn't close increase mesh points number". So: keep max 1000 mesh points per window by default, but when the ground mesh fails to close a block / the window (open or leaky cut), retry that window with more mesh points (e.g. x2 per retry up to a cap, logged), before the open-block second pass.
+- **U64/U65**: the program finds the tension-crack face (steep back joint), the user can override it in the table; water depth = vertical extent of the crack face for now.
+- **U67**: yes (XDATA on the first 3DFACE of each facet layer).
+- **U68**: yes (a folder picked earlier in the session wins).
+- **U69**: yes (best-fit normal of all merged points).
+- **U70**: yes (start 2 x spacing, depth 1 x spacing, double each pass, split over-cap windows down to 1/8).
+- **U71**: yes, one local plane over the whole block top.
+- **U72**: yes, cautious (friction ignored in the wedge tipping check; E5 gives the moment FS).
+- All questions up to U72 are answered.
 
 ### Answers (user 2026-12-17 ~07:40)
 - **U1**: TRANSLATE ALL: every new UI string into all 25 other locales (machine translation), at each GUI slice.
@@ -393,12 +404,20 @@ CloudCompare → agent walk → docs.
 - U59 No ground filter by default (CSF optional), smoothing = voxel size max(0.5 m, block radius)? — **answered 2026-12-17**, see Answers (later)
 - U60 Rockfall defaults without published source (v_slide 0.5, v_stop 0.1 m/s, caps 500 impacts / 600 s, 100 runs per source, φ 30, roughness 0, scatter ±3σ)? — **answered 2026-12-17**, see Answers (later)
 - U61 No air drag; stats on a 1 m grid; start at the ground point nearest the block centroid, from rest? — **answered 2026-12-17**, see Answers (later)
-- U62 Mesh ground per window max 1000 points, domain from highest point down to H_max below the lowest? (still open)
-- U64 Tension crack water depth = vertical extent of the crack face (exact under a flat top only)? (still open)
-- U65 Caller names the tension-crack face, or the program finds it? (still open)
-- U67 DXF XDATA on the first 3DFACE of each facet layer? (s28, own choice)
-- U68 Folder picked earlier in the session wins over the cloud's folder? (s28)
-- U69 Persistence planar facet built on the best-fit normal? (s28)
-- U70 Multi-scale start window 2 × spacing, depth 1 × spacing, ×2 per pass, split floor W0/8? (s29)
-- U71 Blocks open at the mesh edge closed by one local plane over the whole block top, or keep the mesh parts? (s29)
-- U72 Wedge tipping ignores friction on faces that slide while tipping (cautious)? (s29)
+- U62 Mesh ground per window max 1000 points, domain from highest point down to H_max below the lowest? — **answered 2026-12-17**, see Answers (~10:55)
+- U64 Tension crack water depth = vertical extent of the crack face (exact under a flat top only)? — **answered 2026-12-17**, see Answers (~10:55)
+- U65 Caller names the tension-crack face, or the program finds it? — **answered 2026-12-17**, see Answers (~10:55)
+- U67 DXF XDATA on the first 3DFACE of each facet layer? (s28, own choice) — **answered 2026-12-17**, see Answers (~10:55)
+- U68 Folder picked earlier in the session wins over the cloud's folder? (s28) — **answered 2026-12-17**, see Answers (~10:55)
+- U69 Persistence planar facet built on the best-fit normal? (s28) — **answered 2026-12-17**, see Answers (~10:55)
+- U70 Multi-scale start window 2 × spacing, depth 1 × spacing, ×2 per pass, split floor W0/8? (s29) — **answered 2026-12-17**, see Answers (~10:55)
+- U71 Blocks open at the mesh edge closed by one local plane over the whole block top, or keep the mesh parts? (s29) — **answered 2026-12-17**, see Answers (~10:55)
+- U72 Wedge tipping ignores friction on faces that slide while tipping (cautious)? (s29) — **answered 2026-12-17**, see Answers (~10:55)
+- U73 (s31) 120 s time budget per window, over-budget window split like over-cap?
+- U74 (s31) 1e-8 relative volume check on Ouray?
+- U75 (s31) whole Ouray ~2.5-3 h: bounded 10 m slow test enough, or faster block core?
+- U76 (s31) 3 windows at the 0.625 m floor still > 60 planes: lower floor or raise plane cap?
+- U77 (s32) Goodman & Bray a2 = 5.2 m in text vs 5.0 in Table 1: misprint?
+- U78 (s32) waviness i added before the 70° cap?
+- U79 (s32) toppling FS load split normal/along base, sign decides resisting/overturning?
+- U80 (s32) separate side friction for Goodman-Bray columns?
