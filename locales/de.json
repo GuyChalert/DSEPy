@@ -910,6 +910,22 @@
     "volplot.max": "Max. Volumen (m³)",
     "volplot.cumulative": "Kumulativ (%)",
     "volplot.empty": "Kein Block entspricht den Filtern.",
-    "volplot.summary": "{count} Block/Blöcke, insgesamt {volume} m³"
+    "volplot.summary": "{count} Block/Blöcke, insgesamt {volume} m³",
+    "stability.menu": "Standsicherheit (Grenzgleichgewicht)...",
+    "stability.title": "Standsicherheit",
+    "stability.note": "Sicherheitsfaktor, Zustand und erforderliche Kraft der Blöcke des letzten Kinematik-Laufs auf dieser Punktwolke. Festigkeit (φ, c, Einstellungen je Schar und Zugriss) kommt aus dem Kinematik-Fenster.",
+    "stability.loads": "Lasten und Ziel",
+    "stability.kh": "Erdbebenbeiwert kh",
+    "stability.kv": "Vertikaler Beiwert kv (+ nach oben)",
+    "stability.trend": "Erdbebenrichtung (°, leer = ungünstigste)",
+    "stability.compute": "FS berechnen",
+    "stability.export": "CSV + DXF exportieren...",
+    "stability.no_run": "Standsicherheit: zuerst Kinematik auf dieser Punktwolke ausführen.",
+    "stability.error": "Standsicherheit fehlgeschlagen: {error}",
+    "stability.done": "Standsicherheit: {count} Block/Blöcke: {stable} stabil, {marginal} grenzwertig, {unstable} instabil, {unknown} unbekannt.",
+    "stability.export_done": "Standsicherheit exportiert: {path}",
+    "stability.col_force": "Erforderliche Kraft (kN)",
+    "stability.col_trend": "Kraftrichtung (°)",
+    "stability.col_plunge": "Kraftneigung (°)"
   }
 }

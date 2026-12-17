@@ -910,6 +910,22 @@
     "volplot.max": "最大体積 (m³)",
     "volplot.cumulative": "累積 (%)",
     "volplot.empty": "フィルターに一致する岩塊がありません。",
-    "volplot.summary": "岩塊 {count} 個、合計 {volume} m³"
+    "volplot.summary": "岩塊 {count} 個、合計 {volume} m³",
+    "stability.menu": "安定性（極限平衡）...",
+    "stability.title": "安定性",
+    "stability.note": "この点群での最後のキネマティクス実行のブロックについて、安全率、状態、必要な力を示します。強度（φ、c、セットと引張亀裂の設定）はキネマティクスのウィンドウから取得します。",
+    "stability.loads": "荷重と目標",
+    "stability.kh": "地震係数 kh",
+    "stability.kv": "鉛直係数 kv（+ 上向き）",
+    "stability.trend": "地震方向（°、空欄 = 最も不利）",
+    "stability.compute": "FS を計算",
+    "stability.export": "CSV + DXF をエクスポート...",
+    "stability.no_run": "安定性：先にこの点群でキネマティクスを実行してください。",
+    "stability.error": "安定性の計算に失敗しました：{error}",
+    "stability.done": "安定性：{count} ブロック：安定 {stable}、境界 {marginal}、不安定 {unstable}、不明 {unknown}。",
+    "stability.export_done": "安定性のエクスポート：{path}",
+    "stability.col_force": "必要な力 (kN)",
+    "stability.col_trend": "力の方位 (°)",
+    "stability.col_plunge": "力の傾斜 (°)"
   }
 }

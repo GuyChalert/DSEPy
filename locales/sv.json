@@ -910,6 +910,22 @@
     "volplot.max": "Max. volym (m³)",
     "volplot.cumulative": "Kumulativ (%)",
     "volplot.empty": "Inget block matchar filtren.",
-    "volplot.summary": "{count} block, totalt {volume} m³"
+    "volplot.summary": "{count} block, totalt {volume} m³",
+    "stability.menu": "Stabilitet (gränsjämvikt)...",
+    "stability.title": "Stabilitet",
+    "stability.note": "Säkerhetsfaktor, status och nödvändig kraft för blocken i den senaste Kinematik-körningen på detta moln. Hållfasthet (φ, c, inställningar per grupp och dragspricka) kommer från Kinematik-fönstret.",
+    "stability.loads": "Laster och mål",
+    "stability.kh": "Seismisk koefficient kh",
+    "stability.kv": "Vertikal koefficient kv (+ uppåt)",
+    "stability.trend": "Seismisk riktning (°, tom = sämsta)",
+    "stability.compute": "Beräkna FS",
+    "stability.export": "Exportera CSV + DXF...",
+    "stability.no_run": "Stabilitet: kör Kinematik på detta moln först.",
+    "stability.error": "Stabilitet misslyckades: {error}",
+    "stability.done": "Stabilitet: {count} block: {stable} stabila, {marginal} marginella, {unstable} instabila, {unknown} okända.",
+    "stability.export_done": "Stabilitet exporterad: {path}",
+    "stability.col_force": "Nödvändig kraft (kN)",
+    "stability.col_trend": "Kraftens riktning (°)",
+    "stability.col_plunge": "Kraftens stupning (°)"
   }
 }

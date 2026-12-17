@@ -910,6 +910,22 @@
     "volplot.max": "Volum max. (m³)",
     "volplot.cumulative": "Cumulat (%)",
     "volplot.empty": "Niciun bloc nu corespunde filtrelor.",
-    "volplot.summary": "{count} bloc(uri), {volume} m³ în total"
+    "volplot.summary": "{count} bloc(uri), {volume} m³ în total",
+    "stability.menu": "Stabilitate (echilibru limită)...",
+    "stability.title": "Stabilitate",
+    "stability.note": "Factorul de siguranță, starea și forța necesară ale blocurilor din ultima rulare Cinematică pe acest nor. Rezistența (φ, c, setări pe familie și fisură de tracțiune) vine din fereastra Cinematică.",
+    "stability.loads": "Încărcări și țintă",
+    "stability.kh": "Coeficient seismic kh",
+    "stability.kv": "Coeficient vertical kv (+ în sus)",
+    "stability.trend": "Direcție seismică (°, gol = cea mai defavorabilă)",
+    "stability.compute": "Calculează FS",
+    "stability.export": "Exportă CSV + DXF...",
+    "stability.no_run": "Stabilitate: rulați întâi Cinematica pe acest nor.",
+    "stability.error": "Stabilitatea a eșuat: {error}",
+    "stability.done": "Stabilitate: {count} bloc(uri): {stable} stabile, {marginal} marginale, {unstable} instabile, {unknown} necunoscute.",
+    "stability.export_done": "Export stabilitate: {path}",
+    "stability.col_force": "Forță necesară (kN)",
+    "stability.col_trend": "Direcția forței (°)",
+    "stability.col_plunge": "Înclinarea forței (°)"
   }
 }

@@ -910,6 +910,22 @@
     "volplot.max": "최대 부피 (m³)",
     "volplot.cumulative": "누적 (%)",
     "volplot.empty": "필터에 맞는 암괴가 없습니다.",
-    "volplot.summary": "암괴 {count}개, 총 {volume} m³"
+    "volplot.summary": "암괴 {count}개, 총 {volume} m³",
+    "stability.menu": "안정성 (한계 평형)...",
+    "stability.title": "안정성",
+    "stability.note": "이 점군에서 마지막 키네마틱스 실행의 블록에 대한 안전율, 상태, 필요한 힘입니다. 강도(φ, c, 세트 및 인장 균열 설정)는 키네마틱스 창에서 가져옵니다.",
+    "stability.loads": "하중 및 목표",
+    "stability.kh": "지진 계수 kh",
+    "stability.kv": "연직 계수 kv (+ 위쪽)",
+    "stability.trend": "지진 방향 (°, 비우면 = 가장 불리)",
+    "stability.compute": "FS 계산",
+    "stability.export": "CSV + DXF 내보내기...",
+    "stability.no_run": "안정성: 먼저 이 점군에서 키네마틱스를 실행하세요.",
+    "stability.error": "안정성 계산 실패: {error}",
+    "stability.done": "안정성: {count}개 블록: 안정 {stable}, 경계 {marginal}, 불안정 {unstable}, 알 수 없음 {unknown}.",
+    "stability.export_done": "안정성 내보내기: {path}",
+    "stability.col_force": "필요한 힘 (kN)",
+    "stability.col_trend": "힘의 방위 (°)",
+    "stability.col_plunge": "힘의 경사 (°)"
   }
 }

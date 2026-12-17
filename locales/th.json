@@ -910,6 +910,22 @@
     "volplot.max": "ปริมาตรสูงสุด (ม³)",
     "volplot.cumulative": "สะสม (%)",
     "volplot.empty": "ไม่มีบล็อกที่ตรงกับตัวกรอง",
-    "volplot.summary": "{count} ก้อน, รวม {volume} ม³"
+    "volplot.summary": "{count} ก้อน, รวม {volume} ม³",
+    "stability.menu": "เสถียรภาพ (สมดุลขีดจำกัด)...",
+    "stability.title": "เสถียรภาพ",
+    "stability.note": "อัตราส่วนความปลอดภัย สถานะ และแรงที่ต้องการของบล็อกจากการรัน Kinematics ครั้งล่าสุดบนคลาวด์นี้ กำลังรับแรง (φ, c, การตั้งค่าตามชุดและรอยแตกดึง) มาจากหน้าต่าง Kinematics",
+    "stability.loads": "แรงกระทำและเป้าหมาย",
+    "stability.kh": "สัมประสิทธิ์แผ่นดินไหว kh",
+    "stability.kv": "สัมประสิทธิ์แนวดิ่ง kv (+ ขึ้น)",
+    "stability.trend": "ทิศทางแผ่นดินไหว (°, ว่าง = แย่ที่สุด)",
+    "stability.compute": "คำนวณ FS",
+    "stability.export": "ส่งออก CSV + DXF...",
+    "stability.no_run": "เสถียรภาพ: กรุณารัน Kinematics บนคลาวด์นี้ก่อน",
+    "stability.error": "คำนวณเสถียรภาพล้มเหลว: {error}",
+    "stability.done": "เสถียรภาพ: {count} บล็อก: เสถียร {stable}, ก้ำกึ่ง {marginal}, ไม่เสถียร {unstable}, ไม่ทราบ {unknown}",
+    "stability.export_done": "ส่งออกเสถียรภาพ: {path}",
+    "stability.col_force": "แรงที่ต้องการ (kN)",
+    "stability.col_trend": "ทิศทางของแรง (°)",
+    "stability.col_plunge": "มุมเอียงของแรง (°)"
   }
 }

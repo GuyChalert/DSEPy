@@ -910,6 +910,22 @@
     "volplot.max": "最大體積 (m³)",
     "volplot.cumulative": "累計 (%)",
     "volplot.empty": "沒有符合篩選條件的岩塊。",
-    "volplot.summary": "{count} 個岩塊，共 {volume} m³"
+    "volplot.summary": "{count} 個岩塊，共 {volume} m³",
+    "stability.menu": "穩定性（極限平衡）...",
+    "stability.title": "穩定性",
+    "stability.note": "此點雲上最近一次運動學分析中各岩塊的安全係數、狀態和所需力。強度（φ、c、依組與張裂縫的設定）來自運動學視窗。",
+    "stability.loads": "荷載與目標",
+    "stability.kh": "地震係數 kh",
+    "stability.kv": "垂直係數 kv（+ 向上）",
+    "stability.trend": "地震方向（°，留空 = 最不利）",
+    "stability.compute": "計算 FS",
+    "stability.export": "匯出 CSV + DXF...",
+    "stability.no_run": "穩定性：請先在此點雲上執行運動學分析。",
+    "stability.error": "穩定性計算失敗：{error}",
+    "stability.done": "穩定性：{count} 個岩塊：穩定 {stable}，臨界 {marginal}，不穩定 {unstable}，未知 {unknown}。",
+    "stability.export_done": "穩定性已匯出：{path}",
+    "stability.col_force": "所需力 (kN)",
+    "stability.col_trend": "力的方位 (°)",
+    "stability.col_plunge": "力的傾伏角 (°)"
   }
 }

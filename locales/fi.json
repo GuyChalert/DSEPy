@@ -910,6 +910,22 @@
     "volplot.max": "Maks. tilavuus (m³)",
     "volplot.cumulative": "Kumulatiivinen (%)",
     "volplot.empty": "Mikään lohkare ei vastaa suodattimia.",
-    "volplot.summary": "{count} lohkare(tta), yhteensä {volume} m³"
+    "volplot.summary": "{count} lohkare(tta), yhteensä {volume} m³",
+    "stability.menu": "Vakavuus (rajatasapaino)...",
+    "stability.title": "Vakavuus",
+    "stability.note": "Varmuuskerroin, tila ja tarvittava voima tämän pistepilven viimeisimmän Kinematiikka-ajon lohkoille. Lujuus (φ, c, rakoryhmä- ja vetorakoasetukset) tulee Kinematiikka-ikkunasta.",
+    "stability.loads": "Kuormat ja tavoite",
+    "stability.kh": "Seisminen kerroin kh",
+    "stability.kv": "Pystykerroin kv (+ ylös)",
+    "stability.trend": "Seisminen suunta (°, tyhjä = epäedullisin)",
+    "stability.compute": "Laske FS",
+    "stability.export": "Vie CSV + DXF...",
+    "stability.no_run": "Vakavuus: aja ensin Kinematiikka tälle pistepilvelle.",
+    "stability.error": "Vakavuus epäonnistui: {error}",
+    "stability.done": "Vakavuus: {count} lohko(a): {stable} vakaata, {marginal} rajallista, {unstable} epävakaata, {unknown} tuntematonta.",
+    "stability.export_done": "Vakavuus viety: {path}",
+    "stability.col_force": "Tarvittava voima (kN)",
+    "stability.col_trend": "Voiman suunta (°)",
+    "stability.col_plunge": "Voiman kaade (°)"
   }
 }
