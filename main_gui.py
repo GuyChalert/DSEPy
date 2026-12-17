@@ -2264,13 +2264,14 @@ class DSEMainApp(
         families = self._tool_families(cloud)
         dialog = tk.Toplevel(self.root)
         dialog.title(self.tx(self.tr("gui.persistence")))
-        dialog.geometry("430x190")
+        dialog.geometry("430x225")
         dialog.after_idle(lambda w=dialog: self._translate_widget_tree(w))
         dialog.grab_set()
 
         all_value = self.tx("All")
         family = tk.StringVar(value=all_value)
         export = tk.IntVar(value=0)
+        export_facets = tk.IntVar(value=0)
         tolerance = tk.StringVar(value="0.00001")
 
         tk.Label(dialog, text=self.tx("Family")).grid(row=0, column=0, padx=12, pady=10)
@@ -2284,6 +2285,9 @@ class DSEMainApp(
         export_widget = tk.Checkbutton(dialog, text=self.tx(self.tr("gui.export_results")), variable=export)
         export_widget.grid(row=2, column=0, columnspan=2, padx=12, pady=8)
         self.add_tooltip(export_widget, "gui.persistence_export")
+        facets_widget = tk.Checkbutton(dialog, text=self.tr("persistence.export_facets"), variable=export_facets)
+        facets_widget.grid(row=3, column=0, columnspan=2, padx=12, pady=4)
+        self.add_tooltip(facets_widget, "gui.persistence_export_facets")
         dialog.after_idle(lambda: self._install_context_help_recursive(dialog))
 
         def calculate():
@@ -2312,9 +2316,15 @@ class DSEMainApp(
                 self._record_persistence_report(
                     cloud, rows, summaries, {"tolerance": float(tolerance.get())}
                 )
-                folder = filedialog.askdirectory(parent=dialog) if export.get() else None
-                if export.get() and not folder: return
-                if folder:
+                wants_folder = export.get() or export_facets.get()
+                folder = filedialog.askdirectory(parent=dialog, initialdir=getattr(self, "facet_export_dir", None)) if wants_folder else None
+                if wants_folder and not folder: return
+                if export_facets.get():
+                    families = None if family.get() == all_value else [int(family.get())]
+                    csv_path, facet_rows = self._export_persistence_facets(cloud, folder, float(tolerance.get()), families)
+                    self.facet_export_dir = folder  # remembered for the next export in this session
+                    self.log(self.tr("facet_export.done", count=len(facet_rows), path=csv_path))
+                if export.get():
                     with open(os.path.join(folder, "persistence-report.txt"), "w", encoding="ascii") as stream:
                         stream.write("\t".join([self.tx("DS"), self.tx("Plane"), self.tx("Clusters"), self.tx("D"), self.tx("Points"), self.tx("P_dip"), self.tx("P_strike"), self.tx("P_max"), self.tx("Area")]) + "\n")
                         for r in rows:
@@ -2341,7 +2351,7 @@ class DSEMainApp(
                     axis.set_xlabel(self.tx(self.tr("gui.persistence_m")))
                     axis.set_ylabel(self.tx("Planes"))
                     self._format_analysis_axis(axis)
-                if folder:
+                if export.get():
                     figure.savefig(
                         os.path.join(folder, "persistence-histograms.png"),
                         dpi=200, bbox_inches="tight"
@@ -2364,7 +2374,7 @@ class DSEMainApp(
                 if progress_dialog is not None:
                     progress_dialog.close()
 
-        tk.Button(dialog, text=self.tx("Calculate"), command=calculate, bg="#d1e7dd", width=24).grid(row=3, column=0, columnspan=2, pady=14)
+        tk.Button(dialog, text=self.tx("Calculate"), command=calculate, bg="#d1e7dd", width=24).grid(row=4, column=0, columnspan=2, pady=14)
 
     def open_spectral_clustering_tool(self):
         """Spectral clustering of discontinuity sets (Jimenez-Rodriguez & Sitar, 2006)."""

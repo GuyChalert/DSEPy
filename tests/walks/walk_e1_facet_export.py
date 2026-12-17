@@ -76,10 +76,13 @@ def lighter_run_floor():
     cc_bench.wait_ram_floor = lambda *a, **k: None  # checked above; start_cc must not wait again
 
 
-def main(name="s09"):
+def start_clustered(name):
+    """Shared by the walks: synthetic slope, RAM floor, CloudCompare, DSEPy Steps 1-3 (driver above).
+    Returns (walk, dse window, output folder); the caller must walk.close() (kills our CloudCompare PID)."""
     shots = BENCH_DIR / "shots" / name
     shots.mkdir(parents=True, exist_ok=True)
     out, status_path = shots / "facets_out", shots / "walk_status.json"
+    out.mkdir(exist_ok=True)
     status_path.unlink(missing_ok=True)
     cloud = shots / "walk_slope.xyz"
     xyz, nrm, _ = planar_slope(n_planes=2, pts_per_patch=150, normal_noise_deg=2.0)
@@ -105,6 +108,16 @@ def main(name="s09"):
         print("driver:", status)
         print("DSEPy after steps:", walk.shot(dse, "dsepy_clustered"))
         assert "error" not in status and status.get("clusters"), status
+    except Exception:
+        print("FAIL, last state:", walk.shot(walk.main, "fail_state"))
+        walk.close()
+        raise
+    return walk, dse, out
+
+
+def main(name="s09"):
+    walk, dse, out = start_clustered(name)
+    try:
         dse.set_focus()
         dse_w32 = Desktop(backend="win32").window(title_re=cc_walk.DSE_TITLE)
         dse_w32.menu_select("Tools->Export Facets (DXF + CSV)...")  # the real Tk (native Win32) menu
