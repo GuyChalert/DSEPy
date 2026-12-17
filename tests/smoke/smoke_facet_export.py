@@ -13,6 +13,8 @@ import numpy as np
 import pycc
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import _userpath  # noqa: E402,F401  (scipy from the user site)
 out_dir = os.environ["DSEPY_SMOKE_OUT"]
 res = {"ok": False}
 
