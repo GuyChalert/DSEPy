@@ -6,6 +6,8 @@ All notable changes to DSEPy are documented in this file.
 
 ### Added
 
+- Kinematics window: "Key blocks..." shows key-block theory (Goodman & Shi) for the joint sets (joint-pyramid table under the cloud's free face) and a per-JP-code summary of the rock blocks; the block table gets JP code and key-block class columns.
+- Rockfall (in progress): ground mesh from the cloud (optional CSF ground filter through CloudCompare, voxel smoothing) and CloudCompare outputs (ground mesh, trajectory polylines, stop points, passage / energy / bounce-height fields).
 - Key-block check of the found rock blocks: joint-pyramid code and key-block class per block, summary per code (numerics; GUI to come).
 - Rockfall engine: sliding, stopping, random scatter, per-cell statistics and CSV export (no tab yet).
 - Test bench: headless CloudCompare smoke driver (`tests/smoke`), GUI walk helper (`tests/walks`), known-answer synthetic clouds (`tests/synthetic.py`); `requirements-dev.txt`.

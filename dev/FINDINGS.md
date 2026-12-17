@@ -1,5 +1,8 @@
 # DSEPy-plus findings (newest § on top, simple words)
 
+## §32 CloudCompare CSF command line (s55)
+- CloudCompare's CSF command line: put the output format before the filter. The CSF ground filter runs as a separate CloudCompare.exe. The option that sets the saved file format (-C_EXPORT_FMT) only counts if it comes before -CSF; after it (as our design note had it) the ground file is still written in CloudCompare's own BIN format. We now use BIN on purpose: it keeps full coordinate precision and the "global shift" of big map coordinates; PLY loses centimetres on UTM numbers. The ground file is `<input name>_ground_points.bin`, next to the input.
+
 ## §31 Rockfall sliding and speed (s52)
 - Rockfall sliding and speed: a block now slides, slows by friction and stops like a block on a real slope (checked against the textbook formula to 1e-9). The first slowdown was numpy doing tiny 3-number cross products; precomputing them per triangle made runs 1.8x faster. 1000 falls on a 250 000-triangle slope take 15 s.
 

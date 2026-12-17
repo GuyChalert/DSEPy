@@ -172,7 +172,7 @@ Optional step after facet generation.
 - **U-question U9**: run E4 on the same blocks as E3 (blocks from the facets), or on the joint sets
   only (classic block theory with infinite planes, one JP per set combination), or both?
 - Tests: worked examples from Goodman & Shi (1985).
-- E4a set-level JP analysis DONE s49 (numbers only; dev/DESIGN_E4.md). E4b key-block check of E3's real blocks DONE s51 (GUI tab, table, stereogram = E4c).
+- E4a set-level JP analysis DONE s49 (numbers only; dev/DESIGN_E4.md). E4b key-block check of E3's real blocks DONE s51 E4b real blocks DONE s51; E4c GUI (tables in the Kinematics window) DONE s54; stereogram / 3D painting / plots with E3g.
 
 **Updated by the user answers 2026-12-17 ~07:40 (see Answers) for E4:** U9 = BOTH: classic set-level joint-pyramid analysis (Goodman & Shi) and a key-block check of E3's real blocks.
 
@@ -205,7 +205,7 @@ Optional step after facet generation.
 
 - **Answers 2026-12-17 (later):** U11/U58-U61 accepted: lumped mass + Pfeiffer & Bowen 3D with rotation (constant Rn/Rt option), rigid body later; no ground filter by default (CSF option), smoothing voxel max(0.5 m, block radius); defaults (v_slide 0.5, v_stop 0.1 m/s, caps, 100 runs per source, φ 30, roughness 0, scatter ±3σ) all editable in the tab and saved with the results; no drag, 1 m grid, start from rest at the nearest ground point, mass = γ 27 kN/m³ × volume.
 
-- Design done: dev/DESIGN_E6.md (s24). E6a numerics core DONE s46 (RocFall3 Verification 2 Table 2-5 to every printed digit). E6b DONE s52 (sliding, stop, scatter, simulate, cell_stats, sources, CSV; 1000 runs / 250 k triangles 14.7 s; 1 M timing not run, low RAM).
+- Design done: dev/DESIGN_E6.md (s24). E6a numerics core DONE s46 (RocFall3 Verification 2 Table 2-5 to every printed digit). E6b DONE s52 (sliding, stop, scatter, simulate, cell_stats, sources, CSV; 1000 runs / 250 k triangles 14.7 s; 1 M timing not run, low RAM). E6c ground + pycc adapter DONE s55 (smoke in CloudCompare pending, low RAM).
 - Model "on the same model as RocPro3D" (3D trajectories, rigid-body or lumped-mass with
   restitution) but the terrain is a **mesh**. **U-question U11**: lumped-mass (faster) or rigid-body
   (block shape and rotation matter) as the first model? Default: lumped-mass first, rigid-body as a
@@ -483,3 +483,11 @@ CloudCompare → agent walk → docs.
 - U130 (s52) speed target 1000 runs / 1 M triangles < 60 s?
 - U131 (s52) start point on the surface?
 - U132 (s52) friction direction re-aimed every 0.25 s / edge, φ scatter 0, generator per run?
+- U133 (s54) set-level free face = whole-cloud best-fit plane, no typed dip/dipdir?
+- U134 (s54) ignored blocks left out of the summary?
+- U135 (s54) all 2^n JPs listed?
+- U136 (s54) header only, no CSV export?
+- U137 (s55) CSF in/out BIN not PLY?
+- U138 (s55) rely on BIN global shift?
+- U139 (s55) numeric Source id for now?
+- U140 (s55) polylines without 0.25 s resampling?

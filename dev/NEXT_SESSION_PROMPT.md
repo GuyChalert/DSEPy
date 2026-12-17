@@ -29,16 +29,20 @@ Slow tests run again (fast core s42): full suite incl. slow ~6 min.
 - s50: docs.
 - s51-s52: E4b key-block check of real blocks (Ouray 5 m crop: 24 key blocks, 81 % agree with set level), E6b rockfall engine. Merged 661e678; full suite incl. slow 269 passed (1 M-triangle rockfall timing deselected: low RAM).
 - s53: docs.
+- s54-s55: E4c key-block tables in the Kinematics window, E6c rockfall ground (CSF command, voxel, mesh) + pycc adapter. Merged a2dfb30; full suite incl. slow 282 passed (1 M-triangle rockfall timing deselected: low RAM).
+- s56: docs; hand-over to supervisor sup3.
 
 ## Queue
-1. E4c key-block GUI (s54, running). 2. E6c rockfall ground + CloudCompare adapter (s55, running).
-3. Whole cloud Ouray run when RAM headroom ≥ 8 GB (U105); rockfall 1 M timing test when headroom ≥ 8 GB (`pytest -m slow -s tests/test_rockfall.py -k timing`).
-4. Agent walks E0/E1/E2/E3f when headroom ≥ 6 GB (U15 screensaver off/on, U26 RAM).
-5. E3g/E5d GUI (incl. budget setting U73, crack override column U65).
+Note: RAM on this PC has stayed below the floors all day (available 1.2-2.2 GB, headroom 4.8-6.4 GB): no CloudCompare walk or smoke has run since s7; GUI slices end with 'walk written, not run'.
+1. Review-and-fix over c57edda..a2dfb30 (s48 reviewed up to ad44f0a; this covers E4a-E4c, E6b-E6c).
+2. E6d Rockfall GUI tab + walk.
+3. E3g views (stereogram, 3D painting, volume plot) incl. key-block colours (U112 λ).
+4. RAM-gated runs, whenever the floor holds: agent walks E0/E1/E2/E3f/E4c, smoke_rockfall (6 GB tiny floor), whole-cloud Ouray (U105), rockfall 1 M timing.
+5. E5d GUI.
 6. trimesh/manifold3d swaps with equality tests (U2).
-7. E6e (batching for speed: first_hit 1-5 ms/call), E7 (U30/U31 user prices).
-8. E8 simplify + speed up all workflows (last).
-9. Review-and-fix over c57edda..HEAD after 3-4 feature slices.
+7. E6e rigid body later.
+8. E7 (U30/U31 prices).
+9. E8 simplify + speed up all workflows (last).
 
 ## Still open
-- U81, U82, U85-U116, U121-U132 (U117-U120 unused). Next free U number: U133.
+- U81, U82, U85-U116, U121-U140 (U117-U120 unused). Next free U number: U141.

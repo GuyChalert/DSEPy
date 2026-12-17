@@ -21,3 +21,10 @@
   3. Select a row, right-click > φ / c..., enter 40 / 0: FS and status change for every block of those sets.
   4. Right-click > Tension crack: none / a face, with water fill 0.5: FS changes.
   5. Switch the language: menu label and window texts follow.
+- **E4c Key blocks window** (s54)
+  1. Open a cloud with 3+ sets, Tools > Kinematics (rock blocks)..., Run with the defaults.
+  2. The block table shows "JP code" (one digit per set, x = no face of that set) and a key-block class per block.
+  3. Press "Key blocks...": the header lists the sets (dip/dipdir, φ) and the free face; the joint-pyramid table has 2^n rows, only removable JPs have an FS; the summary has one row per JP code.
+  4. Select a block, press Space: its code count in the summary drops by 1.
+  5. Right-click > φ / c, set 45 for a set: the Key blocks tables update and the set shows φ45; Escape closes the window.
+  6. Switch the language to fr: the new labels are translated after reopening the window.

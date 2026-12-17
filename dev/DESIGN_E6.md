@@ -39,6 +39,7 @@ Command ([CC-CLI]; keywords checked, values = [CSF] §2.5 / §4.2 recommendation
 CloudCompare.exe -SILENT -AUTO_SAVE OFF -O in.ply -CSF -SCENES SLOPE -PROC_SLOPE -CLOTH_RESOLUTION 0.5
                  -CLASS_THRESHOLD 0.5 -MAX_ITERATION 500 -EXPORT_GROUND -C_EXPORT_FMT PLY
 ```
+**s55:** -C_EXPORT_FMT must come BEFORE -CSF (read when -EXPORT_GROUND saves); BIN used, not PLY (precision + global shift, U137); output `<stem>_ground_points.bin` next to the input; checked in CloudCompare v2.14.0 qCSFCommands.h + ccCommandLineParser.cpp.
 SCENES SLOPE = rigidness 1 ([CSF] §4.2: RI 1 for high steep slopes); PROC_SLOPE = steep-slope post-processing
 ([CSF] §2.4, §4.3: hard cloth + post-processing). Output `<name>_ground_points` (2.14 naming, [CC-CLI]); the
 forum reports the export file position depends on keyword order **[V]**: the smoke test must check it.
