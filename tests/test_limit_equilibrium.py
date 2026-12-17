@@ -1,4 +1,4 @@
-"""E5a limit equilibrium tests (dev/DESIGN_E5.md 6: T1a-b, T2, T3, T4, T10). Pure numpy, no CloudCompare.
+"""E5a/E5b limit equilibrium tests (dev/DESIGN_E5.md 6: T1a-c, T2-T6, T10, T12). Pure numpy, no CloudCompare.
 
 Sources (public Rocscience manuals, cached in src-cache/s18): RocPlane Verification Manual 2022 [RPv],
 SWedge Verification Manual [SWv]. Each test states its tolerance.
@@ -100,13 +100,19 @@ def test_t4_priest_single_face():
 
 
 # ------------------------------------------------------------------ T10 seismic worst direction
-def planar_prism(H=60.0, psi_f=50.0, psi_p=35.0, dipdir=180.0, width=1.0):
-    """Sau Mau Ping prism: base joint (label 0), slope face, flat top at H, vertical free sides `width` apart."""
+def planar_prism(H=60.0, psi_f=50.0, psi_p=35.0, dipdir=180.0, width=1.0, crack=None):
+    """Sau Mau Ping prism: base joint (label 0), slope face, flat top at H, vertical free sides `width` apart.
+    crack: horizontal distance behind the crest of a vertical tension crack (joint face, label 1)."""
     s = np.radians(dipdir)
     side = np.array([np.cos(s), -np.sin(s), 0.0])  # horizontal, along strike
-    N = np.array([plane_normal(psi_p, dipdir), plane_normal(psi_f, dipdir), [0, 0, 1], side, side])
-    D = np.array([0.0, 0.0, -H, width / 2, -width / 2])
-    return convex_from_halfspaces(halfspaces_from_planes(N, D, [1, -1, -1, 1, -1]), [0, GROUND, GROUND, BOX, BOX])
+    N = [plane_normal(psi_p, dipdir), plane_normal(psi_f, dipdir), [0, 0, 1], side, side]
+    D, sides, labels = [0.0, 0.0, -H, width / 2, -width / 2], [1, -1, -1, 1, -1], [0, GROUND, GROUND, BOX, BOX]
+    if crack is not None:
+        N.append(plane_normal(90.0, dipdir))
+        D.append(H / np.tan(np.radians(psi_f)) + crack)
+        sides.append(1)
+        labels.append(1)
+    return convex_from_halfspaces(halfspaces_from_planes(np.array(N), np.array(D), sides), labels)
 
 
 @pytest.mark.parametrize("dipdir", [180.0, 63.0])
@@ -150,3 +156,108 @@ def test_worst_seismic_refines_each_kv_sign(monkeypatch):
     monkeypatch.setattr(le, "factor_of_safety", fake_fs)
     fs, trend, kv = le.worst_seismic(None, np.zeros(3), 1.0, {}, kh=1.0, kv=0.5)
     assert fs["FS"] == pytest.approx(0.99, abs=1e-9) and trend == pytest.approx(202.5, abs=1e-6) and kv == -0.5
+
+
+# ------------------------------------------------------------------ E5b water (DESIGN_E5 2, 6)
+def _crack_distance(H, psi_f, psi_p, z):
+    """Horizontal distance behind the crest of a vertical crack of depth z (upper slope flat)."""
+    return (H - z) / np.tan(np.radians(psi_p)) - H / np.tan(np.radians(psi_f))
+
+
+def _fs_3d(b, gamma, props, water, **kw):
+    return le.factor_of_safety(b, le.loads(b, gamma, water=water, **kw)["A"], props)["FS"]
+
+
+@pytest.mark.parametrize("fused", [False, True])
+def test_t1c_sau_mau_ping_prism(fused):
+    """1 m prism through rock_blocks + "hoek_bray" water + seismic 0.08 out of the slope = [RPv] P1 FS
+    0.8184254 (Hw = H) and 1.0654738 (crack z = 14.0092, zw = 0.9 z), 5e-7; also on a fuse_pieces Block."""
+    from rock_blocks import fuse_pieces
+    z = le.critical_crack_depth(60.0, 50.0, 35.0)
+    for crack, fill, published in ((None, 1.0, 0.8184254), (_crack_distance(60, 50, 35, z), 0.9, 1.0654738)):
+        b = planar_prism(crack=crack, dipdir=63.0)
+        if fused:
+            b = fuse_pieces([b], {})[0]
+        w = le.water_forces(b, fill=fill, gamma_w=10.0, crack=None if crack is None else 1)
+        fs = _fs_3d(b, 27.0, {0: (35.0, 100.0)}, w, seismic=(0.08, 0.0, 63.0))
+        assert fs == pytest.approx(published, abs=5e-7)
+
+
+def test_t5_kliche_planar_bolt():
+    """[RPv] P7 pp. 40-43 (tables read on the page image p. 41, s26): slope 50, H 30 m, plane 35, upper 0,
+    vertical crack 9 m behind the crest, c 7 t/m2, phi 30, gamma 2.79, gw 0.981 t/m3, crack 51 % full
+    (peak at the crack base), seismic 0.10 g, external 37 t/m at 90 deg, active bolt 111 t/m at 30 deg.
+    Angles per [RPt] 2.2-2.4 figures pp. 13-14 (page image): external delta and bolt Delta_a below the
+    horizontal, bolt pointing into the slope; seismic horizontal out of the slope. Units t, m.
+    Published FS 1.22233 / 1.50059 (printed 5 decimals, 5e-6). External force up instead gives 1.2626."""
+    b = planar_prism(30.0, 50.0, 35.0, dipdir=0.0, crack=9.0)
+    w = le.water_forces(b, fill=0.51, gamma_w=0.981, crack=1)
+    kw = dict(seismic=(0.10, 0.0, 0.0), external=[37.0 * le.line_vector(0.0, 90.0)])
+    assert _fs_3d(b, 2.79, {0: (30.0, 7.0)}, w, **kw) == pytest.approx(1.22233, abs=5e-6)
+    kw["external"].append(111.0 * le.line_vector(180.0, 30.0))
+    assert _fs_3d(b, 2.79, {0: (30.0, 7.0)}, w, **kw) == pytest.approx(1.50059, abs=5e-6)
+
+
+def test_t6_priest_planar_crack():
+    """[RPv] P6 pp. 35-38 (tables read on the page image p. 36, s26): plane 30, H 30 m, slope 60, upper 0,
+    vertical crack 8.660 m behind the crest (z = 15 m), c 2 t/m2, phi 30, gamma 2.5, gw 0.981, 25 % full,
+    peak at the crack base. Published 1.04898 (RocPlane, 5e-6) = Priest 1.049 (5e-4), 2D helper and 3D prism."""
+    assert le.planar_fs_2d(30, 60, 30, 2, 30, 2.5, 0.981, z=15.0, zw=3.75) == pytest.approx(1.04898, abs=5e-6)
+    b = planar_prism(30.0, 60.0, 30.0, crack=8.660)
+    fs = _fs_3d(b, 2.5, {0: (30.0, 2.0)}, le.water_forces(b, fill=0.25, gamma_w=0.981, crack=1))
+    assert fs == pytest.approx(1.04898, abs=5e-6) and fs == pytest.approx(1.049, abs=5e-4)
+
+
+def _quadrature(polys, u, n=200):
+    """Brute check: centroid rule on n^2 sub-triangles of each fan triangle (1.2e5 points for a quad)."""
+    i, j = np.meshgrid(np.arange(n), np.arange(n))
+    up = (i + j) < n
+    ab = np.vstack([np.c_[i[up] + 1 / 3, j[up] + 1 / 3], np.c_[i[(i + j) < n - 1] + 2 / 3, j[(i + j) < n - 1] + 2 / 3]]) / n
+    total = 0.0
+    for P in polys:
+        for k in range(1, len(P) - 1):
+            e1, e2 = P[k] - P[0], P[k + 1] - P[0]
+            pts = P[0] + ab[:, :1] * e1 + ab[:, 1:] * e2
+            total += 0.5 * np.linalg.norm(np.cross(e1, e2)) * u(pts[:, 2]).mean()
+    return total
+
+
+def test_t12_water_methods():
+    """T12: hydrostatic exact integral = brute quadrature (1e-4 relative); hoek_bray planar = [PRE] eqs. 4,
+    10, 11 (1e-9); hydrostatic = 2x eq. 4 on a planar block; wedge = (1/6) p^3 gw Hw per unit area [SWt] p. 8;
+    "constant" by label and by set."""
+    gw = 9.81
+    b = priest_wedge((47, 203), (52, 287), (5, 225), (60, 230), 6.7978)
+    faces = le.contact_faces(b)
+    zs = b["vertices"][:, 2]
+    zw = zs.min() + 0.6 * (zs.max() - zs.min())
+    w = le.water_forces(b, "hydrostatic", fill=0.6, gamma_w=gw)
+    for f in faces:
+        ref = _quadrature(f["polygons"], lambda z: gw * np.maximum(0.0, zw - z))
+        assert w[f["label"]] * f["area"] == pytest.approx(ref, rel=1e-4)
+    # wedge pyramid: Hw = height of the line of intersection (toe at the origin, top = highest shared vertex)
+    on = [np.abs(b["vertices"] @ (h[:3] / np.linalg.norm(h[:3])) + h[3] / np.linalg.norm(h[:3])) < 1e-9
+          for h in b["halfspaces"][:2]]
+    Hw = np.ptp(b["vertices"][on[0] & on[1]][:, 2])
+    assert Hw > 1.0
+    w = le.water_forces(b, fill=0.7, gamma_w=gw)
+    assert w == pytest.approx({0: 0.7 ** 3 * gw * Hw / 6, 1: 0.7 ** 3 * gw * Hw / 6}, rel=1e-9)
+    # planar, per metre ([PRE] eqs. 4, 10, 11)
+    H, pf, pp = 60.0, 50.0, 35.0
+    b = planar_prism(H, pf, pp)
+    A = H / np.sin(np.radians(pp))
+    for fill in (0.3, 1.0):
+        u = le.water_forces(b, fill=fill, gamma_w=gw)[0] * A
+        assert u == pytest.approx(gw * (fill * H) ** 2 / (4 * np.sin(np.radians(pp))), rel=1e-9)
+    assert le.water_forces(b, "hydrostatic", fill=1.0, gamma_w=gw)[0] * A == pytest.approx(
+        gw * H ** 2 / (2 * np.sin(np.radians(pp))), rel=1e-9)
+    z = 14.0
+    b = planar_prism(H, pf, pp, crack=_crack_distance(H, pf, pp, z))
+    w = le.water_forces(b, fill=0.5, gamma_w=gw, crack=1)
+    zw, A = 0.5 * z, (H - z) / np.sin(np.radians(pp))
+    assert w[0] * A == pytest.approx(0.5 * gw * zw * A, rel=1e-9)
+    assert w[1] * z == pytest.approx(0.5 * gw * zw ** 2, rel=1e-9)
+    assert le.water_forces(b, "constant", pressures={0: 5.0}) == {0: 5.0, 1: 0.0}
+    assert le.water_forces(b, "constant", pressures={7: 3.0}, set_ids=[7, 8]) == {0: 3.0, 1: 0.0}
+    with pytest.raises(ValueError):
+        le.water_forces(b, "nope")
