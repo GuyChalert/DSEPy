@@ -1,4 +1,5 @@
-"""Rock block geometry (E3a core, E3b windows + subdivision; dev/DESIGN_E3.md 2.1-2.5). Pure numpy/scipy, no pycc.
+"""Rock block geometry (E3a core, E3b windows + subdivision, E3c finite facets + mesh ground;
+dev/DESIGN_E3.md 2.1-2.5). Pure numpy/scipy, no pycc.
 
 Conventions (DSEPy, tests/synthetic.py): x = East, y = North, z = Up, metres. A plane is
 n.x + D = 0 with n the unit upward normal and D = -n.centroid (stereonet.merge_coplanar_clusters).
@@ -6,11 +7,13 @@ A half-space row is [a, b, c, d] with inside a.x + d <= 0 (scipy HalfspaceInters
 
 Piece = dict(halfspaces (m, 4), labels (m,), vertices (v, 3), faces [dict(label, row, vertices
 (k,) int, outward CCW)], volume, centroid). Labels index the discontinuities, or GROUND / BOX.
+Block (fuse_pieces) = dict(id, pieces, faces [dict(label, polygon (k, 3) outward CCW, m = unit normal
+INTO the block, area, free)], volume, centroid, sets, open); it may be non-convex.
 """
 
 import numpy as np
 from scipy.optimize import linprog
-from scipy.spatial import ConvexHull, HalfspaceIntersection, QhullError
+from scipy.spatial import ConvexHull, HalfspaceIntersection, QhullError, cKDTree
 
 from facet_export import _plane_basis, best_fit_plane
 
@@ -18,6 +21,7 @@ GROUND, BOX = -1, -2
 EPS_R = 1e-4  # sliver radius (m), own choice (to confirm, U40 of DESIGN_E3)
 REL_TOL = 1e-9  # one tolerance scale x piece size (DESIGN_E3 section 8)
 MAX_PLANES, MAX_PIECES = 60, 20000  # caps per window, own choice (to confirm, U40 of DESIGN_E3)
+F_MIN = 0.95  # min facet coverage of a shared face to separate two pieces, own choice (to confirm, U39 of DESIGN_E3)
 
 
 class CapError(RuntimeError):
@@ -113,30 +117,52 @@ def clip_polygon(poly_a, poly_b, normal):
     coordinates of the plane of `normal`, lifted back onto the plane of poly_a.
     """
     a, b = np.asarray(poly_a, float), np.asarray(poly_b, float)
-    n = np.asarray(normal, float) / np.linalg.norm(normal)
-    u, v = _plane_basis(n)
+    u, v = _plane_basis(normal)
     o = a.mean(axis=0)
-
-    def to2d(p):
-        q = np.column_stack([(p - o) @ u, (p - o) @ v])
-        x, y = q[:, 0], q[:, 1]  # make CCW (positive shoelace area)
-        return q if (x * np.roll(y, -1) - np.roll(x, -1) * y).sum() >= 0 else q[::-1]
-
-    out, clip = list(to2d(a)), to2d(b)
-    for c0, c1 in zip(clip, np.roll(clip, -1, axis=0)):
-        e = c1 - c0
-        side = lambda p: e[0] * (p[1] - c0[1]) - e[1] * (p[0] - c0[0])  # >= 0: inside (left of edge)
-        src, out = out, []
-        for p, q in zip(src, src[1:] + src[:1]):
-            sp, sq = side(p), side(q)
-            if sp >= 0:
-                out.append(p)
-            if (sp >= 0) != (sq >= 0):
-                out.append(p + (q - p) * sp / (sp - sq))
+    out, clip = _to2d(a, o, u, v), _to2d(b, o, u, v)
+    for c0, c1 in zip(clip, clip[1:] + clip[:1]):
+        out = _clip_halfplane(out, c0, c1 - c0)
         if not out:
             return np.zeros((0, 3))
-    q = np.array(out)
+    return _lift(out, o, u, v)
+
+
+def _to2d(p, o, u, v):
+    """Points p (k, 3) in the plane frame (o, u, v) as a CCW list of 2D points (positive shoelace area)."""
+    q = list(np.column_stack([(p - o) @ u, (p - o) @ v]))
+    return q if _area2d(q) >= 0 else q[::-1]
+
+
+def _lift(q, o, u, v):
+    q = np.array(q)
     return o + q[:, :1] * u + q[:, 1:] * v
+
+
+def _area2d(q):
+    """Signed shoelace area of a 2D polygon (list of points)."""
+    if len(q) < 3:
+        return 0.0
+    x, y = np.array(q).T
+    return 0.5 * float((x * np.roll(y, -1) - np.roll(x, -1) * y).sum())
+
+
+def _clip_halfplane(poly, c0, e):
+    """Part of a 2D polygon (list) left of the directed line c0 + t e: one Sutherland-Hodgman step."""
+    side = lambda p: e[0] * (p[1] - c0[1]) - e[1] * (p[0] - c0[0])  # >= 0: inside (left)
+    out = []
+    for p, q in zip(poly, poly[1:] + poly[:1]):
+        sp, sq = side(p), side(q)
+        if sp >= 0:
+            out.append(p)
+        if (sp >= 0) != (sq >= 0):
+            out.append(p + (q - p) * sp / (sp - sq))
+    return out
+
+
+def polygon_area(poly):
+    """Area of a planar 3D polygon (k, 3): half the norm of the vector area sum p_i x p_i+1."""
+    p = np.asarray(poly, float)
+    return 0.5 * float(np.linalg.norm(np.cross(p, np.roll(p, -1, axis=0)).sum(axis=0))) if len(p) >= 3 else 0.0
 
 
 def polyhedron_volume(vertices, faces):
@@ -302,3 +328,179 @@ def pieces_in_windows(points, disc, W=None, H_max=None, max_spacing=None,
             if key not in best or d < best[key][0]:
                 best[key] = (d, p)
     return [p for _, p in best.values()], log
+
+
+def facet_polygons(groups):
+    """Extent polygon of each plane group (actual persistence, DESIGN_E3 1 and 2.4) -> list of (k, 3).
+
+    As stereonet.analyze_persistence: the group points in 2D coordinates of their plane, 2D convex
+    hull, lifted back (here onto the plane n.x + D = 0 itself). Convex hull, no dilation: own choice
+    (to confirm, U39 of DESIGN_E3). groups: dicts with normal, D, points (_cluster_plane_groups).
+    Fewer than 3 points or collinear points -> empty (0, 3): the facet covers nothing.
+    """
+    out = []
+    for g in groups:
+        n = np.asarray(g["normal"], float)
+        n = n / np.linalg.norm(n)
+        P = np.asarray(g["points"], float).reshape(-1, 3)
+        P = P - (P @ n + g["D"])[:, None] * n
+        u, v = _plane_basis(n)
+        try:
+            out.append(P[ConvexHull(np.column_stack([P @ u, P @ v])).vertices])
+        except (QhullError, ValueError):
+            out.append(np.zeros((0, 3)))
+    return out
+
+
+def piece_adjacency(pieces):
+    """Shared faces of convex pieces (DESIGN_E3 2.4 step 2) -> list of (p, i, q, j, shared (k, 3)), p < q.
+
+    Face i of piece p and face j of piece q are on the same plane with opposite outward normals
+    (unit rows [n, d / L] equal and opposite within 1e-9, L = coordinate scale) and their polygons
+    overlap by more than 1e-9 of the smaller face (edge contacts are not neighbours).
+    Shared face = clip_polygon of the two faces.
+    """
+    ids, rows, polys = [], [], []
+    for p, pc in enumerate(pieces):
+        for i, f in enumerate(pc["faces"]):
+            r = pc["halfspaces"][f["row"]]
+            ids.append((p, i))
+            rows.append(r / np.linalg.norm(r[:3]))
+            polys.append(pc["vertices"][f["vertices"]])
+    if not rows:
+        return []
+    R = np.array(rows)
+    R[:, 3] /= max(1.0, max(np.abs(pc["vertices"]).max() for pc in pieces))
+    out = []
+    for a, near in enumerate(cKDTree(R).query_ball_point(-R, 1e-9)):
+        for b in near:
+            (p, i), (q, j) = ids[a], ids[b]
+            if p < q:
+                s = clip_polygon(polys[a], polys[b], R[a, :3])
+                if polygon_area(s) > 1e-9 * min(polygon_area(polys[a]), polygon_area(polys[b])):
+                    out.append((p, i, q, j, s))
+    return out
+
+
+def _difference(poly, hole, normal):
+    """Convex pieces of the planar polygon poly minus the coplanar convex polygon hole, CCW seen from
+    `normal` (the outward normal): poly is cut successively by the outer side of each hole edge."""
+    u, v = _plane_basis(normal)
+    o = poly.mean(axis=0)
+    rest, h, out = _to2d(poly, o, u, v), _to2d(hole, o, u, v), []
+    tiny = 1e-12 * _area2d(rest)
+    for c0, c1 in zip(h, h[1:] + h[:1]):
+        outside = _clip_halfplane(rest, c1, c0 - c1)
+        if _area2d(outside) > tiny:
+            out.append(_lift(outside, o, u, v))
+        rest = _clip_halfplane(rest, c0, c1 - c0)
+        if _area2d(rest) <= tiny:
+            break
+    return out
+
+
+def fuse_pieces(pieces, disc, f_min=F_MIN):
+    """Blocks from convex pieces: glue neighbours across rock bridges (DESIGN_E3 2.4 steps 2-4) -> list[Block].
+
+    Clustering of sub-blocks across fictitious joints (Warburton 1985, C&G 11(6):707-712; Yu et al.
+    2009, C&G 36(6):953-959). Coverage of a shared face = area(shared ∩ facet polygon) / area(shared),
+    facet polygon = disc["polygons"][label] (None or no "polygons" key = infinite persistence, coverage 1).
+    Artificial shared faces (BOX, e.g. the prism sides of cut_by_ground_mesh) have coverage 0.
+    Coverage < f_min (own choice 0.95, to confirm U39) -> same block (union-find).
+    Block faces = piece faces minus the parts shared inside the block (convex fragments, outward CCW);
+    volume and centroid = polyhedron_volume over these union faces (equal to the sum over the pieces,
+    checked in tests). open = an exterior face is BOX. sets = sorted disc["set_ids"] of the joint faces
+    (plane indices if no set_ids).
+    """
+    polygons, sids = disc.get("polygons"), disc.get("set_ids")
+    parent = list(range(len(pieces)))
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    adj = piece_adjacency(pieces)
+    for p, i, q, j, s in adj:
+        lab = pieces[p]["faces"][i]["label"]
+        facet = None if lab < 0 or polygons is None else polygons[lab]
+        if lab < 0:
+            cover = 0.0
+        elif facet is None:
+            cover = 1.0
+        else:
+            n = pieces[p]["halfspaces"][pieces[p]["faces"][i]["row"], :3]
+            cover = polygon_area(clip_polygon(s, facet, n)) / polygon_area(s) if len(facet) >= 3 else 0.0
+        if cover < f_min:
+            parent[find(p)] = find(q)
+    holes = {}
+    for p, i, q, j, s in adj:
+        if find(p) == find(q):
+            holes.setdefault((p, i), []).append(s)
+            holes.setdefault((q, j), []).append(s)
+    comps = {}
+    for p in range(len(pieces)):
+        comps.setdefault(find(p), []).append(p)
+    blocks = []
+    for k, members in enumerate(comps.values()):
+        faces = []
+        for p in members:
+            pc = pieces[p]
+            for i, f in enumerate(pc["faces"]):
+                n = pc["halfspaces"][f["row"], :3]
+                n = n / np.linalg.norm(n)
+                frags = [pc["vertices"][f["vertices"]]]
+                for s in holes.get((p, i), []):
+                    frags = [g for fr in frags for g in _difference(fr, s, n)]
+                faces += [dict(label=f["label"], polygon=fr, m=-n, area=polygon_area(fr),
+                               free=f["label"] == GROUND) for fr in frags]
+        sizes = np.cumsum([0] + [len(f["polygon"]) for f in faces])
+        volume, centroid = polyhedron_volume(np.vstack([f["polygon"] for f in faces]),
+                                             [range(a, b) for a, b in zip(sizes[:-1], sizes[1:])])
+        joints = {f["label"] for f in faces if f["label"] >= 0}
+        blocks.append(dict(id=k, pieces=[pieces[p] for p in members], faces=faces, volume=volume,
+                           centroid=centroid, open=any(f["label"] == BOX for f in faces),
+                           sets=tuple(sorted({int(sids[j]) if sids is not None else j for j in joints}))))
+    return blocks
+
+
+def cut_by_ground_mesh(piece, vertices, triangles, frame):
+    """Convex parts of a piece below a height-field ground mesh (DESIGN_E3 2.2 mesh mode) -> list[Piece].
+
+    frame = (centre, axes rows u, v, n) of the mean plane (a window's centre and axes); the mesh
+    (facet_export.mesh_points) is a height field w = g(u, v) over it. For each triangle whose (u, v)
+    footprint box meets the piece's: piece ∩ triangular prism (3 side planes parallel to n, label
+    BOX) ∩ below the triangle plane (label GROUND). Half-space intersections only, so every part is
+    convex; fuse_pieces glues the parts of one piece back (BOX shared faces have coverage 0).
+    Parts outside the mesh footprint are dropped (their prism sides stay BOX faces: the block is open).
+    Limit: no overhangs (height field). Triangles vertical in the frame are skipped.
+    """
+    c, ax = np.asarray(frame[0], float), np.asarray(frame[1], float)
+    n = ax[2]
+    V, T = np.asarray(vertices, float), np.asarray(triangles, int)
+    uv = (V - c) @ ax[:2].T
+    puv = (piece["vertices"] - c) @ ax[:2].T
+    lo, hi = puv.min(axis=0), puv.max(axis=0)
+    out = []
+    for tri in T:
+        t = uv[tri]
+        if np.any(t.max(axis=0) < lo) or np.any(t.min(axis=0) > hi):
+            continue
+        a, b, d = V[tri]
+        tn = np.cross(b - a, d - a)
+        if abs(tn @ n) <= 1e-12 * np.linalg.norm(tn):
+            continue
+        tn = tn / np.linalg.norm(tn) * np.sign(tn @ n)
+        rows = [halfspaces_from_planes(tn, -tn @ a, -1)]
+        for k in range(3):
+            i, j = sorted((tri[k], tri[(k + 1) % 3]))  # same edge order in both triangles: exactly opposite rows
+            m = np.cross(V[j] - V[i], n)
+            m /= np.linalg.norm(m)
+            D = -m @ V[i]
+            rows.append(halfspaces_from_planes(m, D, np.sign(m @ V[tri[(k + 2) % 3]] + D)))
+        q = convex_from_halfspaces(np.vstack([piece["halfspaces"], *rows]),
+                                   np.append(piece["labels"], [GROUND, BOX, BOX, BOX]))
+        if q is not None:
+            out.append(q)
+    return out
