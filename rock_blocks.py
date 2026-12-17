@@ -1,4 +1,4 @@
-"""Rock block geometry core (E3a, dev/DESIGN_E3.md sections 2.3-2.5). Pure numpy/scipy, no pycc.
+"""Rock block geometry (E3a core, E3b windows + subdivision; dev/DESIGN_E3.md 2.1-2.5). Pure numpy/scipy, no pycc.
 
 Conventions (DSEPy, tests/synthetic.py): x = East, y = North, z = Up, metres. A plane is
 n.x + D = 0 with n the unit upward normal and D = -n.centroid (stereonet.merge_coplanar_clusters).
@@ -12,11 +12,16 @@ import numpy as np
 from scipy.optimize import linprog
 from scipy.spatial import ConvexHull, HalfspaceIntersection, QhullError
 
-from facet_export import _plane_basis
+from facet_export import _plane_basis, best_fit_plane
 
 GROUND, BOX = -1, -2
 EPS_R = 1e-4  # sliver radius (m), own choice (to confirm, U40 of DESIGN_E3)
 REL_TOL = 1e-9  # one tolerance scale x piece size (DESIGN_E3 section 8)
+MAX_PLANES, MAX_PIECES = 60, 20000  # caps per window, own choice (to confirm, U40 of DESIGN_E3)
+
+
+class CapError(RuntimeError):
+    """A window exceeds a cap: it is skipped and logged, never truncated (DESIGN_E3 2.1)."""
 
 
 def halfspaces_from_planes(normals, offsets, sides):
@@ -154,3 +159,146 @@ def polyhedron_volume(vertices, faces):
     if abs(V) < 1e-300:
         return 0.0, o
     return V, o + (vt[:, None] * (a + b + c)).sum(axis=0) / (4.0 * V)
+
+
+def default_sizes(max_spacing=None):
+    """(W, H_max): window side 4 x and max block depth 2 x the max mean set spacing (m).
+
+    Own choice (to confirm, U40 of DESIGN_E3 2.1); no spacing -> W = 10 m (H_max = 5 m).
+    """
+    s = 2.5 if max_spacing is None else float(max_spacing)
+    return 4.0 * s, 2.0 * s
+
+
+def make_windows(points, W, overlap=None, min_points=3):
+    """Square windows of side W in the global mean plane of `points`, overlapping by `overlap` (W/2).
+
+    Frame: best_fit_plane of all points, (u, v) in that plane, n its upward normal. A window is kept
+    when it holds at least min_points points (3 = a plane fit; own choice, to confirm U43).
+    Returns [dict(centre (3,), axes (3, 3) rows u, v, n, half = W/2, idx (point indices))].
+    """
+    P = np.asarray(points, float)
+    c, n = best_fit_plane(P)
+    u, v = _plane_basis(n)
+    uv = (P - c) @ np.array([u, v]).T
+    step = W - (W / 2 if overlap is None else overlap)
+    lo, hi = uv.min(axis=0), uv.max(axis=0)
+    count = np.maximum(1, np.ceil((hi - lo - W) / step).astype(int) + 1)
+    out = []
+    for i in range(count[0]):
+        for j in range(count[1]):
+            a0 = lo + step * np.array([i, j])
+            idx = np.flatnonzero(np.all((uv >= a0) & (uv <= a0 + W), axis=1))
+            if len(idx) >= min_points:
+                m = a0 + W / 2
+                out.append(dict(centre=c + m[0] * u + m[1] * v, axes=np.array([u, v, n]),
+                                half=W / 2, idx=idx))
+    return out
+
+
+def domain_halfspaces(window, ground, H_max):
+    """(H (6, 4), labels) of a window's rock domain (DESIGN_E3 2.1-2.2, plane mode).
+
+    4 BOX sides normal to the window axes u, v (|e.(x - centre)| <= W/2), below the ground plane
+    (centroid, upward normal) = GROUND, above the ground pushed inward by H_max = BOX.
+    """
+    c, h = np.asarray(window["centre"], float), window["half"]
+    u, v = window["axes"][:2]
+    gc, gn = (np.asarray(a, float) for a in ground)
+    e = np.array([u, v, u, v])
+    off = -(e @ c) + np.array([-h, -h, h, h])
+    H = np.vstack([halfspaces_from_planes(e, off, [-1, -1, 1, 1]),
+                   halfspaces_from_planes(gn, -gn @ gc, -1),
+                   halfspaces_from_planes(gn, -gn @ gc + H_max, 1)])
+    return H, np.array([BOX] * 4 + [GROUND, BOX])
+
+
+def _scale(piece):
+    return REL_TOL * max(np.ptp(piece["vertices"], axis=0).max(), 1.0)
+
+
+def planes_cutting(piece, disc):
+    """Indices of the discontinuity planes with piece vertices strictly on both sides."""
+    s = piece["vertices"] @ np.asarray(disc["normals"], float).T + np.asarray(disc["offsets"], float)
+    tol = _scale(piece)
+    return np.flatnonzero((s.min(axis=0) < -tol) & (s.max(axis=0) > tol))
+
+
+def subdivide(domain_piece, disc, idx, max_pieces=MAX_PIECES):
+    """Sequential subdivision (Warburton 1985, C&G 11(6):707-712; DESIGN_E3 2.1): cut every convex
+    piece by each plane idx in turn (label = plane index); pieces a plane misses are kept whole.
+    Raises CapError above max_pieces.
+    """
+    pieces, tol = [domain_piece], _scale(domain_piece)
+    for i in idx:
+        n, D = disc["normals"][i], disc["offsets"][i]
+        out = []
+        for p in pieces:
+            s = p["vertices"] @ n + D
+            if s.min() >= -tol or s.max() <= tol:
+                out.append(p)
+            else:
+                out += [q for q in clip_mesh_by_plane(p, n, D, int(i)) if q is not None]
+        if len(out) > max_pieces:
+            raise CapError(f"more than {max_pieces} pieces")
+        pieces = out
+    return pieces
+
+
+def is_open(piece):
+    """True if the piece has a BOX face: it is not closed by real surfaces (DESIGN_E3 2.1)."""
+    return any(f["label"] == BOX for f in piece["faces"])
+
+
+def block_key(piece, disc):
+    """Identity of a closed piece across windows: sorted (plane, side) of its discontinuity faces.
+
+    Same faces on the same sides = same cell of the plane arrangement, whatever the local ground
+    plane of the window (own choice instead of rounded centroid/volume, to confirm U42).
+    """
+    key = []
+    for f in piece["faces"]:
+        if f["label"] >= 0:
+            row = piece["halfspaces"][f["row"], :3]
+            key.append((f["label"], -int(np.sign(row @ disc["normals"][f["label"]]))))
+    return tuple(sorted(key))
+
+
+def pieces_in_windows(points, disc, W=None, H_max=None, max_spacing=None,
+                      max_planes=MAX_PLANES, max_pieces=MAX_PIECES):
+    """Closed convex pieces of a plane-ground slope: windows -> domain -> subdivide -> drop open -> dedup.
+
+    disc: dict(normals (N, 3), offsets (N,)) planes n.x + D = 0. Ground of a window = best-fit plane
+    of its points (DESIGN_E3 2.2 plane mode). A piece found in several windows is kept from the
+    window whose centre is closest to its centroid. Windows above a cap are skipped and logged.
+    Returns (pieces, log): one log dict per window (n_points, skipped reason or n_planes, n_pieces,
+    n_closed, domain_volume, pieces_volume for the volume conservation check).
+    """
+    P = np.asarray(points, float)
+    W0, H0 = default_sizes(max_spacing)
+    W, H_max = W or W0, H_max or H0
+    best, log = {}, []
+    for k, win in enumerate(make_windows(P, W)):
+        entry = dict(window=k, n_points=len(win["idx"]))
+        log.append(entry)
+        dom = convex_from_halfspaces(*domain_halfspaces(win, best_fit_plane(P[win["idx"]]), H_max))
+        if dom is None:
+            entry["skipped"] = "empty domain"
+            continue
+        idx = planes_cutting(dom, disc)
+        if len(idx) > max_planes:
+            entry["skipped"] = f"{len(idx)} planes > {max_planes}"
+            continue
+        try:
+            pieces = subdivide(dom, disc, idx, max_pieces)
+        except CapError as e:
+            entry["skipped"] = str(e)
+            continue
+        closed = [p for p in pieces if not is_open(p)]
+        entry.update(n_planes=len(idx), n_pieces=len(pieces), n_closed=len(closed),
+                     domain_volume=dom["volume"], pieces_volume=sum(p["volume"] for p in pieces))
+        for p in closed:
+            key, d = block_key(p, disc), np.linalg.norm(p["centroid"] - win["centre"])
+            if key not in best or d < best[key][0]:
+                best[key] = (d, p)
+    return [p for _, p in best.values()], log

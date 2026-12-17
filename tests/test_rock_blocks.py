@@ -1,4 +1,4 @@
-"""Known-answer tests of rock_blocks.py geometry primitives (dev/DESIGN_E3.md section 6, tests 1-2).
+"""Known-answer tests of rock_blocks.py geometry (dev/DESIGN_E3.md section 6, tests 1-2, 3-5 geometry part).
 
 Tolerances: volumes and centroids 1e-9 (absolute, sizes ~1-10 m) against analytic values and
 scipy ConvexHull.volume; polygon areas 1e-12.
@@ -8,9 +8,12 @@ import numpy as np
 import pytest
 from scipy.spatial import ConvexHull
 
-from rock_blocks import (BOX, chebyshev_centre, clip_mesh_by_plane, clip_polygon,
-                         convex_from_halfspaces, halfspaces_from_planes, polyhedron_volume)
-from tests.synthetic import key_block, plane_normal
+from facet_export import _plane_basis
+from rock_blocks import (BOX, GROUND, CapError, block_key, chebyshev_centre, clip_mesh_by_plane,
+                         clip_polygon, convex_from_halfspaces, default_sizes, domain_halfspaces,
+                         halfspaces_from_planes, is_open, make_windows, pieces_in_windows,
+                         planes_cutting, polyhedron_volume, subdivide)
+from tests.synthetic import key_block, planar_block, plane_normal, wedge_block
 
 TOL = 1e-9
 
@@ -145,3 +148,113 @@ def test_repeated_cuts_conserve_domain_volume():
         pieces = [q for p in pieces for q in clip_mesh_by_plane(p, n, D, k) if q is not None]
     assert len(pieces) > 9
     assert abs(sum(p["volume"] for p in pieces) - 24.0) < 24.0 * TOL
+
+
+def disc_from(planes):
+    """Discontinuities dict (normals, offsets) from generator planes (dip, dipdir, point)."""
+    n = np.array([plane_normal(p["dip"], p["dipdir"]) for p in planes])
+    return dict(normals=n, offsets=-np.einsum("ij,ij->i", n, [p["point"] for p in planes]))
+
+
+def block_from_generator(ans, ground_ids, disc_ids):
+    """Window domain on the generator's slope face (ground_ids[0]), extra ground planes clipped as
+    GROUND, subdivided by the disc_ids planes; returns (closed piece nearest the block, all pieces, domain)."""
+    disc, V = disc_from(ans["planes"]), ans["vertices"]
+    n0, D0 = disc["normals"][ground_ids[0]], disc["offsets"][ground_ids[0]]
+    inside = V.mean(axis=0)
+    centre = inside - (n0 @ inside + D0) * n0
+    win = dict(centre=centre, axes=np.array([*_plane_basis(n0), n0]),
+               half=2 * np.abs(V - centre).max())
+    H_max = 1.5 * np.max(-(V @ n0 + D0))
+    dom = convex_from_halfspaces(*domain_halfspaces(win, (centre, n0), H_max))
+    for g in ground_ids[1:]:
+        dom = clip_mesh_by_plane(dom, disc["normals"][g], disc["offsets"][g], GROUND)[0]
+    idx = [i for i in planes_cutting(dom, disc) if i in disc_ids]
+    assert sorted(idx) == sorted(disc_ids)
+    pieces = subdivide(dom, disc, idx)
+    assert abs(sum(p["volume"] for p in pieces) - dom["volume"]) < dom["volume"] * TOL
+    closed = [p for p in pieces if not is_open(p)]
+    best = min(closed, key=lambda p: np.linalg.norm(p["centroid"] - inside))
+    assert {f["label"] for f in best["faces"]} == {GROUND, *disc_ids}
+    return best, pieces, dom
+
+
+# Volumes: the generators give exact analytic answers; asserted at 1e-6 relative (spec: <= 1 %).
+def test_planar_block_volume():  # test 3 geometry: face + top ground, base, 2 sides, back joint
+    ans = planar_block(pts_per_m2=1)[2]
+    p = block_from_generator(ans, [0, 5], [1, 2, 3, 4])[0]
+    assert abs(p["volume"] - ans["volume"]) < 1e-6 * ans["volume"]
+    assert abs(p["volume"] - ConvexHull(ans["vertices"]).volume) < 1e-6 * ans["volume"]
+
+
+def test_wedge_block_volume():  # test 4 geometry: face 70/180 + crest ground, planes 60/135 and 60/225
+    ans = wedge_block(pts_per_m2=1)[2]
+    p = block_from_generator(ans, [0, 3], [1, 2])[0]
+    assert abs(p["volume"] - ans["volume"]) < 1e-6 * ans["volume"]
+    assert abs(ans["trend"] - 180) < 0.5 and abs(ans["plunge"] - 50.77) < 0.5
+
+
+def test_key_block_volume_from_subdivision():  # test 5 geometry: face ground, base + 2 sides
+    ans = key_block(pts_per_m2=1)[2]
+    p = block_from_generator(ans, [0], [1, 2, 3])[0]
+    assert abs(p["volume"] - ans["volume"]) < 1e-6 * ans["volume"]
+    assert np.allclose(p["centroid"], ans["centroid"], atol=1e-6)
+
+
+def test_default_sizes_and_windows():
+    assert default_sizes(3.0) == (12.0, 6.0) and default_sizes() == (10.0, 5.0)
+    rng = np.random.default_rng(0)
+    n = plane_normal(60, 180)
+    u, v = _plane_basis(n)
+    ab = rng.uniform([-15, -10], [15, 10], (3000, 2))
+    pts = ab[:, :1] * u + ab[:, 1:] * v
+    wins = make_windows(pts, 10.0)  # 30 x 20, step 5 -> 5 x 3
+    assert len(wins) == 15 and all(w["half"] == 5.0 for w in wins)
+    assert abs(abs(wins[0]["axes"][2] @ n) - 1) < 1e-9
+    covered = np.zeros(len(pts), bool)
+    for w in wins:
+        covered[w["idx"]] = True
+    assert covered.all()
+
+
+def slope_case(spacings=(2.0, 1.5, 3.0)):
+    """Plane slope face 60/180 (14 x 10 m of points) cut by 3 joint sets of parallel planes."""
+    rng = np.random.default_rng(1)
+    n = plane_normal(60, 180)
+    u, v = _plane_basis(n)
+    ab = rng.uniform([-7, -5], [7, 5], (2000, 2))
+    pts = ab[:, :1] * u + ab[:, 1:] * v
+    normals, offsets = [], []
+    for (dip, dd), s in zip([(70, 0), (45, 90), (80, 300)], spacings):
+        for j in range(-12, 13):
+            normals.append(plane_normal(dip, dd))
+            offsets.append(-j * s)
+    return pts, dict(normals=np.array(normals), offsets=np.array(offsets))
+
+
+def test_windows_conserve_volume_drop_open_dedup():  # test 2 (full) + open drop + dedup
+    pts, disc = slope_case()
+    pieces, log = pieces_in_windows(pts, disc, W=6.0, H_max=2.5)
+    assert len(log) == 12 and not any("skipped" in e for e in log)
+    for e in log:
+        assert abs(e["pieces_volume"] - e["domain_volume"]) < e["domain_volume"] * TOL
+    assert pieces and not any(is_open(p) for p in pieces)
+    keys = [block_key(p, disc) for p in pieces]
+    assert len(set(keys)) == len(keys) < sum(e["n_closed"] for e in log)  # overlap found duplicates
+    # same blocks as one window covering everything (same plane ground, same depth)
+    big, blog = pieces_in_windows(pts, disc, W=16.0, H_max=2.5, max_planes=200)
+    assert len(blog) == 1 and "skipped" not in blog[0] and len(big) > len(pieces)
+    ref = {block_key(p, disc): p["volume"] for p in big}
+    for k, p in zip(keys, pieces):
+        assert abs(ref[k] - p["volume"]) < ref[k] * TOL
+
+
+def test_caps_skip_window():
+    pts, disc = slope_case()
+    _, log = pieces_in_windows(pts, disc, W=6.0, H_max=2.5, max_planes=5)
+    assert all("planes >" in e["skipped"] for e in log)
+    _, log = pieces_in_windows(pts, disc, W=6.0, H_max=2.5, max_pieces=10)
+    assert all("pieces" in e["skipped"] for e in log)
+    with pytest.raises(CapError):
+        dom = convex_from_halfspaces(box_H((0, 0, 0), (4, 4, 4)), [BOX] * 6)
+        subdivide(dom, dict(normals=np.eye(3)[[0, 0, 1]], offsets=[-1.0, -2.0, -1.0]), [0, 1, 2], 4)
