@@ -1,5 +1,17 @@
 # DSEPy-plus findings (newest § on top, simple words)
 
+## §25 Real data on the PC (s40)
+- Real data is now on the PC outside git: Perozzo 2024 (a 3.2 M point cloud with normals, 1405 hand-measured planes with dip, dip direction, radius, centre and normal, and CloudCompare plane/trace files) and Han 2025 (six slope clouds, xyz + colour, from 0.07 M to 9.8 M points). Perozzo and Han 4_x use big map coordinates (about 447000 / 4890000 and 682000 / 4803000), so tests must shift or use float64. Han 5 and 6 are local, not georeferenced. The Perozzo report does not state the map system or north, so we assume UTM 32N with north up (+Y) until the user confirms. Ouray is CC-BY 4.0 on Zenodo; we can use it in tests but not ship it, and must cite Lato et al. 2013.
+
+## §24 Review of the stability code (s39)
+- A block being pulled off its joint ("lifting", FS 0) used to get "required force 0", as if it needed no support; it now gets the smallest push that brings it back onto a joint at the target FS. A missing friction angle used to make a block look "stable"; it now shows "unknown". The Goodman-Bray toppling method breaks down when friction is very high (tan φ_base × tan φ_side ≥ 1, i.e. both ≥ 45°); the program now warns instead of giving a silent number.
+
+## §23 Required force (s38)
+- Required force with rough joints. With Barton-Bandis joints the friction depends on how hard the block is pressed, so the bolt force needs a few rounds of recomputing (5-6 in the test); the answer matches the target FS to 1e-6. For a tall thin block, the smallest force that stops it tipping forward can tip it backward; the code then searches over all edges.
+
+## §22 Ouray planes are not parallel within a set (s37)
+- Ouray planes are not parallel within a set. In the Ouray DSE file, planes of the same set point up to 60° away from each other, so their D values cannot be compared. Merging near planes by D only works on DSEPy output with fixed orientation. On Ouray it merges 0 of 219 planes. Some 0.625 m windows are cut by up to 209 planes.
+
 ## §21 Why one Ouray block was 'ambiguous' (s34)
 - The program checks how a block can move (lift off, slide on one face, slide on two faces). It allowed a tiny rounding margin of 1e-9 kN on the forces, but never less than that. One Ouray block is a sub-millimetre sliver weighing only 3.6e-9 kN, so the margin was almost as big as its own weight, and two ways of moving looked possible at once. The margin is now a fraction of the block's weight, so the answer is the same for small and big blocks: this one slides on one face.
 
