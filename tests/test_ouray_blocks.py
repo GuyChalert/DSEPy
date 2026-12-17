@@ -23,17 +23,55 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from scipy.spatial import cKDTree
 
 import kinematics as k
 from kinematics_cc import disc_from_cloud
 from facet_export import _plane_basis, best_fit_plane
-from rock_blocks import find_blocks
+import rock_blocks
+from rock_blocks import default_sizes, find_blocks, make_windows
+from tests.test_rock_blocks import same_blocks
 from tests.synthetic import FakeCloud
 
 DATA = Path(os.environ.get("DSEPY_OURAY_ABCD", Path(os.environ.get("LOCALAPPDATA", "")) / "claude-dsepy-chain" / "data"
             / "ouray" / "ext" / "Case study in Ouray (Colorado, USA)" / "02-xyz-dset-c-abcd-part01"
             / "02-xyz-dset-c-abcd.txt"))
 NAMES = ("Discontinuity Set (DS)", "Cluster id (cl)", "A", "B", "C", "D")
+
+
+def ouray_ground(a, crop, step=20):
+    """Ground cloud: every step-th point, then the central square of side crop (m, 0 = all) in the mean-plane frame."""
+    pts = a[::step, :3]
+    if crop > 0:
+        c, n = best_fit_plane(pts)
+        uv = (pts - c) @ np.array(_plane_basis(n)).T
+        pts = pts[np.all(np.abs(uv - (uv.min(axis=0) + uv.max(axis=0)) / 2) <= crop / 2, axis=1)]
+    return pts
+
+
+@pytest.mark.slow
+@pytest.mark.skipif(not DATA.exists(), reason="Ouray data not downloaded")
+def test_ouray_windows_old_core_equals_new(monkeypatch):
+    """s42 (U75): 3 windows of side W/2 (the split size, under the plane cap) of the 10 m crop give the same blocks
+    with the old (LP + Qhull) and the new core (same_blocks tolerances). ~2 min."""
+    a = np.loadtxt(DATA, dtype=np.float64)
+    disc, _ = disc_from_cloud(FakeCloud(a[:, :3], dict(zip(NAMES, a[:, 3:9].T))))
+    P = ouray_ground(a, 10.0)
+    W, H = (x / 4 for x in default_sizes())
+    wins = []
+    for win in make_windows(P, W):
+        dom = rock_blocks.convex_from_halfspaces(*rock_blocks.domain_halfspaces(win, best_fit_plane(P[win["idx"]]), H))
+        if dom is not None and len(rock_blocks.planes_cutting(dom, disc)) <= rock_blocks.MAX_PLANES:
+            wins.append(win)
+    tree = cKDTree(P)
+    for win in wins[::max(1, len(wins) // 3)][:3]:
+        out = []
+        for fast in (False, True):
+            monkeypatch.setattr(rock_blocks, "FAST_CORE", fast)
+            out.append(rock_blocks._window_blocks(win, P, tree, "plane", H, disc, rock_blocks.MAX_PLANES,
+                                                  rock_blocks.MAX_PIECES, rock_blocks.F_MIN, 0, dict(window=0)))
+        assert out[0] is not None and out[1] is not None and len(out[0]) > 0
+        assert same_blocks(*out, disc)
 
 
 @pytest.mark.slow
@@ -44,12 +82,8 @@ def test_ouray_blocks():
     t_load = time.perf_counter() - t0
     disc, merge = disc_from_cloud(FakeCloud(a[:, :3], dict(zip(NAMES, a[:, 3:9].T))))  # s37: pre-merge (U76)
     step = int(os.environ.get("DSEPY_OURAY_STEP", "20"))
-    pts = a[::step, :3]
     crop = float(os.environ.get("DSEPY_OURAY_CROP", "10"))
-    if crop > 0:
-        c, n = best_fit_plane(pts)
-        uv = (pts - c) @ np.array(_plane_basis(n)).T
-        pts = pts[np.all(np.abs(uv - (uv.min(axis=0) + uv.max(axis=0)) / 2) <= crop / 2, axis=1)]
+    pts = ouray_ground(a, crop, step)
     t1 = time.perf_counter()
     blocks, log = find_blocks(pts, disc)
     t_find = time.perf_counter() - t1
