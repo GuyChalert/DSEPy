@@ -454,3 +454,62 @@ def test_timing_1m_triangles():
           f"({sum(r['n_impacts'] for r in runs)} impacts, {sum(r['n_edges'] for r in runs)} edges), "
           f"cell_stats {t3 - t2:.1f} s")
     assert len(runs) == 1000 and {r["status"] for r in runs} <= {"stopped", "left_mesh", "max_steps"}
+
+
+# --- E6c ground (DESIGN_E6 §1, §7 test 8) ---------------------------------------------------------------------------
+def test_8_csf_command_exact_keywords():
+    """Keywords of qCSFCommands.h v2.14.0; -C_EXPORT_FMT before -CSF (read at -EXPORT_GROUND time)."""
+    assert rf.csf_command("cc.exe", "in.bin") == [
+        "cc.exe", "-SILENT", "-AUTO_SAVE", "OFF", "-C_EXPORT_FMT", "BIN", "-O", "in.bin", "-CSF", "-SCENES", "SLOPE",
+        "-PROC_SLOPE", "-CLOTH_RESOLUTION", "0.5", "-CLASS_THRESHOLD", "0.5", "-MAX_ITERATION", "500",
+        "-EXPORT_GROUND"]
+    cmd = rf.csf_command("cc.exe", "in.bin", scene="RELIEF", proc_slope=False, resolution=2, iterations=300.0)
+    assert "-PROC_SLOPE" not in cmd and cmd[cmd.index("-SCENES") + 1] == "RELIEF"
+    assert cmd[cmd.index("-CLOTH_RESOLUTION") + 1] == "2.0" and cmd[cmd.index("-MAX_ITERATION") + 1] == "300"
+
+
+def test_voxel_downsample_hand_case():
+    """Voxel 1 m from the min corner (0,0,0): 3 points in voxel (0,0,0), 1 in (1,0,0), 2 in (0,0,2). Exact (1e-12)."""
+    P = np.array([[0.1, 0.1, 0.1], [0.9, 0.5, 0.2], [0.2, 0.3, 0.9], [1.5, 0.5, 0.5], [0.0, 0.0, 2.2],
+                  [0.4, 0.4, 2.6]])
+    out = rf.voxel_downsample(P, 1.0)
+    want = np.array([[0.4, 0.3, 0.4], [0.2, 0.2, 2.4], [1.5, 0.5, 0.5]])
+    assert out.shape == (3, 3)
+    assert np.allclose(out[np.lexsort(out.T[::-1])], want[np.lexsort(want.T[::-1])], atol=1e-12)
+    assert np.array_equal(rf.voxel_downsample(P, 0), P)
+
+
+def test_default_smoothing_u59():
+    assert rf.default_smoothing() == 0.5
+    assert rf.default_smoothing([dict(r=0.3), dict(r=0.62)]) == 0.62
+
+
+@pytest.mark.parametrize("slope_deg", [0.0, 35.0, 70.0])
+def test_ground_mesh_plane_normals_no_folds(slope_deg):
+    """Random points on the plane z = x tan(slope), smoothing 0.5 m. Voxel centroids of a plane lie on it, so every
+    triangle normal = the plane normal (1 - cos < 1e-9); no fold: all triangles have one winding in the plane and
+    their summed in-plane area <= the hull area of the vertices (1e-9 relative)."""
+    rng = np.random.default_rng(3)
+    uv = rng.uniform(0, 10, (4000, 2))
+    t = np.tan(np.radians(slope_deg))
+    P = np.column_stack([uv[:, 0], uv[:, 1], uv[:, 0] * t])
+    V, T = rf.ground_mesh(P, smooth=0.5)
+    assert len(V) < len(P) and len(T) > 100
+    n = np.array([-t, 0.0, 1.0]) / np.hypot(t, 1.0)
+    N, _ = rf.triangle_normals(V, T)
+    assert np.abs(N @ n - 1).max() < 1e-9
+    from scipy.spatial import ConvexHull
+    e1 = np.array([1.0, 0, t]) / np.hypot(1, t)
+    uv2 = np.column_stack([V @ e1, V[:, 1]])
+    A = uv2[T]
+    a, b = A[:, 1] - A[:, 0], A[:, 2] - A[:, 0]
+    signed = 0.5 * (a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0])
+    assert abs(np.abs(signed).sum() - abs(signed.sum())) < 1e-9 * np.abs(signed).sum()  # one winding: no fold
+    assert np.abs(signed).sum() <= ConvexHull(uv2).volume * (1 + 1e-9)               # no overlap
+
+
+def test_stats_at_cell_lookup():
+    st = dict(origin=np.array([0.0, 0.0]), cell=1.0, shape=(2, 1), count=np.array([[3], [5]]),
+              E_max=np.array([[1.5], [2.5]]), h_max=np.array([[0.1], [0.2]]))
+    c, E, h = rf.stats_at(np.array([[0.5, 0.5, 9.0], [1.2, 0.9, 0.0], [-0.1, 0.5, 0.0], [0.5, 1.5, 0.0]]), st)
+    assert c.tolist() == [3, 5, 0, 0] and E.tolist() == [1.5, 2.5, 0, 0] and h.tolist() == [0.1, 0.2, 0, 0]
