@@ -132,3 +132,16 @@ def test_clip_polygon_two_squares():
     t = sq * [1, 1, 0] + np.column_stack([np.zeros(4), np.zeros(4), sq[:, 1]])  # z = y
     out = clip_polygon(t, t + [1, 1, 1], n)
     assert np.allclose(out @ n, 0.0, atol=1e-12) and len(out) == 4
+
+
+def test_repeated_cuts_conserve_domain_volume():
+    """Test 2 in small: sequential cuts of a 4 x 3 x 2 box by 3 oblique sets, sum of pieces = domain (1e-9 rel)."""
+    pieces = [convex_from_halfspaces(box_H((0, 0, 0), (4, 3, 2)), labels=[BOX] * 6)]
+    rng = np.random.default_rng(3)
+    for k in range(9):
+        n = rng.normal(size=3)
+        n /= np.linalg.norm(n)
+        D = -n @ rng.uniform([0, 0, 0], [4, 3, 2])
+        pieces = [q for p in pieces for q in clip_mesh_by_plane(p, n, D, k) if q is not None]
+    assert len(pieces) > 9
+    assert abs(sum(p["volume"] for p in pieces) - 24.0) < 24.0 * TOL
