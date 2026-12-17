@@ -111,12 +111,14 @@ supervisor may build the parts that do not depend on it, with a choice marked "o
 
 ### E2. Facet export for the persistence analysis
 
+- **DONE (s13):** checkbox in the persistence window; walk written, not run.
 - Same output as E1, applied to the facets of the persistence analysis (`open_persistence_tool`).
   Before coding, the agent writes in `dev/FINDINGS.md` what a "persistence facet" is in the
   current code (which points, which plane) and checks it with the user if unclear.
 
 ### E3. Kinematically unstable rock volumes (new tab "Kinematics")
 
+- Design done: `dev/DESIGN_E3.md` (s14), slices E3a-E3g; U38-U41.
 Optional step after facet generation.
 
 1. **Discontinuity model**, user's choice:
@@ -298,3 +300,12 @@ CloudCompare → agent walk → docs.
 - U29 Planar facet export: the facet shape from Settings (convex/disk/ellipse/rectangle), or always convex?
 - U30 Bolt prices: makers quote only; ship loads with prices empty/indicative and a helper that writes a quote request per maker?
 - U31 Bolt design load: safety factor applied to the yield value; newer data sheet wins when two differ?
+- U32 Facet with NaN dip/metrics: write the DXF without that value, or refuse the facet?
+- U33 Add ezdxf to requirements-dev.txt (dev only) so the DXF reader test really runs?
+- U34 Planar facet export: when DSEPy's facet shape fails, silent convex-hull fallback, or skip/log the facet?
+- U35 Persistence facet export: points mesh only, or also the planar mode?
+- U36 Persistence facet dip from the first merged cluster (as the analysis does) or a best fit over all merged points?
+- U38 Default φ = 30°, c = 0, lateral limit 20° for planar and toppling (Goodman uses 10° for toppling)?
+- U39 Finite facet extent = convex hull of its points; glue pieces unless the facet covers ≥ 95 % of their shared face?
+- U40 Block search windows 4 × max mean spacing (W/2 overlap), depth H_max 2 × spacing, caps 60 planes / 20 000 pieces per window, sliver radius 1e-4 m, slope face fitted within 0.5 × block length?
+- U41 Toppling of general blocks = weight line through the centroid leaves the base polygon; E3 decides mechanisms with friction only (cohesion from E5 on)?

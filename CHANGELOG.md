@@ -10,10 +10,13 @@ All notable changes to DSEPy are documented in this file.
 - Facet export module `facet_export.py` (points or planar mesh per facet, metrics, DXF + CSV); not in the GUI yet.
 - Tools > Export Facets (DXF + CSV): one DXF mesh per cluster facet plus a CSV with dip, dip direction, area, roughness and lengths.
 - Bolt catalogue `data/bolt_catalogue.csv` (data-sheet loads, few prices) for the coming Support tab.
+- Tools > Persistence: new 'Export facets (DXF + CSV)' option writes one DXF mesh per persistence plane and persistence_facets.csv (dip, dip direction, area, roughness, lengths).
 - Design note `dev/DESIGN_U8.md` (friction from roughness review).
 
 ### Fixed
 
+- Facet export: a cluster whose points lie on one line no longer stops the whole export; it is skipped and logged.
+- Tools > Export Facets label now follows a language change.
 - Detect CloudCompare `pycc` point-cloud colour APIs at runtime. Facets with a
   uniform colour now work with runtimes exposing only `setColor`, while
   multicolour point copies report when the installed Python Runtime lacks

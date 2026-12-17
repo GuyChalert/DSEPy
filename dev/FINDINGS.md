@@ -1,5 +1,15 @@
 # DSEPy-plus findings (newest § on top, simple words)
 
+## §10 Facet export robustness (s12)
+- A cluster with 3+ points all on one line has no surface. It used to stop the whole export; now it is skipped and counted in the log.
+
+## §9 What a persistence facet is (s13)
+- In today's code a persistence facet is one plane of the persistence analysis (one row of `stereonet.analyze_persistence`, grouping by `stereonet._cluster_plane_groups`).
+- Points: inside one family (DS > 0), clusters (cl > 0) whose median D is within the D tolerance (default 1e-5) of another join the same plane; it uses the merged step-3 fields cl, A, B, C, D.
+- Plane: normal = median A, B, C of the first cluster of the group, D = its median D; planes numbered by D (plane_id 1..n per family).
+- Shape: no mesh; points projected on dip and strike axes, 2-D convex hull gives P_dip, P_strike, P_max, area; planes with < 3 points skipped.
+- Storage: only numbers in `self.report_records["persistence"]` (+ persistence-report.txt and histograms if "Export results" is ticked); the points per plane are not kept, so the export rebuilds the groups from the cloud.
+
 ## §8 Bolt catalogue (s10)
 - `data/bolt_catalogue.csv`: 28 rows (SPEC columns + `notes`) from Minova, DSI/Sandvik and DSI Surrey data sheets. Only 5 rows have prices (3 rebar derived from a Swiss merchant list, 2 IndiaMART); makers quote only (U30, U31).
 - FX from ECB 2026-12-16 (EUR/CHF 0.9326, EUR/INR 98.5785). Details and sources: `dev/DESIGN_E7_catalogue.md`.
