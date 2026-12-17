@@ -910,6 +910,22 @@
     "volplot.max": "Max. volume (m³)",
     "volplot.cumulative": "Cumulatief (%)",
     "volplot.empty": "Geen blok voldoet aan de filters.",
-    "volplot.summary": "{count} blok(ken), {volume} m³ in totaal"
+    "volplot.summary": "{count} blok(ken), {volume} m³ in totaal",
+    "stability.menu": "Stabiliteit (grensevenwicht)...",
+    "stability.title": "Stabiliteit",
+    "stability.note": "Veiligheidsfactor, status en benodigde kracht van de blokken van de laatste Kinematica-run op deze puntenwolk. Sterkte (φ, c, instellingen per set en trekscheur) komt uit het Kinematica-venster.",
+    "stability.loads": "Belastingen en doel",
+    "stability.kh": "Seismische coëfficiënt kh",
+    "stability.kv": "Verticale coëfficiënt kv (+ omhoog)",
+    "stability.trend": "Seismische richting (°, leeg = ongunstigste)",
+    "stability.compute": "FS berekenen",
+    "stability.export": "CSV + DXF exporteren...",
+    "stability.no_run": "Stabiliteit: voer eerst Kinematica uit op deze puntenwolk.",
+    "stability.error": "Stabiliteit mislukt: {error}",
+    "stability.done": "Stabiliteit: {count} blok(ken): {stable} stabiel, {marginal} marginaal, {unstable} instabiel, {unknown} onbekend.",
+    "stability.export_done": "Stabiliteit geëxporteerd: {path}",
+    "stability.col_force": "Benodigde kracht (kN)",
+    "stability.col_trend": "Richting van de kracht (°)",
+    "stability.col_plunge": "Helling van de kracht (°)"
   }
 }

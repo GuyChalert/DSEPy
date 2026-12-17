@@ -910,6 +910,22 @@
     "volplot.max": "Volum màx. (m³)",
     "volplot.cumulative": "Acumulat (%)",
     "volplot.empty": "Cap bloc no compleix els filtres.",
-    "volplot.summary": "{count} bloc(s), {volume} m³ en total"
+    "volplot.summary": "{count} bloc(s), {volume} m³ en total",
+    "stability.menu": "Estabilitat (equilibri límit)...",
+    "stability.title": "Estabilitat",
+    "stability.note": "Factor de seguretat, estat i força necessària dels blocs de l'últim càlcul de Cinemàtica en aquest núvol. La resistència (φ, c, ajustos per família i esquerda de tracció) ve de la finestra Cinemàtica.",
+    "stability.loads": "Càrregues i objectiu",
+    "stability.kh": "Coeficient sísmic kh",
+    "stability.kv": "Coeficient vertical kv (+ amunt)",
+    "stability.trend": "Direcció sísmica (°, buit = la pitjor)",
+    "stability.compute": "Calcula FS",
+    "stability.export": "Exporta CSV + DXF...",
+    "stability.no_run": "Estabilitat: executeu primer Cinemàtica en aquest núvol.",
+    "stability.error": "Error d'estabilitat: {error}",
+    "stability.done": "Estabilitat: {count} bloc(s): {stable} estables, {marginal} marginals, {unstable} inestables, {unknown} desconeguts.",
+    "stability.export_done": "Exportació d'estabilitat: {path}",
+    "stability.col_force": "Força necessària (kN)",
+    "stability.col_trend": "Direcció de la força (°)",
+    "stability.col_plunge": "Cabussament de la força (°)"
   }
 }

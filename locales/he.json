@@ -910,6 +910,22 @@
     "volplot.max": "נפח מקסימלי (מ\"ק)",
     "volplot.cumulative": "מצטבר (%)",
     "volplot.empty": "אין גוש התואם למסננים.",
-    "volplot.summary": "{count} גושים, {volume} מ\"ק בסך הכול"
+    "volplot.summary": "{count} גושים, {volume} מ\"ק בסך הכול",
+    "stability.menu": "יציבות (שיווי משקל גבולי)...",
+    "stability.title": "יציבות",
+    "stability.note": "מקדם ביטחון, מצב וכוח נדרש של הגושים מהריצה האחרונה של הקינמטיקה על ענן זה. החוזק (φ, c, הגדרות לפי מערכת וסדק מתיחה) מגיע מחלון הקינמטיקה.",
+    "stability.loads": "עומסים ויעד",
+    "stability.kh": "מקדם סייסמי kh",
+    "stability.kv": "מקדם אנכי kv (+ למעלה)",
+    "stability.trend": "כיוון סייסמי (°, ריק = הגרוע ביותר)",
+    "stability.compute": "חשב FS",
+    "stability.export": "ייצוא CSV + DXF...",
+    "stability.no_run": "יציבות: הריצו קודם קינמטיקה על ענן זה.",
+    "stability.error": "חישוב היציבות נכשל: {error}",
+    "stability.done": "יציבות: {count} גושים: {stable} יציבים, {marginal} גבוליים, {unstable} לא יציבים, {unknown} לא ידועים.",
+    "stability.export_done": "ייצוא יציבות: {path}",
+    "stability.col_force": "כוח נדרש (kN)",
+    "stability.col_trend": "כיוון הכוח (°)",
+    "stability.col_plunge": "נטיית הכוח (°)"
   }
 }

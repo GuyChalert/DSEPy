@@ -910,6 +910,22 @@
     "volplot.max": "Maks. hacim (m³)",
     "volplot.cumulative": "Kümülatif (%)",
     "volplot.empty": "Filtrelere uyan blok yok.",
-    "volplot.summary": "{count} blok, toplam {volume} m³"
+    "volplot.summary": "{count} blok, toplam {volume} m³",
+    "stability.menu": "Duraylılık (limit denge)...",
+    "stability.title": "Duraylılık",
+    "stability.note": "Bu buluttaki son Kinematik çalıştırmasının bloklarının güvenlik katsayısı, durumu ve gereken kuvveti. Dayanım (φ, c, set ve çekme çatlağı ayarları) Kinematik penceresinden gelir.",
+    "stability.loads": "Yükler ve hedef",
+    "stability.kh": "Sismik katsayı kh",
+    "stability.kv": "Düşey katsayı kv (+ yukarı)",
+    "stability.trend": "Sismik yön (°, boş = en kötü)",
+    "stability.compute": "FS hesapla",
+    "stability.export": "CSV + DXF dışa aktar...",
+    "stability.no_run": "Duraylılık: önce bu bulutta Kinematik çalıştırın.",
+    "stability.error": "Duraylılık başarısız: {error}",
+    "stability.done": "Duraylılık: {count} blok: {stable} duraylı, {marginal} sınırda, {unstable} duraysız, {unknown} bilinmiyor.",
+    "stability.export_done": "Duraylılık dışa aktarıldı: {path}",
+    "stability.col_force": "Gereken kuvvet (kN)",
+    "stability.col_trend": "Kuvvet yönü (°)",
+    "stability.col_plunge": "Kuvvet dalımı (°)"
   }
 }

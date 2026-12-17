@@ -910,6 +910,22 @@
     "volplot.max": "Volume max. (m³)",
     "volplot.cumulative": "Cumulata (%)",
     "volplot.empty": "Nessun blocco corrisponde ai filtri.",
-    "volplot.summary": "{count} blocco/i, {volume} m³ in totale"
+    "volplot.summary": "{count} blocco/i, {volume} m³ in totale",
+    "stability.menu": "Stabilità (equilibrio limite)...",
+    "stability.title": "Stabilità",
+    "stability.note": "Fattore di sicurezza, stato e forza necessaria dei blocchi dell'ultimo calcolo Cinematica su questa nuvola. La resistenza (φ, c, impostazioni per famiglia e frattura di trazione) viene dalla finestra Cinematica.",
+    "stability.loads": "Carichi e obiettivo",
+    "stability.kh": "Coefficiente sismico kh",
+    "stability.kv": "Coefficiente verticale kv (+ verso l'alto)",
+    "stability.trend": "Direzione sismica (°, vuoto = la peggiore)",
+    "stability.compute": "Calcola FS",
+    "stability.export": "Esporta CSV + DXF...",
+    "stability.no_run": "Stabilità: eseguire prima Cinematica su questa nuvola.",
+    "stability.error": "Stabilità non riuscita: {error}",
+    "stability.done": "Stabilità: {count} blocco/i: {stable} stabili, {marginal} marginali, {unstable} instabili, {unknown} sconosciuti.",
+    "stability.export_done": "Esportazione stabilità: {path}",
+    "stability.col_force": "Forza necessaria (kN)",
+    "stability.col_trend": "Direzione della forza (°)",
+    "stability.col_plunge": "Inclinazione della forza (°)"
   }
 }

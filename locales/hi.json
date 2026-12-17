@@ -910,6 +910,22 @@
     "volplot.max": "अधिकतम आयतन (m³)",
     "volplot.cumulative": "संचयी (%)",
     "volplot.empty": "कोई ब्लॉक फ़िल्टर से मेल नहीं खाता।",
-    "volplot.summary": "{count} खंड, कुल {volume} m³"
+    "volplot.summary": "{count} खंड, कुल {volume} m³",
+    "stability.menu": "स्थिरता (सीमा संतुलन)...",
+    "stability.title": "स्थिरता",
+    "stability.note": "इस क्लाउड पर अंतिम काइनेमैटिक्स रन के ब्लॉकों का सुरक्षा गुणांक, स्थिति और आवश्यक बल। सामर्थ्य (φ, c, सेट और तनाव दरार सेटिंग) काइनेमैटिक्स विंडो से आती है।",
+    "stability.loads": "भार और लक्ष्य",
+    "stability.kh": "भूकंपीय गुणांक kh",
+    "stability.kv": "ऊर्ध्वाधर गुणांक kv (+ ऊपर)",
+    "stability.trend": "भूकंपीय दिशा (°, खाली = सबसे खराब)",
+    "stability.compute": "FS गणना करें",
+    "stability.export": "CSV + DXF निर्यात करें...",
+    "stability.no_run": "स्थिरता: पहले इस क्लाउड पर काइनेमैटिक्स चलाएँ।",
+    "stability.error": "स्थिरता विफल: {error}",
+    "stability.done": "स्थिरता: {count} ब्लॉक: {stable} स्थिर, {marginal} सीमांत, {unstable} अस्थिर, {unknown} अज्ञात।",
+    "stability.export_done": "स्थिरता निर्यात: {path}",
+    "stability.col_force": "आवश्यक बल (kN)",
+    "stability.col_trend": "बल की दिशा (°)",
+    "stability.col_plunge": "बल का झुकाव (°)"
   }
 }

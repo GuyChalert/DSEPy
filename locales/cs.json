@@ -910,6 +910,22 @@
     "volplot.max": "Max. objem (m³)",
     "volplot.cumulative": "Kumulativní (%)",
     "volplot.empty": "Filtrům neodpovídá žádný blok.",
-    "volplot.summary": "Bloků: {count}, celkem {volume} m³"
+    "volplot.summary": "Bloků: {count}, celkem {volume} m³",
+    "stability.menu": "Stabilita (mezní rovnováha)...",
+    "stability.title": "Stabilita",
+    "stability.note": "Stupeň bezpečnosti, stav a potřebná síla bloků z posledního běhu Kinematiky na tomto mračnu. Pevnost (φ, c, nastavení systémů a tahové trhliny) pochází z okna Kinematika.",
+    "stability.loads": "Zatížení a cíl",
+    "stability.kh": "Seismický součinitel kh",
+    "stability.kv": "Svislý součinitel kv (+ nahoru)",
+    "stability.trend": "Seismický směr (°, prázdné = nejhorší)",
+    "stability.compute": "Spočítat FS",
+    "stability.export": "Exportovat CSV + DXF...",
+    "stability.no_run": "Stabilita: nejprve spusťte Kinematiku na tomto mračnu.",
+    "stability.error": "Stabilita selhala: {error}",
+    "stability.done": "Stabilita: {count} blok(ů): {stable} stabilních, {marginal} hraničních, {unstable} nestabilních, {unknown} neznámých.",
+    "stability.export_done": "Export stability: {path}",
+    "stability.col_force": "Potřebná síla (kN)",
+    "stability.col_trend": "Směr síly (°)",
+    "stability.col_plunge": "Sklon síly (°)"
   }
 }

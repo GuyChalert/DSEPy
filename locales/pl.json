@@ -910,6 +910,22 @@
     "volplot.max": "Maks. objętość (m³)",
     "volplot.cumulative": "Skumulowane (%)",
     "volplot.empty": "Żaden blok nie spełnia filtrów.",
-    "volplot.summary": "Bloki: {count}, łącznie {volume} m³"
+    "volplot.summary": "Bloki: {count}, łącznie {volume} m³",
+    "stability.menu": "Stateczność (równowaga graniczna)...",
+    "stability.title": "Stateczność",
+    "stability.note": "Współczynnik bezpieczeństwa, stan i wymagana siła bloków z ostatniego przebiegu Kinematyki na tej chmurze. Wytrzymałość (φ, c, ustawienia zespołów i szczeliny rozciągania) pochodzi z okna Kinematyki.",
+    "stability.loads": "Obciążenia i cel",
+    "stability.kh": "Współczynnik sejsmiczny kh",
+    "stability.kv": "Współczynnik pionowy kv (+ w górę)",
+    "stability.trend": "Kierunek sejsmiczny (°, puste = najgorszy)",
+    "stability.compute": "Oblicz FS",
+    "stability.export": "Eksportuj CSV + DXF...",
+    "stability.no_run": "Stateczność: najpierw uruchom Kinematykę na tej chmurze.",
+    "stability.error": "Błąd stateczności: {error}",
+    "stability.done": "Stateczność: {count} blok(ów): {stable} statecznych, {marginal} granicznych, {unstable} niestatecznych, {unknown} nieznanych.",
+    "stability.export_done": "Eksport stateczności: {path}",
+    "stability.col_force": "Wymagana siła (kN)",
+    "stability.col_trend": "Kierunek siły (°)",
+    "stability.col_plunge": "Nachylenie siły (°)"
   }
 }

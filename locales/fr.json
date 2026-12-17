@@ -910,6 +910,22 @@
     "volplot.max": "Volume max. (m³)",
     "volplot.cumulative": "Cumulé (%)",
     "volplot.empty": "Aucun bloc ne correspond aux filtres.",
-    "volplot.summary": "{count} bloc(s), {volume} m³ au total"
+    "volplot.summary": "{count} bloc(s), {volume} m³ au total",
+    "stability.menu": "Stabilité (équilibre limite)...",
+    "stability.title": "Stabilité",
+    "stability.note": "Coefficient de sécurité, état et force nécessaire des blocs du dernier calcul Cinématique sur ce nuage. La résistance (φ, c, réglages par famille et fente de traction) vient de la fenêtre Cinématique.",
+    "stability.loads": "Charges et objectif",
+    "stability.kh": "Coefficient sismique kh",
+    "stability.kv": "Coefficient vertical kv (+ vers le haut)",
+    "stability.trend": "Direction sismique (°, vide = la pire)",
+    "stability.compute": "Calculer FS",
+    "stability.export": "Exporter CSV + DXF...",
+    "stability.no_run": "Stabilité : lancez d'abord Cinématique sur ce nuage.",
+    "stability.error": "Échec de la stabilité : {error}",
+    "stability.done": "Stabilité : {count} bloc(s) : {stable} stables, {marginal} limites, {unstable} instables, {unknown} inconnus.",
+    "stability.export_done": "Export stabilité : {path}",
+    "stability.col_force": "Force nécessaire (kN)",
+    "stability.col_trend": "Direction de la force (°)",
+    "stability.col_plunge": "Plongement de la force (°)"
   }
 }

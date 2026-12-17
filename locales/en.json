@@ -910,6 +910,22 @@
     "volplot.max": "Max volume (m³)",
     "volplot.cumulative": "Cumulative (%)",
     "volplot.empty": "No block matches the filters.",
-    "volplot.summary": "{count} block(s), {volume} m³ in total"
+    "volplot.summary": "{count} block(s), {volume} m³ in total",
+    "stability.menu": "Stability (limit equilibrium)...",
+    "stability.title": "Stability",
+    "stability.note": "Factor of safety, status and required force of the blocks of the last Kinematics run on this cloud. Strength (φ, c, set and tension-crack overrides) comes from the Kinematics window.",
+    "stability.loads": "Loads and target",
+    "stability.kh": "Seismic coefficient kh",
+    "stability.kv": "Vertical coefficient kv (+ up)",
+    "stability.trend": "Seismic direction (°, empty = worst)",
+    "stability.compute": "Compute FS",
+    "stability.export": "Export CSV + DXF...",
+    "stability.no_run": "Stability: run Kinematics on this cloud first.",
+    "stability.error": "Stability failed: {error}",
+    "stability.done": "Stability: {count} block(s): {stable} stable, {marginal} marginal, {unstable} unstable, {unknown} unknown.",
+    "stability.export_done": "Stability export: {path}",
+    "stability.col_force": "Required force (kN)",
+    "stability.col_trend": "Force trend (°)",
+    "stability.col_plunge": "Force plunge (°)"
   }
 }

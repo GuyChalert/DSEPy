@@ -910,6 +910,22 @@
     "volplot.max": "Maks. volum (m³)",
     "volplot.cumulative": "Kumulativ (%)",
     "volplot.empty": "Ingen blokker samsvarer med filtrene.",
-    "volplot.summary": "{count} blokk(er), totalt {volume} m³"
+    "volplot.summary": "{count} blokk(er), totalt {volume} m³",
+    "stability.menu": "Stabilitet (grenselikevekt)...",
+    "stability.title": "Stabilitet",
+    "stability.note": "Sikkerhetsfaktor, status og nødvendig kraft for blokkene i siste Kinematikk-kjøring på denne skyen. Styrke (φ, c, innstillinger per sett og strekkspalte) kommer fra Kinematikk-vinduet.",
+    "stability.loads": "Laster og mål",
+    "stability.kh": "Seismisk koeffisient kh",
+    "stability.kv": "Vertikal koeffisient kv (+ opp)",
+    "stability.trend": "Seismisk retning (°, tom = verste)",
+    "stability.compute": "Beregn FS",
+    "stability.export": "Eksporter CSV + DXF...",
+    "stability.no_run": "Stabilitet: kjør Kinematikk på denne skyen først.",
+    "stability.error": "Stabilitet mislyktes: {error}",
+    "stability.done": "Stabilitet: {count} blokk(er): {stable} stabile, {marginal} marginale, {unstable} ustabile, {unknown} ukjente.",
+    "stability.export_done": "Stabilitet eksportert: {path}",
+    "stability.col_force": "Nødvendig kraft (kN)",
+    "stability.col_trend": "Kraftens retning (°)",
+    "stability.col_plunge": "Kraftens fall (°)"
   }
 }

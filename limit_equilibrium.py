@@ -593,3 +593,111 @@ def worst_seismic(block, A_static, weight, props, kh, kv=0.0):
         if best is None or cur[0]["FS"] < best[0]["FS"]:
             best = cur
     return best
+
+
+# ---------------------------------------------------------------- E5d pipeline (DESIGN_E5 7, slice E5d item 4)
+STABILITY_DEFAULTS = dict(gamma=GAMMA_ROCK, fill=0.0, kh=0.0, kv=0.0, seismic_trend=None, target=TARGET_FS)
+
+
+def _trend_plunge(T):
+    """(trend, plunge) in degrees of a force vector (plunge positive down), NaN for T = 0 (as required_force)."""
+    n = np.linalg.norm(T)
+    if n == 0:
+        return np.nan, np.nan
+    u = T / n
+    return float(np.degrees(np.arctan2(u[0], u[1])) % 360), float(np.degrees(np.arcsin(-u[2])))
+
+
+def _joined(values, fmt="{:.4g}"):
+    return ";".join(fmt.format(float(v)) for v in values)
+
+
+def solve_block(block, row, props, params=None, crack="auto"):
+    """Everything E5 computes for one block -> one result row (DESIGN_E5 7; CSV columns of stability_export).
+
+    row: the block's kinematics.analyse_blocks row (mechanism, removable). props: {face label: (phi, c) or
+    Barton-Bandis dict} as factor_of_safety. params: STABILITY_DEFAULTS keys (gamma 27 U44, fill r, kh, kv,
+    seismic_trend None = worst (worst_seismic, U44), target 1.5 U10/U45). crack: "auto" / None / label (U64/U65).
+    Same rules as the Kinematics table (gui_kinematics.block_fs): "ambiguous" / "error" -> "unknown"; not
+    removable -> "stable", FS not computed; water "hoek_bray" on <= 2 joint faces besides the crack, else
+    "hydrostatic" (DESIGN_E5 2); toppling on a single base by moments, sliding+toppling the lower FS (U46);
+    toppling without a single base (tipping wedge, U53): FS NaN = "unknown". Seismic E enters A (sliding) and the
+    toppling loads. Required force (active, U45) only for FS < target: required_force for sliding,
+    required_topple_force when toppling governs. Goodman-Bray columns (goodman_bray, U46/U96) are not part of this
+    per-block row: E3 gives no ordered column row (own choice, to confirm U166).
+    """
+    p = dict(STABILITY_DEFAULTS, **(params or {}))
+    mech = row["mechanism"]
+    faces = contact_faces(block)
+    found = find_crack_face(faces) if isinstance(crack, str) and crack == "auto" else crack
+    out = dict(id=row["id"], sets=" ".join(f"J{int(s)}" for s in row.get("sets", block.get("sets", ()))),
+               volume=float(block["volume"]), weight=p["gamma"] * float(block["volume"]), mechanism=mech,
+               FS=np.nan, required_force_kN=0.0, force_trend=np.nan, force_plunge=np.nan, status="stable",
+               governs="", mode_faces="", FS_topple=np.nan, N_kN="", sigma_n_kPa="", phi_eff_deg="",
+               water_method="", fill=p["fill"], kh=p["kh"], kv=p["kv"], seismic_trend=np.nan, target_FS=p["target"],
+               crack=found, T=np.zeros(3), error=None)
+    if mech in ("ambiguous", "error"):
+        out["status"] = "unknown"
+        return out
+    if not row.get("removable"):  # tapered / not removable: stable whatever the strength (DESIGN_E3 2.6)
+        return out
+    try:
+        if p["fill"] > 0:
+            out["water_method"] = "hoek_bray" if len([f for f in faces if f["label"] != found]) <= 2 else "hydrostatic"
+        water = water_forces(block, out["water_method"], p["fill"], crack=crack) if p["fill"] > 0 else None
+        ld = loads(block, p["gamma"], water)
+        A, E = ld["A"], np.zeros(3)
+        if p["kh"] or p["kv"]:
+            trend, kv = p["seismic_trend"], p["kv"]
+            if trend is None:
+                _, trend, kv = worst_seismic(block, A, ld["weight"], props, p["kh"], p["kv"])
+            E = seismic_vector(ld["weight"], p["kh"], kv, trend)
+            A = A + E
+            out.update(seismic_trend=float(trend), kv=kv)
+        fs = factor_of_safety(block, A, props)
+        FS, gov, base = fs["FS"], "sliding", None
+        if mech in ("toppling", "sliding+toppling"):
+            if fs["mode"] == "single":
+                base = next(f for f in faces if f["label"] == fs["faces"][0])
+                ft = toppling_fs(block, [ld["W"], ld["U"], E], base)["FS"]
+                FS, gov = (ft, "toppling") if mech == "toppling" else governing(FS, ft)
+                out["FS_topple"] = float(ft)
+            else:  # shortcut: tipping FS of wedges / held blocks not wired (as gui_kinematics.block_fs)
+                FS, gov = np.nan, "toppling"
+        k = [fs["labels"].index(lab) for lab in fs["faces"]]
+        out.update(FS=float(FS), status=classify(FS, p["target"]), governs=gov, mode_faces=fs["mode"] + ":" +
+                   ",".join(str(lab) for lab in fs["faces"]), N_kN=_joined(fs["N"][k]),
+                   sigma_n_kPa=_joined(fs["sigma_n"][k]), phi_eff_deg=_joined(fs["phi_eff"][k], "{:.2f}"))
+        if out["status"] in ("unstable", "marginal"):
+            T = (required_topple_force(block, [ld["W"], ld["U"], E], base, p["target"]) if gov == "toppling"
+                 else required_force(block, A, props, p["target"]))["T"]
+            out.update(T=T, required_force_kN=float(np.linalg.norm(T)))
+            out["force_trend"], out["force_plunge"] = _trend_plunge(T)
+    except Exception as e:  # one bad block must not stop the run (as analyse_blocks)
+        log.warning("block %s: stability failed: %s", block.get("id"), e)
+        out.update(status="unknown", error=str(e))
+    return out
+
+
+def analyse_stability(blocks, rows, disc, params=None, set_props=None, cracks=None, ignored=(), bb_by_set=None,
+                      phi=kinematics.PHI_DEFAULT, c=0.0, progress=None):
+    """solve_block on every block of a Kinematics run (rows of analyse_blocks, same order as needed) that is
+    not ignored -> list of result rows. Strength per face: kinematics.friction (facet > set_props > global
+    (phi, c), U38); bb_by_set {set id: dict(phi_r, jrc, jcs[, i])} turns a set's faces to Barton-Bandis (U8; a
+    missing input falls back to Mohr-Coulomb, U24). cracks {block id: crack}. progress(i, n) -> False cancels
+    (rows done so far are returned, logged)."""
+    by_id = {b["id"]: b for b in blocks}
+    todo = [r for r in rows if r["id"] not in set(ignored)]
+    out = []
+    for i, r in enumerate(todo):
+        if progress is not None and progress(i, len(todo)) is False:
+            log.info("analyse_stability cancelled after %d of %d blocks", i, len(todo))
+            break
+        b = by_id[r["id"]]
+        props = {}
+        for f in contact_faces(b):
+            fphi, fc = kinematics.friction(f, None, disc, set_props, (phi, c))
+            sid = int(disc["set_ids"][f["label"]]) if disc is not None and disc.get("set_ids") is not None else None
+            props[f["label"]] = dict(phi=fphi, c=fc, **bb_by_set[sid]) if bb_by_set and sid in bb_by_set else (fphi, fc)
+        out.append(solve_block(b, r, props, params, (cracks or {}).get(r["id"], "auto")))
+    return out

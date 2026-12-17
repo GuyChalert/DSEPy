@@ -910,6 +910,22 @@
     "volplot.max": "الحجم الأقصى (م³)",
     "volplot.cumulative": "تراكمي (%)",
     "volplot.empty": "لا توجد كتلة تطابق عوامل التصفية.",
-    "volplot.summary": "{count} كتلة، {volume} م³ إجمالاً"
+    "volplot.summary": "{count} كتلة، {volume} م³ إجمالاً",
+    "stability.menu": "الاستقرار (التوازن الحدي)...",
+    "stability.title": "الاستقرار",
+    "stability.note": "معامل الأمان والحالة والقوة المطلوبة لكتل آخر تشغيل للحركيات على هذه السحابة. تأتي المقاومة (φ و c وإعدادات المجموعات وشق الشد) من نافذة الحركيات.",
+    "stability.loads": "الأحمال والهدف",
+    "stability.kh": "المعامل الزلزالي kh",
+    "stability.kv": "المعامل الرأسي kv (+ للأعلى)",
+    "stability.trend": "الاتجاه الزلزالي (°، فارغ = الأسوأ)",
+    "stability.compute": "احسب FS",
+    "stability.export": "تصدير CSV + DXF...",
+    "stability.no_run": "الاستقرار: شغّل الحركيات على هذه السحابة أولاً.",
+    "stability.error": "فشل حساب الاستقرار: {error}",
+    "stability.done": "الاستقرار: {count} كتلة: {stable} مستقرة، {marginal} حدية، {unstable} غير مستقرة، {unknown} غير معروفة.",
+    "stability.export_done": "تصدير الاستقرار: {path}",
+    "stability.col_force": "القوة المطلوبة (kN)",
+    "stability.col_trend": "اتجاه القوة (°)",
+    "stability.col_plunge": "ميل القوة (°)"
   }
 }

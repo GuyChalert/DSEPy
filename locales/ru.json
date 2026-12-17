@@ -910,6 +910,22 @@
     "volplot.max": "Макс. объём (м³)",
     "volplot.cumulative": "Накопленный (%)",
     "volplot.empty": "Ни один блок не соответствует фильтрам.",
-    "volplot.summary": "Блоков: {count}, всего {volume} м³"
+    "volplot.summary": "Блоков: {count}, всего {volume} м³",
+    "stability.menu": "Устойчивость (предельное равновесие)...",
+    "stability.title": "Устойчивость",
+    "stability.note": "Коэффициент запаса, состояние и требуемая сила для блоков последнего расчёта Кинематики на этом облаке. Прочность (φ, c, настройки систем и трещины отрыва) берётся из окна Кинематики.",
+    "stability.loads": "Нагрузки и цель",
+    "stability.kh": "Сейсмический коэффициент kh",
+    "stability.kv": "Вертикальный коэффициент kv (+ вверх)",
+    "stability.trend": "Сейсмическое направление (°, пусто = худшее)",
+    "stability.compute": "Рассчитать FS",
+    "stability.export": "Экспорт CSV + DXF...",
+    "stability.no_run": "Устойчивость: сначала запустите Кинематику на этом облаке.",
+    "stability.error": "Ошибка расчёта устойчивости: {error}",
+    "stability.done": "Устойчивость: {count} блок(ов): {stable} устойчивых, {marginal} на грани, {unstable} неустойчивых, {unknown} неизвестных.",
+    "stability.export_done": "Экспорт устойчивости: {path}",
+    "stability.col_force": "Требуемая сила (кН)",
+    "stability.col_trend": "Азимут силы (°)",
+    "stability.col_plunge": "Наклон силы (°)"
   }
 }

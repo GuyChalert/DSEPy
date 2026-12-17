@@ -910,6 +910,22 @@
     "volplot.max": "Volume máx. (m³)",
     "volplot.cumulative": "Acumulado (%)",
     "volplot.empty": "Nenhum bloco corresponde aos filtros.",
-    "volplot.summary": "{count} bloco(s), {volume} m³ no total"
+    "volplot.summary": "{count} bloco(s), {volume} m³ no total",
+    "stability.menu": "Estabilidade (equilíbrio limite)...",
+    "stability.title": "Estabilidade",
+    "stability.note": "Fator de segurança, estado e força necessária dos blocos do último cálculo de Cinemática nesta nuvem. A resistência (φ, c, ajustes por família e fenda de tração) vem da janela Cinemática.",
+    "stability.loads": "Cargas e objetivo",
+    "stability.kh": "Coeficiente sísmico kh",
+    "stability.kv": "Coeficiente vertical kv (+ para cima)",
+    "stability.trend": "Direção sísmica (°, vazio = a pior)",
+    "stability.compute": "Calcular FS",
+    "stability.export": "Exportar CSV + DXF...",
+    "stability.no_run": "Estabilidade: execute primeiro a Cinemática nesta nuvem.",
+    "stability.error": "Falha na estabilidade: {error}",
+    "stability.done": "Estabilidade: {count} bloco(s): {stable} estáveis, {marginal} marginais, {unstable} instáveis, {unknown} desconhecidos.",
+    "stability.export_done": "Exportação de estabilidade: {path}",
+    "stability.col_force": "Força necessária (kN)",
+    "stability.col_trend": "Direção da força (°)",
+    "stability.col_plunge": "Mergulho da força (°)"
   }
 }
