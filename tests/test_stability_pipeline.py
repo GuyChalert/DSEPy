@@ -159,6 +159,18 @@ def test_gui_parse_table_and_locale_keys(planar):
     assert v[0] == b["id"] and v[2] == "0.82" and v[3] == "unstable" and v[5] == "0"
     en = json.loads((Path(gs.__file__).parent / "locales" / "en.json").read_text(encoding="utf-8"))["messages"]
     used = [k for _, k in gs.ENTRIES] + [gs.column_key(c) for c in gs.COLUMNS] + [
-        f"stability.{k}" for k in ("menu", "title", "note", "loads", "compute", "export", "no_run", "error", "done",
+        f"stability.{k}" for k in ("title", "note", "loads", "compute", "export", "no_run", "error", "done",
                                    "export_done")] + [f"kinematics.word_{s}" for s in se.STATUSES]
     assert all(k in en for k in used)
+
+
+def test_section_takes_loads_of_the_kinematics_run():
+    """U47 (s69): the Stability section has only kh / kv / trend; gamma / fill / target come from the run."""
+    from types import SimpleNamespace
+    app = gs._StabilityMixin()
+    app.kinematics_result = dict(raw=dict(gamma="25", fill="0.5", target="1.3", phi="35"))
+    app.stability_vars = {k: SimpleNamespace(get=lambda d=d: d) for k, d in dict(gs.DEFAULTS, kh="0.1").items()
+                          if k not in gs.KIN_KEYS}
+    p, _ = gs.parse_params(app._stability_raw())
+    assert p == dict(gamma=25.0, fill=0.5, kh=0.1, kv=0.0, seismic_trend=None, target=1.3)
+    app._refresh_stability()  # no section built: nothing to do, no error

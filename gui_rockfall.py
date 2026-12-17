@@ -79,12 +79,18 @@ def material_values(name):
 def block_sources(res, cloud_id, gamma):
     """Sources of a Kinematics run on this cloud (self.kinematics_result): every block as a source dict
     (rockfall.sources_from_blocks) with use = True for the default ones (mechanism not stable / E5 unstable or
-    marginal, not ignored: DESIGN_E6 §4). Another cloud's run or none -> []."""
+    marginal, not ignored: DESIGN_E6 §4). kind "E5" for the blocks the Stability section (res["stability"]) found
+    unstable / marginal, else "E3" (s69). Another cloud's run or none -> []."""
     if not res or res.get("cloud_id") != cloud_id:
         return []
-    rows = [dict(r, ignore=r["id"] in res.get("ignored", ())) for r in res["rows"]]
+    ignored = res.get("ignored", ())
+    rows = [dict(r, ignore=r["id"] in ignored) for r in res["rows"]]
     default = {s["id"] for s in rockfall.sources_from_blocks(res["blocks"], rows, gamma)}
-    return [dict(s, use=s["id"] in default) for s in rockfall.sources_from_blocks(res["blocks"], None, gamma)]
+    e5 = [dict(id=r["id"], status=r["status"]) for r in res.get("stability") or ()
+          if r["status"] in ("unstable", "marginal") and r["id"] not in ignored]
+    kinds = {s["id"]: s["kind"] for s in rockfall.sources_from_blocks(res["blocks"], e5, gamma)}
+    return [dict(s, use=s["id"] in default or s["id"] in kinds, kind=kinds.get(s["id"], s["kind"]))
+            for s in rockfall.sources_from_blocks(res["blocks"], None, gamma)]
 
 
 def merge_user_sources(block_srcs, users):

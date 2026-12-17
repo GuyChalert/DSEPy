@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
-"""Tools > Stability (SPEC E5, dev/DESIGN_E5.md 7, slice E5d): factor of safety, status and required force of
-the blocks of the last Kinematics run on the selected cloud (limit_equilibrium.analyse_stability), with loads
+"""Stability section of the Kinematics window (SPEC E5, dev/DESIGN_E5.md 7, slice E5d; U47): factor of safety,
+status and required force of the blocks of the Kinematics run of that window (limit_equilibrium.analyse_stability), with loads
 (unit weight, water fill ratio, pseudo-static kh / kv, seismic direction worst or user trend) and target FS,
 a result table, CSV + DXF export with a status filter (stability_export) and the "E5 FS" / "E5 required force
 (kN)" scalar fields on the cloud.
 
-A sibling Tools window that reads self.kinematics_result like gui_rockfall (own choice, to confirm U165: U47 asked
-for a section inside the Kinematics window; this keeps gui_kinematics untouched). Strength (phi, c, set and
-crack overrides) comes from the Kinematics run. Pure parts (parse_params, table_values) have no Tk / pycc.
+Built by _build_stability inside the Kinematics window (U47, s69; was a Tools window in s67), refreshed after
+Run / recompute (_refresh_stability). Strength (phi, c, set and crack overrides) and gamma / fill / target come
+from the Kinematics run; the section has its own kh, kv and seismic trend. Pure parts (parse_params, table_values) have no Tk / pycc.
 """
 
 import logging
@@ -22,8 +22,8 @@ import stability_export
 LOG = logging.getLogger(__name__)
 DEFAULTS = dict(gamma="27", fill="0", kh="0", kv="0", trend="", target="1.5",
                 **{f"export_{s}": True for s in stability_export.STATUSES})
-ENTRIES = (("gamma", "kinematics.gamma"), ("fill", "kinematics.fill"), ("kh", "stability.kh"),
-           ("kv", "stability.kv"), ("trend", "stability.trend"), ("target", "kinematics.target"))
+KIN_KEYS = ("gamma", "fill", "target")  # read from the Kinematics fields of the same window
+ENTRIES = (("kh", "stability.kh"), ("kv", "stability.kv"), ("trend", "stability.trend"))
 COLUMNS = ("id", "mechanism", "fs", "status", "force", "trend", "plunge")
 
 
@@ -68,56 +68,64 @@ def table_values(row, word=str):
 
 
 class _StabilityMixin:
-    def _refresh_menu_language(self):
-        super()._refresh_menu_language()  # main_gui hook: Stability is Tools index 10
-        try:
-            self.tools_menu.entryconfig(10, label=self.tr("stability.menu"))
-        except Exception:
-            pass
-
-    def open_stability_tool(self):
-        cloud = self.get_selected_cloud()
-        if cloud is None:
-            return
-        win = tk.Toplevel(self.root)
-        win.title(self.tr("stability.title"))
-        win.transient(self.root)
+    def _build_stability(self, win, cloud):
+        """The "Stability" section of the Kinematics window (U47): own kh / kv / seismic trend, Compute FS,
+        CSV + DXF export with the status filter and a result table; gamma / fill / target come from the run."""
         self.stability_window, self.stability_cloud = win, cloud
-        kin = getattr(self, "kinematics_result", None) or {}
-        prev = getattr(self, "stability_raw", None) or dict(
-            DEFAULTS, **{k: kin.get("raw", {}).get(k, DEFAULTS[k]) for k in ("gamma", "fill", "target")})
+        prev = getattr(self, "stability_raw", None) or DEFAULTS
         v = {k: (tk.BooleanVar if isinstance(d, bool) else tk.StringVar)(value=prev.get(k, d))
-             for k, d in DEFAULTS.items()}
+             for k, d in DEFAULTS.items() if k not in KIN_KEYS}
+        self.stability_vars = v
         em = tkfont.nametofont("TkDefaultFont").measure("0")  # font-relative widths (CLAUDE.md)
-        tk.Label(win, text=self.tr("stability.note"), fg="#555555", wraplength=70 * em, justify=tk.LEFT
-                 ).pack(fill=tk.X, padx=8, pady=(6, 0))
-        loads = ttk.LabelFrame(win, text=" " + self.tr("stability.loads") + " ")
-        loads.pack(fill=tk.X, padx=8, pady=4)
+        box = ttk.LabelFrame(win, text=" " + self.tr("stability.title") + " ")
+        box.pack(fill=tk.BOTH, padx=8, pady=(0, 8))
+        tk.Label(box, text=self.tr("stability.note"), fg="#555555", wraplength=90 * em, justify=tk.LEFT
+                 ).pack(fill=tk.X, padx=6)
+        loads = tk.Frame(box)
+        loads.pack(fill=tk.X, padx=2)
         for i, (key, label) in enumerate(ENTRIES):
-            r, c = i // 2, (i % 2) * 2
-            tk.Label(loads, text=self.tr(label)).grid(row=r, column=c, sticky="w", padx=6, pady=2)
-            tk.Entry(loads, textvariable=v[key], width=8).grid(row=r, column=c + 1, sticky="w", padx=4)
-        buttons = tk.Frame(win)
-        buttons.pack(fill=tk.X, padx=8)
-        run = tk.Button(buttons, text=self.tr("stability.compute"), bg="#d1e7dd", width=16,
-                        command=lambda: self._run_stability({k: x.get() for k, x in v.items()}))
-        run.pack(side=tk.LEFT, pady=6)
+            tk.Label(loads, text=self.tr(label)).grid(row=0, column=2 * i, sticky="w", padx=6, pady=2)
+            e = tk.Entry(loads, textvariable=v[key], width=8)
+            e.grid(row=0, column=2 * i + 1, sticky="w", padx=4)
+            e.bind("<Return>", lambda _e: self._run_stability(self._stability_raw()))
+        buttons = tk.Frame(box)
+        buttons.pack(fill=tk.X, padx=6)
+        tk.Button(buttons, text=self.tr("stability.compute"), bg="#d1e7dd", width=16,
+                  command=lambda: self._run_stability(self._stability_raw())).pack(side=tk.LEFT, pady=4)
         tk.Button(buttons, text=self.tr("stability.export"), width=16,
-                  command=lambda: self._export_stability({k: x.get() for k, x in v.items()})
-                  ).pack(side=tk.LEFT, padx=8, pady=6)
+                  command=lambda: self._export_stability(self._stability_raw())).pack(side=tk.LEFT, padx=8, pady=4)
         for s in stability_export.STATUSES:  # export filter (SPEC E5: all, only stable and/or only unstable)
             tk.Checkbutton(buttons, text=self.tr(f"kinematics.word_{s}"), variable=v[f"export_{s}"]
                            ).pack(side=tk.LEFT)
-        run.focus_set()
-        frame = tk.Frame(win)
-        frame.pack(fill=tk.BOTH, expand=True, padx=8, pady=(0, 8))
-        tree = ttk.Treeview(frame, columns=COLUMNS, show="headings", height=10)
+        frame = tk.Frame(box)
+        frame.pack(fill=tk.BOTH, expand=True, padx=6, pady=(0, 6))
+        tree = ttk.Treeview(frame, columns=COLUMNS, show="headings", height=6)
         for col, chars in zip(COLUMNS, (7, 16, 7, 10, 14, 7, 7)):
             tree.heading(col, text=self.tr(column_key(col)))
             tree.column(col, width=chars * em, anchor="center")
-        tree.pack(fill=tk.BOTH, expand=True)
+        scroll = ttk.Scrollbar(frame, orient="vertical", command=tree.yview)
+        tree.configure(yscrollcommand=scroll.set)
+        tree.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        scroll.pack(side=tk.RIGHT, fill=tk.Y)
         self.stability_tree = tree
         self._fill_stability_table()
+
+    def _stability_raw(self):
+        """Section values + gamma / fill / target of the Kinematics run (its own fields, U47: no duplicates)."""
+        kin_raw = (getattr(self, "kinematics_result", None) or {}).get("raw", {})
+        return dict({k: kin_raw.get(k, DEFAULTS[k]) for k in KIN_KEYS},
+                    **{k: x.get() for k, x in self.stability_vars.items()})
+
+    def _refresh_stability(self):
+        """After a Kinematics Run / recompute: FS again on the new rows if Compute FS ran on this cloud, else clear."""
+        tree = getattr(self, "stability_tree", None)
+        if tree is None or not tree.winfo_exists():
+            return
+        res = getattr(self, "stability_result", None)
+        if res and res["cloud_id"] == self.stability_cloud.getUniqueID():
+            self._run_stability(self._stability_raw())
+        else:
+            self._fill_stability_table()
 
     def _kinematics_run(self):
         """The Kinematics run of the window's cloud, or None (logged)."""
