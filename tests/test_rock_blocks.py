@@ -366,3 +366,12 @@ def test_mesh_ground_valley_prism():  # test 8: kinked (2-step) ground z = 1 + |
     ground = [f for f in b["faces"] if f["free"]]
     assert abs(sum(f["area"] for f in ground) - 2 * np.sqrt(2)) < 1e-12
     assert all(f["m"][2] < 0 for f in ground)  # into the rock: downward
+
+
+def test_difference_ignores_duplicate_hole_vertex():  # s25 regression: a zero-length hole edge kept the whole face
+    from rock_blocks import _difference
+    sq = np.array([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0.0]])
+    hole = np.vstack([sq[:1], sq])  # clip_polygon output can repeat a vertex
+    assert _difference(sq, hole, np.array([0, 0, 1.0])) == []
+    half = np.array([[0, 0, 0], [0.5, 0, 0], [0.5, 0, 0], [0.5, 1, 0], [0, 1, 0.0]])
+    assert abs(sum(polygon_area(f) for f in _difference(sq, half, np.array([0, 0, 1.0]))) - 0.5) < 1e-12

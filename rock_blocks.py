@@ -16,13 +16,15 @@ float64 round-off guards (to confirm).
 import numpy as np
 from scipy.optimize import linprog
 from scipy.spatial import ConvexHull, HalfspaceIntersection, QhullError, cKDTree
+from scipy.spatial.distance import pdist
 
-from facet_export import _plane_basis, best_fit_plane
+from facet_export import _plane_basis, best_fit_plane, mesh_points
 
 GROUND, BOX = -1, -2
 EPS_R = 1e-4  # sliver radius (m), own choice (to confirm, U40 of DESIGN_E3)
 REL_TOL = 1e-9  # one tolerance scale x piece size (DESIGN_E3 section 8)
 MAX_PLANES, MAX_PIECES = 60, 20000  # caps per window, own choice (to confirm, U40 of DESIGN_E3)
+MAX_MESH_POINTS = 1000  # ground mesh points per window (~2 000 triangles), own choice (DESIGN_E3 8, to confirm U62)
 F_MIN = 0.95  # min facet coverage of a shared face to separate two pieces, own choice (to confirm, U39 of DESIGN_E3)
 
 
@@ -309,27 +311,36 @@ def pieces_in_windows(points, disc, W=None, H_max=None, max_spacing=None,
     for k, win in enumerate(make_windows(P, W)):
         entry = dict(window=k, n_points=len(win["idx"]))
         log.append(entry)
-        dom = convex_from_halfspaces(*domain_halfspaces(win, best_fit_plane(P[win["idx"]]), H_max))
-        if dom is None:
-            entry["skipped"] = "empty domain"
-            continue
-        idx = planes_cutting(dom, disc)
-        if len(idx) > max_planes:
-            entry["skipped"] = f"{len(idx)} planes > {max_planes}"
-            continue
-        try:
-            pieces = subdivide(dom, disc, idx, max_pieces)
-        except CapError as e:
-            entry["skipped"] = str(e)
+        pieces = _window_pieces(win, best_fit_plane(P[win["idx"]]), H_max, disc, max_planes, max_pieces, entry)
+        if pieces is None:
             continue
         closed = [p for p in pieces if not is_open(p)]
-        entry.update(n_planes=len(idx), n_pieces=len(pieces), n_closed=len(closed),
-                     domain_volume=dom["volume"], pieces_volume=sum(p["volume"] for p in pieces))
+        entry["n_closed"] = len(closed)
         for p in closed:
             key, d = block_key(p, disc), np.linalg.norm(p["centroid"] - win["centre"])
             if key not in best or d < best[key][0]:
                 best[key] = (d, p)
     return [p for _, p in best.values()], log
+
+
+def _window_pieces(win, ground, H_max, disc, max_planes, max_pieces, entry):
+    """Subdivided convex pieces of one window domain, or None if the window is skipped (reason in entry)."""
+    dom = convex_from_halfspaces(*domain_halfspaces(win, ground, H_max))
+    if dom is None:
+        entry["skipped"] = "empty domain"
+        return None
+    idx = planes_cutting(dom, disc)
+    if len(idx) > max_planes:
+        entry["skipped"] = f"{len(idx)} planes > {max_planes}"
+        return None
+    try:
+        pieces = subdivide(dom, disc, idx, max_pieces)
+    except CapError as e:
+        entry["skipped"] = str(e)
+        return None
+    entry.update(n_planes=len(idx), n_pieces=len(pieces), domain_volume=dom["volume"],
+                 pieces_volume=sum(p["volume"] for p in pieces))
+    return pieces
 
 
 def facet_polygons(groups):
@@ -391,7 +402,10 @@ def _difference(poly, hole, normal):
     o = poly.mean(axis=0)
     rest, h, out = _to2d(poly, o, u, v), _to2d(hole, o, u, v), []
     tiny = 1e-12 * _area2d(rest)
+    short = 1e-9 * np.sqrt(abs(_area2d(rest)))
     for c0, c1 in zip(h, h[1:] + h[:1]):
+        if np.hypot(*(c1 - c0)) <= short:  # s25: a (near-)duplicate hole vertex has no outer side; it kept the whole face
+            continue
         outside = _clip_halfplane(rest, c1, c0 - c1)
         if _area2d(outside) > tiny:
             out.append(_lift(outside, o, u, v))
@@ -506,3 +520,128 @@ def cut_by_ground_mesh(piece, vertices, triangles, frame):
         if q is not None:
             out.append(q)
     return out
+
+
+# ---------------------------------------------------------------- pipeline (E3e; DESIGN_E3 1, 2.1-2.2, 5)
+
+def planes_from_groups(groups, polygons=None):
+    """Discontinuities from the spacing-tool plane groups (stereonet._cluster_plane_groups, one per (set, D);
+    DESIGN_E3 1) -> dict(normals, offsets, set_ids, plane_ids, polygons, phi_deg, c_kpa).
+
+    groups: flat list over all sets (dicts with family_id, plane_id, normal, D). Normals are flipped
+    upward with their D (same plane n.x + D = 0). polygons: facet_polygons(groups) for actual
+    persistence, None = infinite persistence. phi_deg / c_kpa start NaN (= set / global value).
+    """
+    n = np.array([g["normal"] for g in groups], float).reshape(-1, 3)
+    D = np.array([g["D"] for g in groups], float)
+    s = np.where(n[:, 2] < 0, -1.0, 1.0) / np.linalg.norm(n, axis=1)
+    N = len(groups)
+    return dict(normals=n * s[:, None], offsets=D * s,
+                set_ids=np.array([g["family_id"] for g in groups], int),
+                plane_ids=np.array([g.get("plane_id", 0) for g in groups], int),
+                polygons=[None] * N if polygons is None else list(polygons),
+                phi_deg=np.full(N, np.nan), c_kpa=np.full(N, np.nan))
+
+
+def dip_dipdir(normal):
+    """(dip, dip direction) in degrees of a plane normal (x East, y North, z Up)."""
+    n = np.asarray(normal, float) / np.linalg.norm(normal)
+    n = n if n[2] >= 0 else -n
+    return float(np.degrees(np.arccos(min(n[2], 1.0)))), float(np.degrees(np.arctan2(n[0], n[1])) % 360.0)
+
+
+def _slope_face(block, P, tree, fallback):
+    """Local slope face of a block (DESIGN_E3 2.2): best-fit plane of the cloud points within r_face =
+    0.5 x block max Feret length (own choice, U40) of its GROUND faces, >= 10 points, else `fallback`.
+    shortcut: distance taken to the area-weighted centre of the GROUND faces, not to the faces themselves;
+    upgrade if long thin ground faces give wrong local faces."""
+    g = [f for f in block["faces"] if f["free"]]
+    n = fallback
+    if g:
+        r = 0.5 * pdist(np.vstack([f["polygon"] for f in block["faces"]])).max()
+        c = sum(f["area"] * f["polygon"].mean(axis=0) for f in g) / max(sum(f["area"] for f in g), 1e-300)
+        idx = tree.query_ball_point(c, r)
+        if len(idx) >= 10:
+            n = best_fit_plane(P[idx])[1]
+    return dip_dipdir(n)
+
+
+def find_blocks(points, disc, mode="plane", W=None, H_max=None, max_spacing=None, max_planes=MAX_PLANES,
+                max_pieces=MAX_PIECES, f_min=F_MIN, max_mesh_points=MAX_MESH_POINTS, progress=None):
+    """Closed blocks of a slope cloud (DESIGN_E3 2.1-2.4) -> (blocks, log).
+
+    Per window (make_windows, W / H_max from default_sizes): rock domain below the local ground,
+    subdivide by the planes that cut it, in mode "mesh" cut every piece by the window's ground mesh
+    (facet_export.mesh_points of at most max_mesh_points points, cut_by_ground_mesh), fuse_pieces
+    (actual persistence when disc["polygons"] are set), drop open blocks. Mode "mesh": the domain top
+    is the mean plane raised to the highest mesh point and its depth is H_max below the lowest one
+    (own choice, to confirm U62). A block found in several windows (same set of piece keys) is kept
+    from the window whose centre is closest to its centroid. Each block gets id (0..), slope_face
+    (dip, dipdir; _slope_face) and window. log: pieces_in_windows entries + n_blocks per window.
+    progress(percent, text) returning False raises stereonet.CalculationCancelledException.
+    """
+    if mode not in ("plane", "mesh"):
+        raise ValueError(f"mode must be 'plane' or 'mesh', not {mode!r}")
+    P = np.asarray(points, float)
+    W0, H0 = default_sizes(max_spacing)
+    W, H_max = W or W0, H_max or H0
+    tree, best, log = cKDTree(P), {}, []
+    windows = make_windows(P, W)
+    for k, win in enumerate(windows):
+        if progress is not None and progress(100.0 * k / len(windows), f"window {k + 1}/{len(windows)}") is False:
+            from stereonet import CalculationCancelledException  # lazy: stereonet pulls in matplotlib
+            raise CalculationCancelledException("cancelled")
+        Q = P[win["idx"]]
+        entry = dict(window=k, n_points=len(Q))
+        log.append(entry)
+        ground, h = best_fit_plane(Q), H_max
+        if mode == "mesh":
+            Q = Q[::-(-len(Q) // max_mesh_points)]
+            ground = best_fit_plane(Q)
+            V, T = mesh_points(Q)
+            w = (V - ground[0]) @ ground[1]
+            frame = (ground[0], np.array([*_plane_basis(ground[1]), ground[1]]))
+            ground, h = (ground[0] + w.max() * ground[1], ground[1]), H_max + np.ptp(w)
+        pieces = _window_pieces(win, ground, h, disc, max_planes, max_pieces, entry)
+        if pieces is None:
+            continue
+        if mode == "mesh":
+            pieces = [q for p in pieces for q in cut_by_ground_mesh(p, V, T, frame)]
+        blocks = [b for b in fuse_pieces(pieces, disc, f_min) if not b["open"]]
+        entry["n_blocks"] = len(blocks)
+        for b in blocks:
+            key = tuple(sorted({block_key(p, disc) for p in b["pieces"]}))
+            d = np.linalg.norm(b["centroid"] - win["centre"])
+            if key not in best or d < best[key][0]:
+                b["window"] = k
+                b["slope_face"] = _slope_face(b, P, tree, ground[1])
+                best[key] = (d, b)
+    blocks = [b for _, b in best.values()]
+    for i, b in enumerate(blocks):
+        b["id"] = i
+    return blocks, log
+
+
+def point_block_ids(points, blocks, tol=1e-6):
+    """Block id of each cloud point, -1 = none: the point satisfies every non-GROUND half-space of one of
+    the block's convex pieces within tol (m). GROUND rows are ignored because the cloud IS the ground
+    (best-fit or mesh, so points sit +- noise around it): a point counts for the block below or above it."""
+    P = np.asarray(points, float)
+    out = np.full(len(P), -1, int)
+    for b in blocks:
+        for p in b["pieces"]:
+            H = p["halfspaces"][p["labels"] != GROUND]
+            out[np.all(P @ H[:, :3].T + H[:, 3] <= tol * np.linalg.norm(H[:, :3], axis=1), axis=1)] = b["id"]
+    return out
+
+
+def block_mesh(block):
+    """(vertices (v, 3), triangles (t, 3)) of a block's closed surface: fan of each convex face fragment
+    (outward CCW, so the triangles face outward)."""
+    V, T, k = [], [], 0
+    for f in block["faces"]:
+        m = len(f["polygon"])
+        V.append(f["polygon"])
+        T += [(k, k + i, k + i + 1) for i in range(1, m - 1)]
+        k += m
+    return np.vstack(V), np.array(T, int).reshape(-1, 3)

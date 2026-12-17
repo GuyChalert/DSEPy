@@ -282,6 +282,62 @@ def planar_block(face=60.0, base=35.0, side_dip=80.0, back=80.0, dipdir=180.0, h
     return xyz, nrm, answers
 
 
+def slope_cut_cloud(xyz, ans, ground_id, joint_ids, half=10.0, step=0.2, trace=0.1, noise=0.0, seed=0):
+    """A planar rock cut through a generator's block, as DSE would see it (E3e pipeline test 10, smoke).
+
+    Points: square grid (side 2 half, spacing step) on the generator plane ground_id, centred on the
+    block, Gaussian noise `noise` (m) normal to it. Joint j = joint_ids[k] gets DS = k + 1, cl = 1 on the
+    grid points within `trace` of its plane, and A-D = plane FITTED on the generator points labelled j
+    (facet_export.best_fit_plane, D = -n.centroid): the DSE fields of the cut. Other points: DS = cl = 0.
+    Returns (points (n, 3), fields dict name -> (n,)) for FakeCloud.
+    """
+    from facet_export import _plane_basis, best_fit_plane
+    rng = np.random.default_rng(seed)
+    pl = ans["planes"][ground_id]
+    n0, p0 = plane_normal(pl["dip"], pl["dipdir"]), np.asarray(pl["point"], float)
+    c = ans["vertices"].mean(axis=0)
+    c = c - (n0 @ (c - p0)) * n0
+    u, v = _plane_basis(n0)
+    g = np.arange(-half, half + step / 2, step)
+    a, b = (m.ravel() for m in np.meshgrid(g, g))
+    P = c + a[:, None] * u + b[:, None] * v + rng.normal(0.0, noise, len(a))[:, None] * n0 if noise else \
+        c + a[:, None] * u + b[:, None] * v
+    F = {k: np.zeros(len(P)) for k in ("Discontinuity Set (DS)", "Cluster id (cl)", "A", "B", "C", "D")}
+    for k, j in enumerate(joint_ids):
+        pc, pn = best_fit_plane(xyz[ans["label"] == j])
+        on = np.abs(P @ pn - pn @ pc) < trace
+        F["Discontinuity Set (DS)"][on], F["Cluster id (cl)"][on] = k + 1, 1
+        for name, val in zip("ABCD", (*pn, -pn @ pc)):
+            F[name][on] = val
+    return P, F
+
+
+class FakeCloud:
+    """The slice of the pycc cloud API that stereonet._cluster_plane_groups and kinematics_cc read."""
+
+    class _SF:
+        def __init__(self, values):
+            self.values = values
+
+        def asArray(self):
+            return self.values
+
+    def __init__(self, points, fields):
+        self._p, self._names, self._sf = points, list(fields), [self._SF(np.asarray(v)) for v in fields.values()]
+
+    def points(self):
+        return self._p
+
+    def size(self):
+        return len(self._p)
+
+    def getScalarFieldIndexByName(self, name):
+        return self._names.index(name) if name in self._names else -1
+
+    def getScalarField(self, i):
+        return self._sf[i]
+
+
 def save_xyz(path, xyz, normals, label=None):
     """ASCII cloud CloudCompare opens directly: header '//X Y Z Nx Ny Nz [Label]'."""
     cols, names = [xyz, normals], "X Y Z Nx Ny Nz"

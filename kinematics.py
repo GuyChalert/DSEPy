@@ -24,8 +24,12 @@ originals: [V], content taken through the pages above.
 Numerical tolerances (tol 1e-9, parallel-plane 1e-12): own choice, float64 round-off guards (to confirm).
 """
 
+import logging
+
 import numpy as np
 from scipy.optimize import linprog
+
+LOG = logging.getLogger(__name__)
 
 PHI_DEFAULT = 30.0  # global friction angle (deg), c = 0; own choice (to confirm, U38 of DESIGN_E3)
 LAMBDA_DEFAULT = 20.0  # lateral limit (deg), [DipsP] default, [L4] slide 17; one value for planar and toppling (U38)
@@ -266,3 +270,32 @@ def block_mechanism(block, r=None, disc=None, set_props=None, default=(PHI_DEFAU
         mech = "stable"
     return dict(mechanism=mech, mode=mode, labels=[f["label"] for f in faces], slides=bool(slides),
                 topples=bool(topples))
+
+
+# ---------------------------------------------------------------- table rows (DESIGN_E3 5)
+
+def analyse_blocks(blocks, disc=None, unit_weight=26.0, set_props=None, default=(PHI_DEFAULT, 0.0)):
+    """One row per Block (find_blocks) for the Kinematics table: dict(id, sets, volume (m3), weight (kN),
+    slope_face, removable, mechanism, mode, error).
+
+    unit_weight (kN/m3): 26.0 as in the DESIGN_E3 5 signature (typical rock, own choice, to confirm U63);
+    it only scales r = (0, 0, -weight), the mechanism does not depend on it. Not removable (tapered) ->
+    mechanism "stable" (DESIGN_E3 2.6). A numerical failure of one block (removable's LP raises
+    RuntimeError, a singular solve) is logged and gives mechanism "error" with the message; the others go on.
+    """
+    rows = []
+    for b in blocks:
+        row = dict(id=b["id"], sets=b["sets"], volume=float(b["volume"]), weight=unit_weight * float(b["volume"]),
+                   slope_face=b.get("slope_face"), removable=None, mechanism="error", mode=None, error=None)
+        try:
+            row["removable"] = removable(b)
+            if row["removable"]:
+                r = block_mechanism(b, (0.0, 0.0, -row["weight"]), disc, set_props, default)
+                row.update(mechanism=r["mechanism"], mode=r["mode"]["mode"])
+            else:
+                row["mechanism"] = "stable"
+        except (RuntimeError, np.linalg.LinAlgError) as e:
+            row["error"] = str(e)
+            LOG.warning("block %s: %s", b["id"], e)
+        rows.append(row)
+    return rows
