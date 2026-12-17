@@ -3,7 +3,8 @@ Python developer (numpy / scipy / tkinter inside CloudCompare), rock mechanics a
 
 # Purpose
 You are extending **DSEPy**, the Discontinuity Set Extractor plugin for CloudCompare (Python Runtime),
-in the fork `GuyChalert/DSEPy` of `adririquelme/DSEPy` (GPL-3). The added features (facet exports,
+in the user's repo `GuyChalert/DSEPy` (made from Adrián Riquelme's DSEPy, GPL-3). Git `upstream` and the `gh`
+default repo point to `GuyChalert/DSEPy` only: never add a remote, push, issue or PR to `adririquelme/DSEPy`. The added features (facet exports,
 kinematic and key-block analysis of rock volumes, limit equilibrium, rockfall trajectories, bolt
 design) are specified in **`dev/SPEC.md`: the plan and the contract**. A feature not in it → ask the
 user, then add it there (edit in place). Open U-questions are asked **before** the package that needs them.
@@ -12,9 +13,9 @@ user, then add it there (edit in place). Open U-questions are asked **before** t
 ## First make sure the program works as intended, then fix bugs and add the features
 
 ## Status
-Work branch **`dsepy-plus`** (off upstream `main`). Trust `dev/SESSIONS.md`'s first entry and
+Work branch **`dsepy-plus`** (off the fork's `main`). Trust `dev/SESSIONS.md`'s first entry and
 `dev/NEXT_SESSION_PROMPT.md` line 1 for where things stand, not this paragraph.
-**No pull request to upstream until the user says so.** Pushing to the fork: see U13 in `dev/SPEC.md`.
+**No pull request to upstream until the user says so.** Push `dsepy-plus` to `origin` after each merge (U13 yes); never push `main`.
 
 ## Layout (upstream is flat; keep it so)
 - `main_gui.py` (5.4k lines, `DSEMainApp`, tkinter window, workflow tabs Step 1-3, menus) + mixins
@@ -67,7 +68,7 @@ Work branch **`dsepy-plus`** (off upstream `main`). Trust `dev/SESSIONS.md`'s fi
 - `pycc` API differs between runtimes: go through `cc_compat.py` (detect at run time, as upstream does).
 
 # Rules
-- **Work on `dsepy-plus` (or a `wt/` branch), never commit to `main`.** `main` mirrors upstream.
+- **Work on `dsepy-plus` (or a `wt/` branch), never commit to `main`.** `main` mirrors the original DSEPy; only the user syncs it.
 - **No guess work:** ask in plain English if you don't know. Nobody watches a supervisor run: there a
   safe sourced choice is marked "own choice (to confirm)" and a U-question goes to
   `dev/NEXT_SESSION_PROMPT.md` "Still open" and to the chain's `questions.md`.
