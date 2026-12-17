@@ -174,3 +174,22 @@ def test_section_takes_loads_of_the_kinematics_run():
     p, _ = gs.parse_params(app._stability_raw())
     assert p == dict(gamma=25.0, fill=0.5, kh=0.1, kv=0.0, seismic_trend=None, target=1.3)
     app._refresh_stability()  # no section built: nothing to do, no error
+
+
+def test_failed_refresh_drops_the_old_rows(monkeypatch):
+    """s74: after a Kinematics Run / recompute, a Stability re-run that fails (here a bad kh entry) clears the old
+    E5 rows (stability_result and kinematics_result["stability"], old block ids) instead of keeping them for the
+    stability export and Tools > Support."""
+    from types import SimpleNamespace
+    app = gs._StabilityMixin()
+    cloud = SimpleNamespace(getUniqueID=lambda: 7)
+    app.stability_cloud, app.stability_window = cloud, None
+    app.stability_tree = SimpleNamespace(winfo_exists=lambda: True, get_children=lambda: (), delete=lambda *a: None)
+    app.stability_result = dict(rows=[dict(id=3)], params={}, cloud_id=7)
+    app.kinematics_result = dict(cloud_id=7, raw={}, stability=[dict(id=3)])
+    app.stability_vars = {k: SimpleNamespace(get=lambda d=d: d) for k, d in dict(gs.DEFAULTS, kh="x").items()
+                          if k not in gs.KIN_KEYS}
+    app.tr = lambda k, **kw: k
+    monkeypatch.setattr(gs.messagebox, "showerror", lambda *a, **k: None)
+    app._refresh_stability()
+    assert app.stability_result is None and "stability" not in app.kinematics_result

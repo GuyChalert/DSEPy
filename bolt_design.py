@@ -198,7 +198,7 @@ def design_block(block, row, props, catalogue, params=None, bolt=None, goal="cos
         return []
     b = dict(BOLT_DEFAULTS, **(bolt or {}))
     fs_of = _fs_function(block, row, props, params)
-    cands = [r for r in catalogue if np.isfinite(r["yield_kN"])
+    cands = [r for r in catalogue if r["yield_kN"] > 0  # NaN / 0 yield: no design load (n = t / P_d)
              and (diameter_mm is None or abs(r["diameter_mm"] - diameter_mm) < 1e-6)
              and (type_text is None or type_text.lower() in r["type"].lower())]
     return sorted((design_option(block, row, fs_of, r, b) for r in cands), key=_sort_key(goal))
