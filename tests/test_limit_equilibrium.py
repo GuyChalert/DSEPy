@@ -261,3 +261,21 @@ def test_t12_water_methods():
     assert le.water_forces(b, "constant", pressures={7: 3.0}, set_ids=[7, 8]) == {0: 3.0, 1: 0.0}
     with pytest.raises(ValueError):
         le.water_forces(b, "nope")
+
+
+def test_auto_tension_crack_face(caplog):
+    """U64/U65: the vertical back joint of a planar prism is found as the crack (same water as crack=1, exact);
+    the user override wins (crack=None = no crack); a wedge without steep back face gets no crack (logged)."""
+    import logging
+    caplog.set_level(logging.INFO, logger="limit_equilibrium")
+    b = planar_prism(crack=_crack_distance(60.0, 50.0, 35.0, 14.0))
+    auto = le.water_forces(b, fill=0.5)
+    assert auto == le.water_forces(b, fill=0.5, crack=1)
+    assert "face 1 chosen automatically" in caplog.text
+    over = le.water_forces(b, fill=0.5, crack=None)
+    assert over[0] != pytest.approx(auto[0])  # override honoured: no crack face, read as a 2-joint block
+    assert "set by the user" in caplog.text
+    w = priest_wedge((47, 203), (52, 287), (5, 225), (60, 230), 6.7978)
+    assert le.find_crack_face(le.contact_faces(w)) is None
+    assert "no crack" in caplog.text
+    assert le.find_crack_face(le.contact_faces(planar_prism())) is None  # base only
