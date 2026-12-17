@@ -797,6 +797,20 @@
     "kinematics.cancelled": "Кинематика отменена.",
     "kinematics.error": "Ошибка кинематики: {error}",
     "kinematics.done": "Кинематика: блоков {count}, неустойчивых {unstable}, предельных {marginal}.",
+    "kinematics.col_jp": "Код JP",
+    "kinematics.col_kb": "Ключевой блок",
+    "kinematics.key_blocks": "Ключевые блоки...",
+    "keyblocks.title": "Ключевые блоки (теория блоков)",
+    "keyblocks.set_level": "Уровень систем: пирамиды трещин (свободная грань = плоскость облака)",
+    "keyblocks.summary": "Блоки по коду JP (без игнорируемых блоков)",
+    "keyblocks.sets": "Системы (цифры кода в этом порядке): {sets}    Свободная грань: {face}",
+    "keyblocks.empty": "Сначала выполните кинематику.",
+    "keyblocks.col_type": "Тип",
+    "keyblocks.col_mode": "Режим",
+    "keyblocks.col_class": "Класс",
+    "keyblocks.col_n": "Блоки",
+    "keyblocks.col_classes": "Классы",
+    "keyblocks.col_agree": "Как на уровне систем",
     "tip.tools.kinematics": "Находит скальные блоки, отсечённые плоскостями трещин и рельефом, их механизм разрушения и коэффициент запаса."
   }
 }

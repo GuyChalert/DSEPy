@@ -797,6 +797,20 @@
     "kinematics.cancelled": "Cinemática cancelada.",
     "kinematics.error": "A cinemática falhou: {error}",
     "kinematics.done": "Cinemática: {count} bloco(s), {unstable} instável(eis), {marginal} marginal(ais).",
+    "kinematics.col_jp": "Código JP",
+    "kinematics.col_kb": "Bloco-chave",
+    "kinematics.key_blocks": "Blocos-chave...",
+    "keyblocks.title": "Blocos-chave (teoria de blocos)",
+    "keyblocks.set_level": "Nível de famílias: pirâmides de juntas (face livre = plano da nuvem)",
+    "keyblocks.summary": "Blocos por código JP (blocos ignorados excluídos)",
+    "keyblocks.sets": "Famílias (dígitos do código nesta ordem): {sets}    Face livre: {face}",
+    "keyblocks.empty": "Execute primeiro a cinemática.",
+    "keyblocks.col_type": "Tipo",
+    "keyblocks.col_mode": "Modo",
+    "keyblocks.col_class": "Classe",
+    "keyblocks.col_n": "Blocos",
+    "keyblocks.col_classes": "Classes",
+    "keyblocks.col_agree": "Igual ao nível de famílias",
     "tip.tools.kinematics": "Encontra os blocos rochosos cortados pelos planos de descontinuidade e pelo terreno, o seu mecanismo de rotura e o fator de segurança."
   }
 }

@@ -797,6 +797,20 @@
     "kinematics.cancelled": "تم إلغاء الحركية.",
     "kinematics.error": "فشلت الحركية: {error}",
     "kinematics.done": "الحركية: {count} كتلة، {unstable} غير مستقرة، {marginal} حدّية.",
+    "kinematics.col_jp": "رمز JP",
+    "kinematics.col_kb": "كتلة مفتاحية",
+    "kinematics.key_blocks": "الكتل المفتاحية...",
+    "keyblocks.title": "الكتل المفتاحية (نظرية الكتل)",
+    "keyblocks.set_level": "مستوى المجموعات: أهرامات الفواصل (الوجه الحر = مستوى السحابة)",
+    "keyblocks.summary": "الكتل حسب رمز JP (دون الكتل المتجاهلة)",
+    "keyblocks.sets": "المجموعات (أرقام الرمز بهذا الترتيب): {sets}    الوجه الحر: {face}",
+    "keyblocks.empty": "شغّل الحركيات أولاً.",
+    "keyblocks.col_type": "النوع",
+    "keyblocks.col_mode": "النمط",
+    "keyblocks.col_class": "الفئة",
+    "keyblocks.col_n": "الكتل",
+    "keyblocks.col_classes": "الفئات",
+    "keyblocks.col_agree": "مثل مستوى المجموعات",
     "tip.tools.kinematics": "يجد الكتل الصخرية التي تقطعها مستويات الانقطاع وسطح الأرض، وآلية انهيارها ومعامل أمانها."
   }
 }

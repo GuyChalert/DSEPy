@@ -797,6 +797,20 @@
     "kinematics.cancelled": "Cinematica annullata.",
     "kinematics.error": "Cinematica non riuscita: {error}",
     "kinematics.done": "Cinematica: {count} blocco/i, {unstable} instabile/i, {marginal} marginale/i.",
+    "kinematics.col_jp": "Codice JP",
+    "kinematics.col_kb": "Blocco chiave",
+    "kinematics.key_blocks": "Blocchi chiave...",
+    "keyblocks.title": "Blocchi chiave (teoria dei blocchi)",
+    "keyblocks.set_level": "Livello famiglie: piramidi di giunti (faccia libera = piano della nuvola)",
+    "keyblocks.summary": "Blocchi per codice JP (blocchi ignorati esclusi)",
+    "keyblocks.sets": "Famiglie (cifre del codice in quest'ordine): {sets}    Faccia libera: {face}",
+    "keyblocks.empty": "Eseguire prima la cinematica.",
+    "keyblocks.col_type": "Tipo",
+    "keyblocks.col_mode": "Modo",
+    "keyblocks.col_class": "Classe",
+    "keyblocks.col_n": "Blocchi",
+    "keyblocks.col_classes": "Classi",
+    "keyblocks.col_agree": "Come il livello famiglie",
     "tip.tools.kinematics": "Trova i blocchi di roccia tagliati dai piani di discontinuità e dal terreno, il loro meccanismo di rottura e il fattore di sicurezza."
   }
 }

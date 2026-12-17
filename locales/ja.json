@@ -797,6 +797,20 @@
     "kinematics.cancelled": "運動学的解析を中止しました。",
     "kinematics.error": "運動学的解析に失敗しました: {error}",
     "kinematics.done": "運動学的解析: 岩塊 {count} 個、不安定 {unstable}、限界 {marginal}。",
+    "kinematics.col_jp": "JPコード",
+    "kinematics.col_kb": "キーブロック",
+    "kinematics.key_blocks": "キーブロック...",
+    "keyblocks.title": "キーブロック (ブロック理論)",
+    "keyblocks.set_level": "セットレベル: 節理ピラミッド (自由面 = 点群の平面)",
+    "keyblocks.summary": "JPコード別ブロック (無視したブロックを除く)",
+    "keyblocks.sets": "セット (コードの桁はこの順): {sets}    自由面: {face}",
+    "keyblocks.empty": "先にキネマティクスを実行してください。",
+    "keyblocks.col_type": "タイプ",
+    "keyblocks.col_mode": "モード",
+    "keyblocks.col_class": "クラス",
+    "keyblocks.col_n": "ブロック",
+    "keyblocks.col_classes": "クラス",
+    "keyblocks.col_agree": "セットレベルと一致",
     "tip.tools.kinematics": "不連続面と地表面で切り出される岩塊、その破壊メカニズムと安全率を求めます。"
   }
 }

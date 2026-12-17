@@ -797,6 +797,20 @@
     "kinematics.cancelled": "Kinematiikka peruttu.",
     "kinematics.error": "Kinematiikka epäonnistui: {error}",
     "kinematics.done": "Kinematiikka: {count} lohkare(tta), {unstable} epävakaata, {marginal} rajatapausta.",
+    "kinematics.col_jp": "JP-koodi",
+    "kinematics.col_kb": "Avainlohko",
+    "kinematics.key_blocks": "Avainlohkot...",
+    "keyblocks.title": "Avainlohkot (lohkoteoria)",
+    "keyblocks.set_level": "Ryhmätaso: rakopyramidit (vapaa pinta = pilven taso)",
+    "keyblocks.summary": "Lohkot JP-koodeittain (ohitetut lohkot pois)",
+    "keyblocks.sets": "Ryhmät (koodin numerot tässä järjestyksessä): {sets}    Vapaa pinta: {face}",
+    "keyblocks.empty": "Suorita ensin kinematiikka.",
+    "keyblocks.col_type": "Tyyppi",
+    "keyblocks.col_mode": "Tila",
+    "keyblocks.col_class": "Luokka",
+    "keyblocks.col_n": "Lohkot",
+    "keyblocks.col_classes": "Luokat",
+    "keyblocks.col_agree": "Sama kuin ryhmätaso",
     "tip.tools.kinematics": "Etsii rakotasojen ja maanpinnan rajaamat kalliolohkareet, niiden murtumismekanismin ja varmuuskertoimen."
   }
 }

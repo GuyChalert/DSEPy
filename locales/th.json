@@ -797,6 +797,20 @@
     "kinematics.cancelled": "ยกเลิกจลนศาสตร์แล้ว",
     "kinematics.error": "จลนศาสตร์ล้มเหลว: {error}",
     "kinematics.done": "จลนศาสตร์: {count} ก้อน, ไม่เสถียร {unstable}, ก้ำกึ่ง {marginal}",
+    "kinematics.col_jp": "รหัส JP",
+    "kinematics.col_kb": "บล็อกหลัก",
+    "kinematics.key_blocks": "บล็อกหลัก...",
+    "keyblocks.title": "บล็อกหลัก (ทฤษฎีบล็อก)",
+    "keyblocks.set_level": "ระดับชุด: พีระมิดรอยแตก (หน้าอิสระ = ระนาบของกลุ่มจุด)",
+    "keyblocks.summary": "บล็อกตามรหัส JP (ไม่รวมบล็อกที่ละเว้น)",
+    "keyblocks.sets": "ชุด (ตัวเลขของรหัสตามลำดับนี้): {sets}    หน้าอิสระ: {face}",
+    "keyblocks.empty": "เรียกใช้จลนศาสตร์ก่อน",
+    "keyblocks.col_type": "ชนิด",
+    "keyblocks.col_mode": "โหมด",
+    "keyblocks.col_class": "ประเภท",
+    "keyblocks.col_n": "บล็อก",
+    "keyblocks.col_classes": "ประเภท",
+    "keyblocks.col_agree": "เหมือนระดับชุด",
     "tip.tools.kinematics": "ค้นหาก้อนหินที่ถูกตัดโดยระนาบความไม่ต่อเนื่องและผิวดิน กลไกการวิบัติ และค่าความปลอดภัย"
   }
 }

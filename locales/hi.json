@@ -797,6 +797,20 @@
     "kinematics.cancelled": "काइनेमेटिक्स रद्द किया गया।",
     "kinematics.error": "काइनेमेटिक्स विफल: {error}",
     "kinematics.done": "काइनेमेटिक्स: {count} खंड, {unstable} अस्थिर, {marginal} सीमांत।",
+    "kinematics.col_jp": "JP कोड",
+    "kinematics.col_kb": "कुंजी ब्लॉक",
+    "kinematics.key_blocks": "कुंजी ब्लॉक...",
+    "keyblocks.title": "कुंजी ब्लॉक (ब्लॉक सिद्धांत)",
+    "keyblocks.set_level": "सेट स्तर: जोड़ पिरामिड (मुक्त सतह = क्लाउड तल)",
+    "keyblocks.summary": "JP कोड के अनुसार ब्लॉक (अनदेखे ब्लॉक छोड़े गए)",
+    "keyblocks.sets": "सेट (कोड के अंक इस क्रम में): {sets}    मुक्त सतह: {face}",
+    "keyblocks.empty": "पहले किनेमैटिक्स चलाएँ।",
+    "keyblocks.col_type": "प्रकार",
+    "keyblocks.col_mode": "मोड",
+    "keyblocks.col_class": "वर्ग",
+    "keyblocks.col_n": "ब्लॉक",
+    "keyblocks.col_classes": "वर्ग",
+    "keyblocks.col_agree": "सेट स्तर के समान",
     "tip.tools.kinematics": "असंततता समतलों और भूमि से कटे चट्टान खंड, उनका विफलता तंत्र और सुरक्षा कारक खोजता है।"
   }
 }

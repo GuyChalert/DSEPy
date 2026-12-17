@@ -797,6 +797,20 @@
     "kinematics.cancelled": "運動學分析已取消。",
     "kinematics.error": "運動學分析失敗：{error}",
     "kinematics.done": "運動學分析：{count} 個岩塊，{unstable} 個不穩定，{marginal} 個臨界。",
+    "kinematics.col_jp": "JP 代碼",
+    "kinematics.col_kb": "關鍵塊",
+    "kinematics.key_blocks": "關鍵塊...",
+    "keyblocks.title": "關鍵塊 (塊體理論)",
+    "keyblocks.set_level": "組級: 節理錐 (自由面 = 點雲平面)",
+    "keyblocks.summary": "依 JP 代碼的塊體 (不含已忽略塊體)",
+    "keyblocks.sets": "節理組 (代碼位依此順序): {sets}    自由面: {face}",
+    "keyblocks.empty": "請先執行運動學分析。",
+    "keyblocks.col_type": "類型",
+    "keyblocks.col_mode": "模式",
+    "keyblocks.col_class": "類別",
+    "keyblocks.col_n": "塊體",
+    "keyblocks.col_classes": "類別",
+    "keyblocks.col_agree": "與組級相同",
     "tip.tools.kinematics": "尋找被不連續面與地表面切割的岩塊、其破壞機制與安全係數。"
   }
 }

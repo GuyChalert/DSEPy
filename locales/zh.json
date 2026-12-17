@@ -797,6 +797,20 @@
     "kinematics.cancelled": "运动学分析已取消。",
     "kinematics.error": "运动学分析失败：{error}",
     "kinematics.done": "运动学分析：{count} 个岩块，{unstable} 个不稳定，{marginal} 个临界。",
+    "kinematics.col_jp": "JP 代码",
+    "kinematics.col_kb": "关键块",
+    "kinematics.key_blocks": "关键块...",
+    "keyblocks.title": "关键块 (块体理论)",
+    "keyblocks.set_level": "组级: 节理锥 (自由面 = 点云平面)",
+    "keyblocks.summary": "按 JP 代码的块体 (不含已忽略块体)",
+    "keyblocks.sets": "节理组 (代码位按此顺序): {sets}    自由面: {face}",
+    "keyblocks.empty": "请先运行运动学分析。",
+    "keyblocks.col_type": "类型",
+    "keyblocks.col_mode": "模式",
+    "keyblocks.col_class": "类别",
+    "keyblocks.col_n": "块体",
+    "keyblocks.col_classes": "类别",
+    "keyblocks.col_agree": "与组级相同",
     "tip.tools.kinematics": "查找被结构面和地表面切割的岩块、其破坏机制和安全系数。"
   }
 }

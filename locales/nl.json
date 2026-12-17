@@ -797,6 +797,20 @@
     "kinematics.cancelled": "Kinematica geannuleerd.",
     "kinematics.error": "Kinematica mislukt: {error}",
     "kinematics.done": "Kinematica: {count} blok(ken), {unstable} instabiel, {marginal} marginaal.",
+    "kinematics.col_jp": "JP-code",
+    "kinematics.col_kb": "Sleutelblok",
+    "kinematics.key_blocks": "Sleutelblokken...",
+    "keyblocks.title": "Sleutelblokken (bloktheorie)",
+    "keyblocks.set_level": "Setniveau: kluftpiramides (vrij vlak = vlak van de wolk)",
+    "keyblocks.summary": "Blokken per JP-code (genegeerde blokken weggelaten)",
+    "keyblocks.sets": "Sets (cijfers van de code in deze volgorde): {sets}    Vrij vlak: {face}",
+    "keyblocks.empty": "Voer eerst de kinematica uit.",
+    "keyblocks.col_type": "Type",
+    "keyblocks.col_mode": "Modus",
+    "keyblocks.col_class": "Klasse",
+    "keyblocks.col_n": "Blokken",
+    "keyblocks.col_classes": "Klassen",
+    "keyblocks.col_agree": "Gelijk aan setniveau",
     "tip.tools.kinematics": "Zoekt de rotsblokken die door de discontinuïteitsvlakken en het maaiveld worden gesneden, hun bezwijkmechanisme en hun veiligheidsfactor."
   }
 }

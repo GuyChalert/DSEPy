@@ -797,6 +797,20 @@
     "kinematics.cancelled": "Cinemàtica cancel·lada.",
     "kinematics.error": "La cinemàtica ha fallat: {error}",
     "kinematics.done": "Cinemàtica: {count} bloc(s), {unstable} inestable(s), {marginal} marginal(s).",
+    "kinematics.col_jp": "Codi JP",
+    "kinematics.col_kb": "Bloc clau",
+    "kinematics.key_blocks": "Blocs clau...",
+    "keyblocks.title": "Blocs clau (teoria de blocs)",
+    "keyblocks.set_level": "Nivell de famílies: piràmides de juntes (cara lliure = pla del núvol)",
+    "keyblocks.summary": "Blocs per codi JP (blocs ignorats exclosos)",
+    "keyblocks.sets": "Famílies (dígits del codi en aquest ordre): {sets}    Cara lliure: {face}",
+    "keyblocks.empty": "Executeu primer la cinemàtica.",
+    "keyblocks.col_type": "Tipus",
+    "keyblocks.col_mode": "Mode",
+    "keyblocks.col_class": "Classe",
+    "keyblocks.col_n": "Blocs",
+    "keyblocks.col_classes": "Classes",
+    "keyblocks.col_agree": "Igual que el nivell de famílies",
     "tip.tools.kinematics": "Cerca els blocs de roca tallats pels plans de discontinuïtat i el terreny, el seu mecanisme de trencament i el seu factor de seguretat."
   }
 }

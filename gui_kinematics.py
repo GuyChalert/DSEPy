@@ -7,6 +7,9 @@ Pure parts (parse_params, block_fs, compute_rows, table_values) have no Tk / pyc
 Defaults: phi 30 deg, c 0 (U38), unit weight 27 kN/m3 (U44/U63), target FS 1.5 + 'marginal' (U10/U45),
 time budget 120 s per window or none (U73), minimum block thickness 0.01 m, infinite persistence only (U76),
 ground plane or mesh (U62/U81), tension crack auto or user face (U65), water dry by default (fill 0, U44).
+E4c (SPEC E4, U9 both levels): a "Key blocks..." window (key_blocks, jp_values, summary_values) with the set-level
+joint pyramids of the cloud's sets under its free face and the per-JP-code summary of the E3 blocks; the block
+table gets JP code and key-block class columns (keyblock.check_blocks on the stored run, no block recompute).
 E3g (stereogram, 3D painting, volume plot) is not here.
 """
 
@@ -16,9 +19,11 @@ import numpy as np
 import tkinter as tk
 from tkinter import font as tkfont, messagebox, simpledialog, ttk
 
+import keyblock
 import kinematics
 import limit_equilibrium as le
 import rock_blocks
+from facet_export import best_fit_plane
 
 LOG = logging.getLogger(__name__)
 
@@ -27,7 +32,9 @@ DEFAULTS = dict(persistence="infinite", ground="plane", phi="30", c="0", gamma="
 ENTRIES = (("phi", "kinematics.phi"), ("c", "kinematics.c"), ("gamma", "kinematics.gamma"),
            ("target", "kinematics.target"), ("W", "kinematics.window"), ("H_max", "kinematics.depth"),
            ("budget", "kinematics.budget"), ("min_thickness", "kinematics.min_thickness"), ("fill", "kinematics.fill"))
-COLUMNS = ("ignore", "id", "volume", "mechanism", "fs", "status", "sets", "crack")
+COLUMNS = ("ignore", "id", "volume", "mechanism", "fs", "status", "sets", "crack", "jp", "kb")
+JP_COLUMNS = ("jp", "type", "mode", "fs", "class")  # set-level table (keyblock.analyse_sets)
+SUMMARY_COLUMNS = ("jp", "n", "volume", "classes", "agree")  # per JP code (keyblock.summary)
 
 
 def _number(raw, key, lo=None, hi=None, blank=False, strict_lo=False):
@@ -110,12 +117,46 @@ def crack_text(label, disc):
     return "-" if label is None else f"{int(label)} (J{int(disc['set_ids'][label])})"
 
 
-def table_values(row, ignored, disc):
-    """Treeview values in COLUMNS order. FS: 2 decimals, inf as '∞', not computed as '-'."""
-    FS = row.get("FS", np.nan)
-    fs = "-" if np.isnan(FS) else "∞" if np.isinf(FS) else f"{FS:.2f}"
-    return ("☑" if ignored else "☐", row["id"], f"{row['volume']:.4g}", row["mechanism"], fs, row["status"],
-            ", ".join(f"J{int(s)}" for s in row["sets"]), crack_text(row.get("crack"), disc))
+def fs_text(FS):
+    """FS: 2 decimals, inf as '∞', not computed (NaN / None) as '-'."""
+    return "-" if FS is None or np.isnan(FS) else "∞" if np.isinf(FS) else f"{FS:.2f}"
+
+
+def table_values(row, ignored, disc, kb=None):
+    """Treeview values in COLUMNS order; kb: the block's keyblock.check_blocks dict (JP code, class) or None."""
+    return ("☑" if ignored else "☐", row["id"], f"{row['volume']:.4g}", row["mechanism"], fs_text(row.get("FS", np.nan)),
+            row["status"], ", ".join(f"J{int(s)}" for s in row["sets"]), crack_text(row.get("crack"), disc),
+            *((kb["code"], kb["cls"]) if kb else ("", "")))
+
+
+def free_face(points):
+    """Set-level free face (dip, dipdir) = best-fit plane of the whole cloud, rock below (the frame plane of
+    rock_blocks.make_windows): own choice (to confirm, U133)."""
+    return rock_blocks.dip_dipdir(best_fit_plane(np.asarray(points, dtype=np.float64))[1])
+
+
+def key_blocks(blocks, rows, disc, p, set_props=None, face=None):
+    """E4 on a stored run (U9 both levels): {sets {id: (dip, dipdir, phi)}, face, jps (analyse_sets, one per
+    code, digit order = sorted set ids), checked {block id: check_blocks dict}}. E5 FS of the rows is passed to
+    check_blocks (NaN = not computed, left out); set phi = the per-set override or the global phi."""
+    fs = {r["id"]: r["FS"] for r in rows if not np.isnan(r.get("FS", np.nan))}
+    checked = keyblock.check_blocks(blocks, rows, disc, fs, set_props, p["phi"])
+    sets = keyblock.set_orientations(disc, set_props, p["phi"])
+    # shortcut: 2^n JPs, fine to n ~ 10 sets (2 small LPs each); upgrade = only the codes the blocks carry
+    jps = keyblock.analyse_sets(list(sets.values()), [face]) if sets and face is not None else []
+    return dict(sets=sets, face=face, jps=jps, checked={c["id"]: c for c in checked})
+
+
+def jp_values(jp):
+    """Set-level table row in JP_COLUMNS order (mode label as Goodman 1995 Fig. 26: '0' lifting, '13' sets 1+3,
+    '-' no mode; empty when the JP is not removable)."""
+    return (jp["code"], jp["type"], jp["label"], fs_text(jp["fs"]) if jp["type"] == "removable" else "-", jp["cls"])
+
+
+def summary_values(entry):
+    """keyblock.summary entry -> row in SUMMARY_COLUMNS order (classes as 'key block 2, stable 1')."""
+    return (entry["code"], entry["n"], f"{entry['volume']:.4g}",
+            ", ".join(f"{k} {n}" for k, n in sorted(entry["counts"].items())), f"{entry['n_agree']}/{entry['n']}")
 
 
 def previous_run(res, cloud_id):
@@ -168,13 +209,15 @@ class _KinematicsMixin:
         for w in par.winfo_children():  # Enter in the parameters runs (as facet export), not in the table
             w.bind("<Return>", run)
         button.focus_set()
-        button.grid(row=3 + len(entries) // 2, column=0, columnspan=4, pady=8)
+        button.grid(row=3 + len(entries) // 2, column=0, columnspan=2, pady=8)
+        tk.Button(par, text=self.tr("kinematics.key_blocks"), width=16, command=self._open_key_blocks
+                  ).grid(row=3 + len(entries) // 2, column=2, columnspan=2, pady=8)
 
         frame = tk.Frame(win)
         frame.pack(fill=tk.BOTH, expand=True, padx=8, pady=(0, 8))
         tree = ttk.Treeview(frame, columns=COLUMNS, show="headings", height=12)
         em = tkfont.nametofont("TkDefaultFont").measure("0")  # widths in characters (CLAUDE.md: font-relative UI)
-        for col, chars in zip(COLUMNS, (7, 6, 10, 16, 7, 9, 12, 12)):
+        for col, chars in zip(COLUMNS, (7, 6, 10, 16, 7, 9, 12, 12, 8, 18)):
             tree.heading(col, text=self.tr(f"kinematics.col_{col}"))
             tree.column(col, width=chars * em, anchor="center")
         scroll = ttk.Scrollbar(frame, orient="vertical", command=tree.yview)
@@ -209,6 +252,7 @@ class _KinematicsMixin:
                 np.asarray(cloud.points(), dtype=np.float64), disc, mode=p["mode"], W=p["W"], H_max=p["H_max"],
                 window_budget_s=p["window_budget_s"], progress=dlg.update_progress)
             rows = compute_rows(blocks, disc, p)
+            face = free_face(cloud.points())
         except stereonet.CalculationCancelledException:
             self.log(self.tr("kinematics.cancelled"))
             return
@@ -221,7 +265,8 @@ class _KinematicsMixin:
                 dlg.close()
         # stored for E4-E7 (DESIGN_E3 5)
         self.kinematics_result = dict(blocks=blocks, rows=rows, ignored=set(), disc=disc, params=p, raw=raw,
-                                      set_props={}, cracks={}, log=wlog, cloud_id=cloud.getUniqueID())
+                                      set_props={}, cracks={}, log=wlog, cloud_id=cloud.getUniqueID(), face=face)
+        self._update_key_blocks()
         self._fill_kinematics_table()
         status = [r["status"] for r in rows]
         self.log(self.tr("kinematics.done", count=len(rows), unstable=status.count("unstable"),
@@ -235,7 +280,8 @@ class _KinematicsMixin:
         tree.delete(*tree.get_children())
         for r in res["rows"]:
             iid = str(r["id"])
-            tree.insert("", tk.END, iid=iid, values=table_values(r, r["id"] in res["ignored"], res["disc"]))
+            kb = (res.get("kb") or {}).get("checked", {}).get(r["id"])
+            tree.insert("", tk.END, iid=iid, values=table_values(r, r["id"] in res["ignored"], res["disc"], kb))
         keep = [i for i in sel if tree.exists(i)] or tree.get_children()[:1]  # first row selected after a run
         tree.selection_set(keep)
         if keep:
@@ -254,6 +300,7 @@ class _KinematicsMixin:
         for r in self._selected_rows():
             res["ignored"] ^= {r["id"]}
         self._fill_kinematics_table()
+        self._fill_key_blocks()
 
     def _kinematics_menu(self, event):
         res, tree = getattr(self, "kinematics_result", None), self.kinematics_tree
@@ -309,4 +356,68 @@ class _KinematicsMixin:
     def _recompute_kinematics(self):
         res = self.kinematics_result
         res["rows"] = compute_rows(res["blocks"], res["disc"], res["params"], res["set_props"], res["cracks"])
+        self._update_key_blocks()
         self._fill_kinematics_table()
+
+    def _update_key_blocks(self):
+        """E4 on the stored run (no block recompute); a failure leaves the E3 table as it is."""
+        res = self.kinematics_result
+        try:
+            res["kb"] = key_blocks(res["blocks"], res["rows"], res["disc"], res["params"], res["set_props"], res.get("face"))
+        except Exception as exc:
+            res["kb"] = None
+            self.log(self.tr("kinematics.error", error=exc))
+        self._fill_key_blocks()
+
+    def _open_key_blocks(self):
+        old = getattr(self, "key_blocks_window", None)
+        if old is not None and old.winfo_exists():
+            old.lift()
+            return
+        win = tk.Toplevel(self.kinematics_window)
+        win.title(self.tr("keyblocks.title"))
+        win.transient(self.kinematics_window)
+        self.key_blocks_window = win
+        self.key_blocks_label = tk.Label(win, justify=tk.LEFT, anchor="w")
+        self.key_blocks_label.pack(fill=tk.X, padx=8, pady=(6, 0))
+        em = tkfont.nametofont("TkDefaultFont").measure("0")
+        trees = []
+        for title, cols, widths, height in (
+                ("keyblocks.set_level", JP_COLUMNS, (8, 10, 6, 7, 18), 8),
+                ("keyblocks.summary", SUMMARY_COLUMNS, (8, 7, 10, 34, 8), 6)):
+            box = ttk.LabelFrame(win, text=" " + self.tr(title) + " ")
+            box.pack(fill=tk.BOTH, expand=True, padx=8, pady=6)
+            tree = ttk.Treeview(box, columns=cols, show="headings", height=height)
+            for col, chars in zip(cols, widths):
+                key = {"jp": "kinematics.col_jp", "fs": "kinematics.col_fs", "volume": "kinematics.col_volume"}
+                tree.heading(col, text=self.tr(key.get(col, f"keyblocks.col_{col}")))
+                tree.column(col, width=chars * em, anchor="center")
+            scroll = ttk.Scrollbar(box, orient="vertical", command=tree.yview)
+            tree.configure(yscrollcommand=scroll.set)
+            tree.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+            scroll.pack(side=tk.RIGHT, fill=tk.Y)
+            trees.append(tree)
+        self.key_blocks_trees = trees
+        win.bind("<Escape>", lambda _e: win.destroy())
+        trees[0].focus_set()
+        self._fill_key_blocks()
+
+    def _fill_key_blocks(self):
+        win, res = getattr(self, "key_blocks_window", None), getattr(self, "kinematics_result", None)
+        if win is None or not win.winfo_exists():
+            return
+        jp_tree, sum_tree = self.key_blocks_trees
+        for t in self.key_blocks_trees:
+            t.delete(*t.get_children())
+        kb = (res or {}).get("kb")
+        if not kb:
+            self.key_blocks_label.config(text=self.tr("keyblocks.empty"))
+            return
+        face = "-" if kb["face"] is None else "{:.0f}/{:03.0f}".format(*kb["face"])
+        sets = "  ".join(f"J{s} {d:.0f}/{a:03.0f} φ{phi:g}" for s, (d, a, phi) in kb["sets"].items())
+        self.key_blocks_label.config(text=self.tr("keyblocks.sets", sets=sets, face=face))
+        for jp in kb["jps"]:
+            jp_tree.insert("", tk.END, values=jp_values(jp))
+        kept = [c for i, c in kb["checked"].items() if i not in res["ignored"]]  # ignored blocks left out
+        for e in keyblock.summary(kept):
+            sum_tree.insert("", tk.END, values=summary_values(e))

@@ -797,6 +797,20 @@
     "kinematics.cancelled": "Kinematik abgebrochen.",
     "kinematics.error": "Kinematik fehlgeschlagen: {error}",
     "kinematics.done": "Kinematik: {count} Block/Blöcke, {unstable} instabil, {marginal} grenzwertig.",
+    "kinematics.col_jp": "JP-Code",
+    "kinematics.col_kb": "Schlüsselblock",
+    "kinematics.key_blocks": "Schlüsselblöcke...",
+    "keyblocks.title": "Schlüsselblöcke (Blocktheorie)",
+    "keyblocks.set_level": "Scharebene: Kluftpyramiden (freie Fläche = Wolkenebene)",
+    "keyblocks.summary": "Blöcke nach JP-Code (ignorierte Blöcke ausgenommen)",
+    "keyblocks.sets": "Scharen (Ziffern des Codes in dieser Reihenfolge): {sets}    Freie Fläche: {face}",
+    "keyblocks.empty": "Zuerst die Kinematik ausführen.",
+    "keyblocks.col_type": "Typ",
+    "keyblocks.col_mode": "Modus",
+    "keyblocks.col_class": "Klasse",
+    "keyblocks.col_n": "Blöcke",
+    "keyblocks.col_classes": "Klassen",
+    "keyblocks.col_agree": "Wie Scharebene",
     "tip.tools.kinematics": "Findet die Felsblöcke, die von den Trennflächen und dem Gelände geschnitten werden, ihren Versagensmechanismus und ihre Sicherheit."
   }
 }

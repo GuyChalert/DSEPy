@@ -797,6 +797,20 @@
     "kinematics.cancelled": "Kinematik iptal edildi.",
     "kinematics.error": "Kinematik başarısız: {error}",
     "kinematics.done": "Kinematik: {count} blok, {unstable} duraysız, {marginal} sınırda.",
+    "kinematics.col_jp": "JP kodu",
+    "kinematics.col_kb": "Anahtar blok",
+    "kinematics.key_blocks": "Anahtar bloklar...",
+    "keyblocks.title": "Anahtar bloklar (blok teorisi)",
+    "keyblocks.set_level": "Takım düzeyi: eklem piramitleri (serbest yüz = bulut düzlemi)",
+    "keyblocks.summary": "JP koduna göre bloklar (yok sayılan bloklar hariç)",
+    "keyblocks.sets": "Takımlar (kod basamakları bu sırada): {sets}    Serbest yüz: {face}",
+    "keyblocks.empty": "Önce kinematiği çalıştırın.",
+    "keyblocks.col_type": "Tür",
+    "keyblocks.col_mode": "Mod",
+    "keyblocks.col_class": "Sınıf",
+    "keyblocks.col_n": "Bloklar",
+    "keyblocks.col_classes": "Sınıflar",
+    "keyblocks.col_agree": "Takım düzeyiyle aynı",
     "tip.tools.kinematics": "Süreksizlik düzlemleri ve arazi ile kesilen kaya bloklarını, kırılma mekanizmalarını ve güvenlik katsayılarını bulur."
   }
 }
