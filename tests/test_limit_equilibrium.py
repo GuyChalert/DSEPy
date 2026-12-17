@@ -49,8 +49,8 @@ def test_t2_watts_west(c, phi, rocplane, watts_west):
 def priest_wedge(j1, j2, upper, slope, height):
     """Tetrahedral wedge, toe at the origin, labels J1 = 0, J2 = 1, slope and upper faces free.
 
-    SWedge "wedge height" is read as the height of the corner J1 / slope / upper face above the toe:
-    own inference, checked by the published volumes of both problems (1e-3).
+    SWedge "wedge height" = height of the corner J1 / slope / upper face above the toe (user answer U50),
+    checked by the published volumes of both problems (1e-3).
     """
     N = np.array([plane_normal(*j1), plane_normal(*j2), plane_normal(*slope), plane_normal(*upper)])
     def build(h):
