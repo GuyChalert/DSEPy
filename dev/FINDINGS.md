@@ -1,5 +1,9 @@
 # DSEPy-plus findings (newest § on top, simple words)
 
+## §39 Bolt price file saved by Excel (s74)
+- If you edit your bolt price file in Excel, Excel may add a hidden mark at the start of the file or use ';' between columns. DSEPy now reads both. Before s74, saving a price could wipe the bar names in that file.
+- Still open: blocks found in mesh mode use only the largest single ground triangle for bolt heads, so bolts often "do not fit" (U179). Prices in other currencies are counted as EUR (U180).
+
 ## §38 Too much bolt force can make a block less safe (s70)
 - In the limit-equilibrium model, a bolt force much bigger than needed pushes the block up the slope, so FS falls again (test: 2 x 440 kN gave FS 1.33 instead of >= 1.5). E7 therefore locks each bolt off at the needed force divided by the bolt count, never above its design load.
 

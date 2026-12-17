@@ -54,6 +54,7 @@ All notable changes to DSEPy are documented in this file.
 
 ### Fixed
 
+- Bolt price file saved by Excel (UTF-8 BOM, ';' separator, decimal comma) is read correctly and no longer damaged by Set price.
 - Rockfall source list shows E5 for blocks the Stability check found unstable.
 - Kinematics table: a block whose analysis failed now shows 'unknown' instead of 'stable'.
 - Kinematics window: opening it on another cloud no longer shows the previous cloud's blocks.

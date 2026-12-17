@@ -44,13 +44,15 @@ Slow tests run again (fast core s42): full suite incl. slow ~6 min.
 - s71: docs.
 - s72: E7b Support window + CSV/DXF exports (walk written, not run). Merged; FULL suite 367 passed.
 - s73: docs.
+- s74: review 0b2416d..s72 (6 fixes: Excel bolt catalogue, atomic write, zero yield, stale Stability rows). Merged; FULL suite 372 passed.
+- s75: docs.
 
 ## Queue
 Note: RAM on this PC has stayed below the floors all day: no CloudCompare walk or smoke has run since s7; GUI slices end with 'walk written, not run'.
-1. (running s74) Review-and-fix over 0b2416d..(s72 merge) (Stability section, E7a, E7b).
+1. (running s76) U179 own choice: bolt heads on all roughly coplanar GROUND faces (mesh-mode blocks).
 2. RAM-gated agent walks E0/E1/E2/E3f/E4c/E6d/E3g/E5d/E7b + smoke_rockfall whenever the floor holds (all day: 1.5-2.2 GB available, ~5 GB headroom; floor 2 GB / 6 GB).
 3. E8 simplify + speed + upstream-locale quality pass (U110) — after the user has reviewed the open GUI choices (U148, U165-U169, U175-U178) or a walk has run; delete FAST_CORE=False one release after (U103).
 4. E6e rigid body later.
 
 ## Still open
-- U81, U85-U91, U93-U95, U97-U102, U104, U106, U111, U113-U116, U121-U129, U131-U151, U153-U162, U165-U169, U171-U178 (U117-U120, U152, U163, U164, U170 unused). Next free U number: U181 (U179-U180 given to s74).
+- U81, U85-U91, U93-U95, U97-U102, U104, U106, U111, U113-U116, U121-U129, U131-U151, U153-U162, U165-U169, U171-U180 (U117-U120, U152, U163, U164, U170 unused). Next free U number: U183 (U181-U182 given to s76).

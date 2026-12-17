@@ -537,3 +537,5 @@ CloudCompare → agent walk → docs.
 - U176 (s72) Quote request per maker uses that maker's best bar per block. OK?
 - U177 (s72) One bond-strength entry in the Support window, not saved between sessions. OK?
 - U178 (s72) No bolts are designed without Compute FS first (Stability rows needed). OK?
+- U179 (s74) Mesh-mode blocks use only the largest single GROUND triangle for bolt heads, so bolts often do not fit. Own choice (s76): bolt heads on all roughly coplanar ground faces. OK?
+- U180 (s74) Non-EUR rows of the user bolt catalogue are counted as EUR. Add a currency column / conversion, or reject such rows?
