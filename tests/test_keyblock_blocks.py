@@ -38,7 +38,7 @@ def test_summary_sums_and_e5_fs_override():
     # E5 FS (e.g. a Barton-Bandis strength) over 1 on the sliding block: potential key block, differs from the
     # set level (phi 30 on a 35 deg base: FS 0.82) with a note
     c = next(c for c in kb.check_blocks(blocks, rows, disc, fs={b["id"]: 1.2}) if c["id"] == b["id"])
-    assert (c["cls"], c["agrees"]) == ("potential key block", False) and c["note"].startswith("friction")
+    assert (c["cls"], c["agrees"]) == ("potential key block", False) and c["note"].startswith("mode or friction")
 
 
 def test_step_block_removable_jp_but_not_removable():

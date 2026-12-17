@@ -165,7 +165,7 @@ def check_blocks(blocks, rows, disc, fs=None, set_props=None, phi=PHI_DEFAULT, A
             elif row["mechanism"] in ("toppling", "sliding+toppling"):
                 note = "toppling (not in set-level block theory)"
             else:
-                note = "friction differs (E3 facet / E5 strength vs the set phi)"
+                note = "mode or friction differs (plane vs set-mean orientation, E3 facet / E5 strength vs set phi)"
         out.append(dict(id=b["id"], code=code, both_sides=both, volume=float(b["volume"]), cls=cls,
                         mechanism=row["mechanism"], mode=row["mode"], set_level=sl,
                         agrees=set_cls is not None and set_cls == cls, note=note))
