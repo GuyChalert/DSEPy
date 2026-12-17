@@ -239,7 +239,8 @@ Optional step after facet generation.
   (or quote from public price lists that the helper finds)? Which country and currency?
 - Output: per-volume table (bolts, total length, cost), CSV + DXF of bolt lines.
 - Catalogue research done (s10): data/bolt_catalogue.csv, dev/DESIGN_E7_catalogue.md; U30, U31.
-- E7a numerics DONE s70 (bolt_catalogue.py, bolt_design.py, dev/DESIGN_E7.md; U171-U174 open). E7b GUI + exports next.
+- E7a numerics DONE s70 (bolt_catalogue.py, bolt_design.py, dev/DESIGN_E7.md; U171-U174 open).
+- E7b GUI + exports DONE s72 (Tools > Support window, U175; gui_support.py, support_export.py; walk walk_e7b_support written, not run, low RAM). E7 complete except walks.
 - **Answers 2026-12-17 (later), U30/U31:** ship the loads and indicative EUR 2026 prices where found (flagged as indicative, with source and date), a helper that drafts a quote request per maker, AND price entry / override by the user in the Support tab, saved to a user catalogue file that survives updates. Design load = safety factor × yield; the newer data sheet wins.
 
 ### E8. Simplify and speed up all workflows (last package, user ~15:40)
@@ -532,3 +533,7 @@ CloudCompare → agent walk → docs.
 - U172 (s70) Bond strength / safety-factor defaults (Littlejohn & Bruce 1975 / BS 8081 / FHWA-IF-99-015 Table 6 not reachable); own choice, see DESIGN_E7.md. OK?
 - U173 (s70) Drilling limits and bolt spacing defaults (s_min 1 m, s_max 3 m), see DESIGN_E7.md. OK?
 - U174 (s70) No per-block Goodman-Bray column from E3 yet (U166), so bolt_design.toe_bolts is only a helper. When should column toppling be wired into the Support tab?
+- U175 (s72) Support is a Tools window (Tools > Support), not a tab. OK?
+- U176 (s72) Quote request per maker uses that maker's best bar per block. OK?
+- U177 (s72) One bond-strength entry in the Support window, not saved between sessions. OK?
+- U178 (s72) No bolts are designed without Compute FS first (Stability rows needed). OK?

@@ -50,3 +50,10 @@
   2. Set kh 0.1 (trend empty), Compute: FS drops and the log gives counts.
   3. Export CSV + DXF... with only 'unstable' ticked: stability.csv has only unstable rows; stability.dxf opens in a CAD viewer with layer E5_UNSTABLE only.
   4. Agent walk `tests/walks/walk_e5d_stability.py` (written, not run, low RAM).
+- **E7b Support window** (s72)
+  1. Run Kinematics, then Compute FS.
+  2. Tools > Support: the catalogue shows price statuses; select a bar, type a price, Save price: status 'user <today>', still there after reopening. Empty price + Save: the shipped status comes back.
+  3. Design: the table lists blocks with bolts, length and cost; group 'Support - <cloud>' holds red bolt lines; Design again replaces the group.
+  4. Select a bar of a maker used in the design, Draft quote request: the text lists metres and bolts; Save as .txt.
+  5. Export CSV + DXF: three files; the DXF has E7_* layers with lines.
+  6. Agent walk `tests/walks/walk_e7b_support.py` (written, not run, low RAM; the synthetic slope may have no unstable/marginal block).
