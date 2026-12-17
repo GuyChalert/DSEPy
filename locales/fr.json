@@ -892,6 +892,16 @@
     "stereogram.planar_zone": "Zone de glissement plan (λ = {lam}°)",
     "stereogram.toppling_zone": "Zone de basculement par flexion (λ = {lam}°)",
     "stereogram.block_poles": "Faces de bloc : {cls} ({count})",
-    "stereogram.plot_title": "Pôles, hémisphère inférieur ({projection})"
+    "stereogram.plot_title": "Pôles, hémisphère inférieur ({projection})",
+    "kinematics.volume_plot": "Graphique des volumes...",
+    "volplot.title": "Volumes des blocs",
+    "volplot.mechanisms": "Mécanismes",
+    "volplot.sets": "Familles",
+    "volplot.include_ignored": "Inclure les blocs ignorés",
+    "volplot.min": "Volume min. (m³)",
+    "volplot.max": "Volume max. (m³)",
+    "volplot.cumulative": "Cumulé (%)",
+    "volplot.empty": "Aucun bloc ne correspond aux filtres.",
+    "volplot.summary": "{count} bloc(s), {volume} m³ au total"
   }
 }

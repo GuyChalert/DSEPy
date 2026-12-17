@@ -892,6 +892,16 @@
     "stereogram.planar_zone": "Зона плоского скольжения (λ = {lam}°)",
     "stereogram.toppling_zone": "Зона изгибного опрокидывания (λ = {lam}°)",
     "stereogram.block_poles": "Грани блока: {cls} ({count})",
-    "stereogram.plot_title": "Полюсы, нижняя полусфера ({projection})"
+    "stereogram.plot_title": "Полюсы, нижняя полусфера ({projection})",
+    "kinematics.volume_plot": "График объёмов...",
+    "volplot.title": "Объёмы блоков",
+    "volplot.mechanisms": "Механизмы",
+    "volplot.sets": "Системы",
+    "volplot.include_ignored": "Включать игнорируемые блоки",
+    "volplot.min": "Мин. объём (м³)",
+    "volplot.max": "Макс. объём (м³)",
+    "volplot.cumulative": "Накопленный (%)",
+    "volplot.empty": "Ни один блок не соответствует фильтрам.",
+    "volplot.summary": "Блоков: {count}, всего {volume} м³"
   }
 }

@@ -892,6 +892,16 @@
     "stereogram.planar_zone": "Zon för plan glidning (λ = {lam}°)",
     "stereogram.toppling_zone": "Zon för böjstjälpning (λ = {lam}°)",
     "stereogram.block_poles": "Blockytor: {cls} ({count})",
-    "stereogram.plot_title": "Poler, nedre halvklot ({projection})"
+    "stereogram.plot_title": "Poler, nedre halvklot ({projection})",
+    "kinematics.volume_plot": "Volymdiagram...",
+    "volplot.title": "Blockvolymer",
+    "volplot.mechanisms": "Mekanismer",
+    "volplot.sets": "Grupper",
+    "volplot.include_ignored": "Inkludera ignorerade block",
+    "volplot.min": "Min. volym (m³)",
+    "volplot.max": "Max. volym (m³)",
+    "volplot.cumulative": "Kumulativ (%)",
+    "volplot.empty": "Inget block matchar filtren.",
+    "volplot.summary": "{count} block, totalt {volume} m³"
   }
 }

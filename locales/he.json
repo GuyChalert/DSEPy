@@ -892,6 +892,16 @@
     "stereogram.planar_zone": "אזור החלקה מישורית (λ = {lam}°)",
     "stereogram.toppling_zone": "אזור התהפכות כפיפה (λ = {lam}°)",
     "stereogram.block_poles": "פאות הגוש: {cls} ({count})",
-    "stereogram.plot_title": "קטבים, חצי כדור תחתון ({projection})"
+    "stereogram.plot_title": "קטבים, חצי כדור תחתון ({projection})",
+    "kinematics.volume_plot": "תרשים נפחים...",
+    "volplot.title": "נפחי גושים",
+    "volplot.mechanisms": "מנגנונים",
+    "volplot.sets": "מערכות",
+    "volplot.include_ignored": "כלול גושים שהתעלמו מהם",
+    "volplot.min": "נפח מינימלי (מ\"ק)",
+    "volplot.max": "נפח מקסימלי (מ\"ק)",
+    "volplot.cumulative": "מצטבר (%)",
+    "volplot.empty": "אין גוש התואם למסננים.",
+    "volplot.summary": "{count} גושים, {volume} מ\"ק בסך הכול"
   }
 }

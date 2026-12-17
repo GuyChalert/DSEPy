@@ -892,6 +892,16 @@
     "stereogram.planar_zone": "Zone van vlakke afschuiving (λ = {lam}°)",
     "stereogram.toppling_zone": "Zone van buigkanteling (λ = {lam}°)",
     "stereogram.block_poles": "Blokvlakken: {cls} ({count})",
-    "stereogram.plot_title": "Polen, onderste halfrond ({projection})"
+    "stereogram.plot_title": "Polen, onderste halfrond ({projection})",
+    "kinematics.volume_plot": "Volumegrafiek...",
+    "volplot.title": "Blokvolumes",
+    "volplot.mechanisms": "Mechanismen",
+    "volplot.sets": "Sets",
+    "volplot.include_ignored": "Genegeerde blokken opnemen",
+    "volplot.min": "Min. volume (m³)",
+    "volplot.max": "Max. volume (m³)",
+    "volplot.cumulative": "Cumulatief (%)",
+    "volplot.empty": "Geen blok voldoet aan de filters.",
+    "volplot.summary": "{count} blok(ken), {volume} m³ in totaal"
   }
 }

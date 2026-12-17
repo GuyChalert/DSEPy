@@ -892,6 +892,16 @@
     "stereogram.planar_zone": "Zonă de alunecare planară (λ = {lam}°)",
     "stereogram.toppling_zone": "Zonă de răsturnare prin încovoiere (λ = {lam}°)",
     "stereogram.block_poles": "Fețele blocului: {cls} ({count})",
-    "stereogram.plot_title": "Poli, emisfera inferioară ({projection})"
+    "stereogram.plot_title": "Poli, emisfera inferioară ({projection})",
+    "kinematics.volume_plot": "Grafic de volume...",
+    "volplot.title": "Volumele blocurilor",
+    "volplot.mechanisms": "Mecanisme",
+    "volplot.sets": "Familii",
+    "volplot.include_ignored": "Include blocurile ignorate",
+    "volplot.min": "Volum min. (m³)",
+    "volplot.max": "Volum max. (m³)",
+    "volplot.cumulative": "Cumulat (%)",
+    "volplot.empty": "Niciun bloc nu corespunde filtrelor.",
+    "volplot.summary": "{count} bloc(uri), {volume} m³ în total"
   }
 }

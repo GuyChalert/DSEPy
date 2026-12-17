@@ -892,6 +892,16 @@
     "stereogram.planar_zone": "平面すべり領域 (λ = {lam}°)",
     "stereogram.toppling_zone": "曲げトップリング領域 (λ = {lam}°)",
     "stereogram.block_poles": "ブロック面: {cls} ({count})",
-    "stereogram.plot_title": "極、下半球 ({projection})"
+    "stereogram.plot_title": "極、下半球 ({projection})",
+    "kinematics.volume_plot": "体積グラフ...",
+    "volplot.title": "岩塊体積",
+    "volplot.mechanisms": "メカニズム",
+    "volplot.sets": "セット",
+    "volplot.include_ignored": "無視した岩塊を含める",
+    "volplot.min": "最小体積 (m³)",
+    "volplot.max": "最大体積 (m³)",
+    "volplot.cumulative": "累積 (%)",
+    "volplot.empty": "フィルターに一致する岩塊がありません。",
+    "volplot.summary": "岩塊 {count} 個、合計 {volume} m³"
   }
 }

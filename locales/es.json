@@ -892,6 +892,16 @@
     "stereogram.planar_zone": "Zona de deslizamiento plano (λ = {lam}°)",
     "stereogram.toppling_zone": "Zona de vuelco por flexión (λ = {lam}°)",
     "stereogram.block_poles": "Caras de bloque: {cls} ({count})",
-    "stereogram.plot_title": "Polos, hemisferio inferior ({projection})"
+    "stereogram.plot_title": "Polos, hemisferio inferior ({projection})",
+    "kinematics.volume_plot": "Gráfico de volúmenes...",
+    "volplot.title": "Volúmenes de bloques",
+    "volplot.mechanisms": "Mecanismos",
+    "volplot.sets": "Familias",
+    "volplot.include_ignored": "Incluir bloques ignorados",
+    "volplot.min": "Volumen mín. (m³)",
+    "volplot.max": "Volumen máx. (m³)",
+    "volplot.cumulative": "Acumulado (%)",
+    "volplot.empty": "Ningún bloque cumple los filtros.",
+    "volplot.summary": "{count} bloque(s), {volume} m³ en total"
   }
 }

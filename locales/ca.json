@@ -892,6 +892,16 @@
     "stereogram.planar_zone": "Zona de lliscament pla (λ = {lam}°)",
     "stereogram.toppling_zone": "Zona de bolcada per flexió (λ = {lam}°)",
     "stereogram.block_poles": "Cares del bloc: {cls} ({count})",
-    "stereogram.plot_title": "Pols, hemisferi inferior ({projection})"
+    "stereogram.plot_title": "Pols, hemisferi inferior ({projection})",
+    "kinematics.volume_plot": "Gràfic de volums...",
+    "volplot.title": "Volums dels blocs",
+    "volplot.mechanisms": "Mecanismes",
+    "volplot.sets": "Famílies",
+    "volplot.include_ignored": "Inclou els blocs ignorats",
+    "volplot.min": "Volum mín. (m³)",
+    "volplot.max": "Volum màx. (m³)",
+    "volplot.cumulative": "Acumulat (%)",
+    "volplot.empty": "Cap bloc no compleix els filtres.",
+    "volplot.summary": "{count} bloc(s), {volume} m³ en total"
   }
 }

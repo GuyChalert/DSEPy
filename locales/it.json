@@ -892,6 +892,16 @@
     "stereogram.planar_zone": "Zona di scivolamento planare (λ = {lam}°)",
     "stereogram.toppling_zone": "Zona di ribaltamento flessionale (λ = {lam}°)",
     "stereogram.block_poles": "Facce del blocco: {cls} ({count})",
-    "stereogram.plot_title": "Poli, emisfero inferiore ({projection})"
+    "stereogram.plot_title": "Poli, emisfero inferiore ({projection})",
+    "kinematics.volume_plot": "Grafico dei volumi...",
+    "volplot.title": "Volumi dei blocchi",
+    "volplot.mechanisms": "Meccanismi",
+    "volplot.sets": "Famiglie",
+    "volplot.include_ignored": "Includi blocchi ignorati",
+    "volplot.min": "Volume min. (m³)",
+    "volplot.max": "Volume max. (m³)",
+    "volplot.cumulative": "Cumulata (%)",
+    "volplot.empty": "Nessun blocco corrisponde ai filtri.",
+    "volplot.summary": "{count} blocco/i, {volume} m³ in totale"
   }
 }

@@ -892,6 +892,16 @@
     "stereogram.planar_zone": "منطقة الانزلاق المستوي (λ = {lam}°)",
     "stereogram.toppling_zone": "منطقة الانقلاب الانثنائي (λ = {lam}°)",
     "stereogram.block_poles": "أوجه الكتلة: {cls} ({count})",
-    "stereogram.plot_title": "الأقطاب، نصف الكرة السفلي ({projection})"
+    "stereogram.plot_title": "الأقطاب، نصف الكرة السفلي ({projection})",
+    "kinematics.volume_plot": "مخطط الأحجام...",
+    "volplot.title": "أحجام الكتل",
+    "volplot.mechanisms": "الآليات",
+    "volplot.sets": "المجموعات",
+    "volplot.include_ignored": "تضمين الكتل المتجاهَلة",
+    "volplot.min": "الحجم الأدنى (م³)",
+    "volplot.max": "الحجم الأقصى (م³)",
+    "volplot.cumulative": "تراكمي (%)",
+    "volplot.empty": "لا توجد كتلة تطابق عوامل التصفية.",
+    "volplot.summary": "{count} كتلة، {volume} م³ إجمالاً"
   }
 }

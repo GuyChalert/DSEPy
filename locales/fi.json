@@ -892,6 +892,16 @@
     "stereogram.planar_zone": "Tasoliukuman vyöhyke (λ = {lam}°)",
     "stereogram.toppling_zone": "Taivutuskaatumisen vyöhyke (λ = {lam}°)",
     "stereogram.block_poles": "Lohkon pinnat: {cls} ({count})",
-    "stereogram.plot_title": "Navat, alempi pallonpuolisko ({projection})"
+    "stereogram.plot_title": "Navat, alempi pallonpuolisko ({projection})",
+    "kinematics.volume_plot": "Tilavuuskaavio...",
+    "volplot.title": "Lohkareiden tilavuudet",
+    "volplot.mechanisms": "Mekanismit",
+    "volplot.sets": "Ryhmät",
+    "volplot.include_ignored": "Sisällytä ohitetut lohkareet",
+    "volplot.min": "Min. tilavuus (m³)",
+    "volplot.max": "Maks. tilavuus (m³)",
+    "volplot.cumulative": "Kumulatiivinen (%)",
+    "volplot.empty": "Mikään lohkare ei vastaa suodattimia.",
+    "volplot.summary": "{count} lohkare(tta), yhteensä {volume} m³"
   }
 }

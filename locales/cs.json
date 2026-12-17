@@ -892,6 +892,16 @@
     "stereogram.planar_zone": "Zóna rovinného smyku (λ = {lam}°)",
     "stereogram.toppling_zone": "Zóna ohybového překlápění (λ = {lam}°)",
     "stereogram.block_poles": "Stěny bloku: {cls} ({count})",
-    "stereogram.plot_title": "Póly, dolní polokoule ({projection})"
+    "stereogram.plot_title": "Póly, dolní polokoule ({projection})",
+    "kinematics.volume_plot": "Graf objemů...",
+    "volplot.title": "Objemy bloků",
+    "volplot.mechanisms": "Mechanismy",
+    "volplot.sets": "Systémy",
+    "volplot.include_ignored": "Zahrnout ignorované bloky",
+    "volplot.min": "Min. objem (m³)",
+    "volplot.max": "Max. objem (m³)",
+    "volplot.cumulative": "Kumulativní (%)",
+    "volplot.empty": "Filtrům neodpovídá žádný blok.",
+    "volplot.summary": "Bloků: {count}, celkem {volume} m³"
   }
 }

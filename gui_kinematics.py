@@ -10,7 +10,8 @@ ground plane or mesh (U62/U81), tension crack auto or user face (U65), water dry
 E4c (SPEC E4, U9 both levels): a "Key blocks..." window (key_blocks, jp_values, summary_values) with the set-level
 joint pyramids of the cloud's sets under its free face and the per-JP-code summary of the E3 blocks; the block
 table gets JP code and key-block class columns (keyblock.check_blocks on the stored run, no block recompute).
-E3g: a "Stereogram..." window (gui_stereogram, lateral limits lam 20 / 10 deg U112); 3D painting and volume plot not yet.
+E3g: a "Stereogram..." window (gui_stereogram, lateral limits lam 20 / 10 deg U112); a "Volume plot..." window
+(gui_volume_plot, filters on set / mechanism / ignored / range); 3D painting not yet.
 Mechanism / status / key-block class words in the block table go through the translator (word_key, U110).
 """
 
@@ -21,6 +22,7 @@ import tkinter as tk
 from tkinter import font as tkfont, messagebox, simpledialog, ttk
 
 import gui_stereogram
+import gui_volume_plot
 import keyblock
 import kinematics
 import limit_equilibrium as le
@@ -222,6 +224,8 @@ class _KinematicsMixin:
                   ).grid(row=3 + len(entries) // 2, column=2, columnspan=2, pady=8)
         tk.Button(par, text=self.tr("kinematics.stereogram"), width=16, command=lambda: gui_stereogram.open_window(self)
                   ).grid(row=3 + len(entries) // 2, column=4, columnspan=2, pady=8)
+        tk.Button(par, text=self.tr("kinematics.volume_plot"), width=16, command=lambda: gui_volume_plot.open_window(self)
+                  ).grid(row=3 + len(entries) // 2, column=6, columnspan=2, pady=8)
 
         frame = tk.Frame(win)
         frame.pack(fill=tk.BOTH, expand=True, padx=8, pady=(0, 8))
@@ -316,6 +320,7 @@ class _KinematicsMixin:
         self._fill_kinematics_table()
         self._fill_key_blocks()
         gui_stereogram.refresh(self)
+        gui_volume_plot.refresh(self)
 
     def _kinematics_menu(self, event):
         res, tree = getattr(self, "kinematics_result", None), self.kinematics_tree
@@ -384,6 +389,7 @@ class _KinematicsMixin:
             self.log(self.tr("kinematics.error", error=exc))
         self._fill_key_blocks()
         gui_stereogram.refresh(self)
+        gui_volume_plot.refresh(self)
 
     def _open_key_blocks(self):
         old = getattr(self, "key_blocks_window", None)

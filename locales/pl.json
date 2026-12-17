@@ -892,6 +892,16 @@
     "stereogram.planar_zone": "Strefa zsuwu płaskiego (λ = {lam}°)",
     "stereogram.toppling_zone": "Strefa przewracania giętnego (λ = {lam}°)",
     "stereogram.block_poles": "Ściany bloku: {cls} ({count})",
-    "stereogram.plot_title": "Bieguny, dolna półkula ({projection})"
+    "stereogram.plot_title": "Bieguny, dolna półkula ({projection})",
+    "kinematics.volume_plot": "Wykres objętości...",
+    "volplot.title": "Objętości bloków",
+    "volplot.mechanisms": "Mechanizmy",
+    "volplot.sets": "Zespoły",
+    "volplot.include_ignored": "Uwzględnij pominięte bloki",
+    "volplot.min": "Min. objętość (m³)",
+    "volplot.max": "Maks. objętość (m³)",
+    "volplot.cumulative": "Skumulowane (%)",
+    "volplot.empty": "Żaden blok nie spełnia filtrów.",
+    "volplot.summary": "Bloki: {count}, łącznie {volume} m³"
   }
 }

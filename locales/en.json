@@ -892,6 +892,16 @@
     "stereogram.planar_zone": "Planar sliding zone (λ = {lam}°)",
     "stereogram.toppling_zone": "Flexural toppling zone (λ = {lam}°)",
     "stereogram.block_poles": "Block faces: {cls} ({count})",
-    "stereogram.plot_title": "Poles, lower hemisphere ({projection})"
+    "stereogram.plot_title": "Poles, lower hemisphere ({projection})",
+    "kinematics.volume_plot": "Volume plot...",
+    "volplot.title": "Block volumes",
+    "volplot.mechanisms": "Mechanisms",
+    "volplot.sets": "Sets",
+    "volplot.include_ignored": "Include ignored blocks",
+    "volplot.min": "Min volume (m³)",
+    "volplot.max": "Max volume (m³)",
+    "volplot.cumulative": "Cumulative (%)",
+    "volplot.empty": "No block matches the filters.",
+    "volplot.summary": "{count} block(s), {volume} m³ in total"
   }
 }

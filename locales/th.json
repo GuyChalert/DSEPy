@@ -892,6 +892,16 @@
     "stereogram.planar_zone": "โซนการไถลแบบระนาบ (λ = {lam}°)",
     "stereogram.toppling_zone": "โซนการพลิกคว่ำแบบดัดงอ (λ = {lam}°)",
     "stereogram.block_poles": "หน้าบล็อก: {cls} ({count})",
-    "stereogram.plot_title": "ขั้ว, ซีกโลกล่าง ({projection})"
+    "stereogram.plot_title": "ขั้ว, ซีกโลกล่าง ({projection})",
+    "kinematics.volume_plot": "กราฟปริมาตร...",
+    "volplot.title": "ปริมาตรบล็อก",
+    "volplot.mechanisms": "กลไก",
+    "volplot.sets": "กลุ่ม",
+    "volplot.include_ignored": "รวมบล็อกที่ละเว้น",
+    "volplot.min": "ปริมาตรต่ำสุด (ม³)",
+    "volplot.max": "ปริมาตรสูงสุด (ม³)",
+    "volplot.cumulative": "สะสม (%)",
+    "volplot.empty": "ไม่มีบล็อกที่ตรงกับตัวกรอง",
+    "volplot.summary": "{count} ก้อน, รวม {volume} ม³"
   }
 }

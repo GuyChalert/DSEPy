@@ -62,3 +62,19 @@ def test_stereogram_data_sets_flags_and_block_poles():
     assert np.ravel(d["blocks"]["key block"]) == pytest.approx(gs.pole_xy(45.0, 90.0), abs=1e-9)
     assert gs.stereogram_data(res, lam_t=0.0)["sets"][2]["toppling"]  # dipdir exactly opposite: passes at 0
     assert not gs.stereogram_data(dict(res, set_props={1: (50.0, 0.0)}))["sets"][1]["planar"]  # per-set phi > dip
+
+
+def test_volume_filters_and_histogram():
+    import gui_volume_plot as vp
+    rows = [dict(id=1, volume=0.01, mechanism="planar", sets=[1, 2]), dict(id=2, volume=0.1, mechanism="stable", sets=[2]),
+            dict(id=3, volume=1.0, mechanism="wedge", sets=[1, 3]), dict(id=4, volume=10.0, mechanism="planar", sets=[3])]
+    res = dict(rows=rows, ignored={4})
+    assert vp.filter_volumes(res).tolist() == [0.01, 0.1, 1.0]
+    assert vp.filter_volumes(res, include_ignored=True, mechanisms={"planar"}).tolist() == [0.01, 10.0]
+    assert vp.filter_volumes(res, sets=[3], include_ignored=True).tolist() == [1.0, 10.0]
+    assert vp.filter_volumes(res, sets=[], mechanisms=None).size == 0  # no set ticked -> nothing
+    assert vp.filter_volumes(res, vmin=0.1, vmax=1.0).tolist() == [0.1, 1.0]  # inclusive range
+    edges, counts, cum = vp.histogram([0.01, 0.1, 1.0, 10.0], bins=3)  # log edges 0.01, 0.1, 1, 10
+    assert edges == pytest.approx([0.01, 0.1, 1.0, 10.0], rel=1e-12) and counts.tolist() == [1, 1, 2]
+    assert cum.tolist() == pytest.approx([25.0, 50.0, 100.0])
+    assert vp.histogram([]) is None and vp.histogram([2.0])[1].sum() == 1

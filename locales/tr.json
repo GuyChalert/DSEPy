@@ -892,6 +892,16 @@
     "stereogram.planar_zone": "Düzlemsel kayma bölgesi (λ = {lam}°)",
     "stereogram.toppling_zone": "Eğilmeli devrilme bölgesi (λ = {lam}°)",
     "stereogram.block_poles": "Blok yüzleri: {cls} ({count})",
-    "stereogram.plot_title": "Kutuplar, alt yarımküre ({projection})"
+    "stereogram.plot_title": "Kutuplar, alt yarımküre ({projection})",
+    "kinematics.volume_plot": "Hacim grafiği...",
+    "volplot.title": "Blok hacimleri",
+    "volplot.mechanisms": "Mekanizmalar",
+    "volplot.sets": "Takımlar",
+    "volplot.include_ignored": "Yoksayılan blokları dahil et",
+    "volplot.min": "Min. hacim (m³)",
+    "volplot.max": "Maks. hacim (m³)",
+    "volplot.cumulative": "Kümülatif (%)",
+    "volplot.empty": "Filtrelere uyan blok yok.",
+    "volplot.summary": "{count} blok, toplam {volume} m³"
   }
 }

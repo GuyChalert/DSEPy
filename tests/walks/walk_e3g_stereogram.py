@@ -6,7 +6,8 @@ Steps 1-3 on the synthetic slope as walk_e1 (start_clustered); Tools > Kinematic
 (default parameters), waits for the "Kinematics: ... block(s)" log line, shoots the block table (translated
 mechanism / status words, U110), presses "Stereogram..." and shoots the net (set poles + great circles, slope face,
 friction cone, planar / toppling zones at lam 20 / 10, block-face poles by key-block class), types lam 30 + Enter
-and shoots again (wider planar zone), Escape.
+and shoots again (wider planar zone), Escape; presses "Volume plot..." and shoots the volume histogram
+(all mechanisms / sets ticked), Escape.
 Screenshots: %LOCALAPPDATA%/claude-dsepy-chain/shots/<name, default s61>/.
 """
 import sys
@@ -50,6 +51,12 @@ def main(name="s61"):
         keyboard.send_keys("^a30{ENTER}")
         time.sleep(2)
         print("stereogram lam 30:", walk.shot(st, "e3g_stereogram_lam30"))
+        keyboard.send_keys("{ESC}")
+        time.sleep(1)
+        kin.child_window(title="Volume plot...", control_type="Button").click_input()
+        vp = cc_walk.wait_window(r"^Block volumes$", timeout=30)
+        time.sleep(2)
+        print("volume plot:", walk.shot(vp, "e3g_volume_plot"))
         keyboard.send_keys("{ESC}")
         print(f"PASS: {line}")
         return 0

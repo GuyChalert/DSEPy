@@ -892,6 +892,16 @@
     "stereogram.planar_zone": "平面滑动区 (λ = {lam}°)",
     "stereogram.toppling_zone": "弯曲倾倒区 (λ = {lam}°)",
     "stereogram.block_poles": "块体面：{cls} ({count})",
-    "stereogram.plot_title": "极点，下半球 ({projection})"
+    "stereogram.plot_title": "极点，下半球 ({projection})",
+    "kinematics.volume_plot": "体积图...",
+    "volplot.title": "岩块体积",
+    "volplot.mechanisms": "机制",
+    "volplot.sets": "组",
+    "volplot.include_ignored": "包含已忽略的岩块",
+    "volplot.min": "最小体积 (m³)",
+    "volplot.max": "最大体积 (m³)",
+    "volplot.cumulative": "累计 (%)",
+    "volplot.empty": "没有符合筛选条件的岩块。",
+    "volplot.summary": "{count} 个岩块，共 {volume} m³"
   }
 }

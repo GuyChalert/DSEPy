@@ -892,6 +892,16 @@
     "stereogram.planar_zone": "समतलीय फिसलन क्षेत्र (λ = {lam}°)",
     "stereogram.toppling_zone": "फ्लेक्सुरल टॉपलिंग क्षेत्र (λ = {lam}°)",
     "stereogram.block_poles": "ब्लॉक फलक: {cls} ({count})",
-    "stereogram.plot_title": "ध्रुव, निचला गोलार्ध ({projection})"
+    "stereogram.plot_title": "ध्रुव, निचला गोलार्ध ({projection})",
+    "kinematics.volume_plot": "आयतन प्लॉट...",
+    "volplot.title": "ब्लॉक आयतन",
+    "volplot.mechanisms": "तंत्र",
+    "volplot.sets": "सेट",
+    "volplot.include_ignored": "अनदेखे ब्लॉक शामिल करें",
+    "volplot.min": "न्यूनतम आयतन (m³)",
+    "volplot.max": "अधिकतम आयतन (m³)",
+    "volplot.cumulative": "संचयी (%)",
+    "volplot.empty": "कोई ब्लॉक फ़िल्टर से मेल नहीं खाता।",
+    "volplot.summary": "{count} खंड, कुल {volume} m³"
   }
 }

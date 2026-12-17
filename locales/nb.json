@@ -892,6 +892,16 @@
     "stereogram.planar_zone": "Sone for plan glidning (λ = {lam}°)",
     "stereogram.toppling_zone": "Sone for bøyningsvelting (λ = {lam}°)",
     "stereogram.block_poles": "Blokkflater: {cls} ({count})",
-    "stereogram.plot_title": "Poler, nedre halvkule ({projection})"
+    "stereogram.plot_title": "Poler, nedre halvkule ({projection})",
+    "kinematics.volume_plot": "Volumdiagram...",
+    "volplot.title": "Blokkvolumer",
+    "volplot.mechanisms": "Mekanismer",
+    "volplot.sets": "Sett",
+    "volplot.include_ignored": "Inkluder ignorerte blokker",
+    "volplot.min": "Min. volum (m³)",
+    "volplot.max": "Maks. volum (m³)",
+    "volplot.cumulative": "Kumulativ (%)",
+    "volplot.empty": "Ingen blokker samsvarer med filtrene.",
+    "volplot.summary": "{count} blokk(er), totalt {volume} m³"
   }
 }
