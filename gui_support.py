@@ -10,6 +10,7 @@ Pure parts (parse_params, support_rows, block_props, catalogue_values, set_user_
 have no Tk / pycc and are unit tested. Own choice (to confirm U175): a Tools window like Rockfall, not a tab.
 """
 
+import csv
 import datetime
 import logging
 import math
@@ -235,7 +236,11 @@ class _SupportMixin:
         self._fill_support_results()
 
     def _load_support_catalogue(self):
-        self.support_catalogue = bc.load_catalogue()
+        try:
+            self.support_catalogue = bc.load_catalogue()
+        except (OSError, ValueError, csv.Error) as exc:  # unreadable user file: shipped bars only, file untouched
+            self.log(self.tr("support.error", error=exc))
+            self.support_catalogue = bc.load_catalogue(user="")
         tree = self.support_cat_tree
         sel = tree.selection()
         tree.delete(*tree.get_children())
@@ -255,6 +260,10 @@ class _SupportMixin:
         path = bc.user_path()
         try:
             rows = bc._read(path) if os.path.exists(path) else []
+        except (OSError, ValueError, csv.Error) as exc:  # never rewrite a user file we could not read (data loss)
+            messagebox.showerror(self.tr("support.title"), self.tr("support.error", error=exc), parent=self.support_window)
+            return
+        try:
             bc.save_user_rows(set_user_price(rows, row, text), path)
         except ValueError:
             messagebox.showerror(self.tr("support.title"), self.tr("support.bad_value", field=self.tr("support.price")),
@@ -283,8 +292,12 @@ class _SupportMixin:
             path = filedialog.asksaveasfilename(parent=top, defaultextension=".txt", filetypes=[("Text", "*.txt")],
                                                 initialfile=f"quote_{row['maker']}.txt")
             if path:
-                with open(path, "w", encoding="utf-8") as f:
-                    f.write(box.get("1.0", "end-1c"))
+                try:
+                    with open(path, "w", encoding="utf-8") as f:
+                        f.write(box.get("1.0", "end-1c"))
+                except OSError as exc:
+                    messagebox.showerror(self.tr("support.title"), self.tr("support.error", error=exc), parent=top)
+                    return
                 self.log(self.tr("support.quote_saved", path=path))
         tk.Button(top, text=self.tr("support.save_txt"), command=save).pack(pady=(0, 6))
 

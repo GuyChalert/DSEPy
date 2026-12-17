@@ -123,3 +123,11 @@ def test_toe_bolts_goodman_bray():
     assert r["n"] >= 1 and r["FS_after"] >= 1.5
     assert le.goodman_bray_fs(phi=38.15, T=r["T_toe"], delta=10.0, L1=L1, **GB) == pytest.approx(1.5, rel=5e-6)
     assert bd.toe_bolts(gb, 2 * L1, 10.0, 441.0)["T_t"] == pytest.approx(r["T_t"] / 2, rel=1e-9)
+
+
+def test_zero_yield_bar_is_skipped(planar):
+    """s74: a (user) bar with yield 0 has no design load; it is skipped, not a ZeroDivisionError for the block."""
+    blk, row, cat = planar
+    bad = dict(cat[0], yield_kN=0.0, type="zero yield")
+    opts = bd.design_block(blk, row, PROPS, [bad, cat[0]])
+    assert [o["type"] for o in opts] == [cat[0]["type"]]

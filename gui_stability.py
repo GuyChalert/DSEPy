@@ -123,9 +123,13 @@ class _StabilityMixin:
             return
         res = getattr(self, "stability_result", None)
         if res and res["cloud_id"] == self.stability_cloud.getUniqueID():
+            # a failed re-run (bad kh entry, error) must not leave the old rows (old block ids) for export / Support
+            self.stability_result = None
+            (getattr(self, "kinematics_result", None) or {}).pop("stability", None)
             self._run_stability(self._stability_raw())
-        else:
-            self._fill_stability_table()
+            if self.stability_result is not None:
+                return
+        self._fill_stability_table()
 
     def _kinematics_run(self):
         """The Kinematics run of the window's cloud, or None (logged)."""

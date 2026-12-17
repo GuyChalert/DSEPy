@@ -158,3 +158,25 @@ def test_run_support_on_a_kinematics_run(monkeypatch, run):
     got = app.support_result["results"][0]
     assert [o["total_length_m"] for o in got] == pytest.approx([o["total_length_m"] for o in results[0]], rel=1e-3)
     assert app.support_result["cloud_id"] == 4 and "support.done" in logs and "support.error" in logs
+
+
+def test_set_price_never_rewrites_an_unreadable_user_file(monkeypatch, tmp_path, run):
+    """s74: a user file Set price cannot read (here: no "type" column) is reported and left byte for byte as it was;
+    the catalogue then loads the shipped bars only (logged), so the window still opens."""
+    import types
+    _, _, cat, _ = run
+    path = tmp_path / "DSE" / "bolt_catalogue_user.csv"
+    path.parent.mkdir()
+    path.write_bytes("Typ;Preis\nA;9\n".encode("cp1252"))
+    monkeypatch.setenv("APPDATA", str(tmp_path))
+    errors, logs = [], []
+    monkeypatch.setattr(gs.messagebox, "showerror", lambda *a, **k: errors.append(a))
+    app = types.SimpleNamespace(tr=lambda k, **kw: k, log=logs.append, support_window=None,
+                                _selected_bar=lambda: cat[0])
+    gs._SupportMixin._set_support_price(app, "12")
+    assert errors and path.read_bytes() == "Typ;Preis\nA;9\n".encode("cp1252")
+    tree = types.SimpleNamespace(selection=lambda: (), delete=lambda *a: None, get_children=lambda: (),
+                                 insert=lambda *a, **k: None, exists=lambda i: False, selection_set=lambda s: None)
+    app.support_cat_tree = tree
+    gs._SupportMixin._load_support_catalogue(app)
+    assert len(app.support_catalogue) == len(cat) and "support.error" in logs

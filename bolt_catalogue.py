@@ -27,7 +27,7 @@ def user_path():
 
 def _num(s):
     try:
-        return float(s)
+        return float(s.replace(",", ".") if isinstance(s, str) else s)  # "4,77": decimal comma (Excel FR / DE)
     except (TypeError, ValueError):
         return math.nan
 
@@ -37,8 +37,15 @@ def _key(r):
 
 
 def _read(path):
-    with open(path, newline="", encoding="utf-8") as f:
-        return [{c: (r.get(c) or "").strip() for c in COLUMNS} for r in csv.DictReader(f)]
+    """Rows of a catalogue CSV (COLUMNS as stripped text). Excel's "CSV UTF-8" BOM and ";" separator (FR / DE
+    locales) are read; a file without a "type" column raises ValueError, so it is never rewritten with empty keys."""
+    with open(path, newline="", encoding="utf-8-sig") as f:
+        head = f.readline()
+        f.seek(0)
+        reader = csv.DictReader(f, delimiter=";" if head.count(";") > head.count(",") else ",")
+        if reader.fieldnames is not None and "type" not in reader.fieldnames:  # empty file: no rows
+            raise ValueError(f"{path}: no 'type' column")
+        return [{c: (r.get(c) or "").strip() for c in COLUMNS} for r in reader]
 
 
 def load_catalogue(shipped=SHIPPED, user=None):
@@ -68,11 +75,18 @@ def save_user_rows(rows, path=None):
     """Write user rows (dicts with COLUMNS keys; missing keys empty) to the user file, creating its folder."""
     path = path or user_path()
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-    with open(path, "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, COLUMNS, extrasaction="ignore")
-        w.writeheader()
-        for r in rows:
-            w.writerow({c: "" if isinstance(r.get(c), float) and math.isnan(r[c]) else r.get(c, "") for c in COLUMNS})
+    tmp = path + ".tmp"  # write then replace: a failed write never leaves the user's prices half written
+    try:
+        with open(tmp, "w", newline="", encoding="utf-8") as f:
+            w = csv.DictWriter(f, COLUMNS, extrasaction="ignore")
+            w.writeheader()
+            for r in rows:
+                w.writerow({c: "" if isinstance(r.get(c), float) and math.isnan(r[c]) else r.get(c, "")
+                            for c in COLUMNS})
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
 
 
 def design_load(row, factor=LOAD_FACTOR):

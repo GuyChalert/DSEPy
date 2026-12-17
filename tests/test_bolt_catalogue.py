@@ -72,3 +72,29 @@ def test_quote_request_text():
     t = bc.quote_request("Minova", [dict(type="R32N", diameter_mm=32, metres=123.45, count=12)], "Me", "Slope 4")
     assert t.startswith("To: Minova\n") and "Slope 4" in t and "- R32N, diameter 32 mm: 123.5 m, 12 bolts" in t
     assert "EUR per metre" in t and t.endswith("Me\n")
+
+
+def test_excel_user_file_bom_semicolon_decimal_comma(tmp_path):
+    """s74: a user file saved by Excel ("CSV UTF-8" BOM, ";" separator, "18,5" decimal comma, FR / DE locales) keeps
+    its type column and price (before: BOM -> type "" for every row, and Set price rewrote the file without types);
+    a file without a "type" column raises instead of being read as empty keys. Exact values."""
+    shipped = _write(tmp_path / "s.csv", [["A", "M", "32", "230", "280", "", "EUR", "u1", "2026-03", ""]])
+    user = tmp_path / "u.csv"
+    user.write_text(";".join(HEAD) + "\nA;M;32;;;18,5;EUR;;2026-12-17;é\n", encoding="utf-8-sig")
+    a = bc.load_catalogue(shipped, str(user))[0]
+    assert (a["type"], a["unit_price_per_m"], a["price_status"], a["notes"]) == ("A", 18.5, "user", "é")
+    bad = tmp_path / "bad.csv"
+    bad.write_text("Typ,Hersteller\nA,M\n", encoding="utf-8")
+    with pytest.raises(ValueError):
+        bc._read(str(bad))
+    empty = tmp_path / "e.csv"
+    empty.write_text("", encoding="utf-8")
+    assert bc._read(str(empty)) == []
+
+
+def test_save_user_rows_replaces_whole_file(tmp_path):
+    """s74: save writes a temp file then replaces the user file; no temp file is left behind."""
+    path = tmp_path / "DSE" / "u.csv"
+    bc.save_user_rows([dict(type="A", maker="M", diameter_mm="32", unit_price_per_m="9")], str(path))
+    bc.save_user_rows([dict(type="B", maker="M", diameter_mm="25", unit_price_per_m="5")], str(path))
+    assert [r["type"] for r in bc._read(str(path))] == ["B"] and not (tmp_path / "DSE" / "u.csv.tmp").exists()
