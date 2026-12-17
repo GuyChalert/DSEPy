@@ -214,6 +214,74 @@ def key_block(planes=DEFAULT_KEYBLOCK, pts_per_m2=200, noise=0.0, normal_noise_d
     return xyz, nrm, answers
 
 
+def wedge_block(plane_a=(60.0, 135.0), plane_b=(60.0, 225.0), face=(70.0, 180.0), crest=4.0,
+                pts_per_m2=200, noise=0.0, normal_noise_deg=0.0, seed=0):
+    """`wedge` planes A, B (through the origin) closed by a slope face (through the origin) and a
+    flat crest z = crest: a tetrahedron (key_block geometry, labels 0 face, 1 A, 2 B, 3 crest).
+
+    Answers: as key_block, plus "trend", "plunge" of the A-B intersection (wedge convention).
+    """
+    planes = ({"dip": face[0], "dipdir": face[1], "point": (0.0, 0.0, 0.0)},
+              {"dip": plane_a[0], "dipdir": plane_a[1], "point": (0.0, 0.0, 0.0)},
+              {"dip": plane_b[0], "dipdir": plane_b[1], "point": (0.0, 0.0, 0.0)},
+              {"dip": 0.0, "dipdir": 0.0, "point": (0.0, 0.0, crest)})
+    xyz, nrm, ans = key_block(planes, pts_per_m2, noise, normal_noise_deg, seed)
+    ans["trend"], ans["plunge"] = line_orientation(np.cross(plane_normal(*plane_a), plane_normal(*plane_b)))
+    return xyz, nrm, ans
+
+
+def planar_block(face=60.0, base=35.0, side_dip=80.0, back=80.0, dipdir=180.0, half_width=2.0,
+                 back_at=5.0, height=6.0, pts_per_m2=200, noise=0.0, normal_noise_deg=0.0, seed=0):
+    """Planar sliding block: slope face and base through the origin (toe), both dipping to `dipdir`
+    (default 180), side joints side_dip/(dipdir +/- 90) through +/- half_width along the strike axis
+    (cos dipdir, -sin dipdir, 0) (x = -/+ 2 for dipdir 180), a back joint back/dipdir through (0, back_at, 0) along the dip axis, flat top z = height.
+
+    Face, base, back and top contain the strike axis, so the block is a quadrilateral cross-section
+    Q in the (dip axis, z) plane extruded between the side joints, whose width is
+    w(z) = 2 (half_width - z cot side_dip). Exact volume V = int_Q w dA = 2 A (half_width - z_Q cot side_dip),
+    A and z_Q the area and centroid height of Q (shoelace).
+    Labels: 0 face, 1 base, 2 side (dipdir + 90), 3 side (dipdir - 90), 4 back, 5 top.
+    Answers: "planes" (dip, dipdir, point), "vertices" (8, 3), "volume", "label".
+    """
+    rng = np.random.default_rng(seed)
+    a = np.radians(dipdir)
+    t = -np.array([np.sin(a), np.cos(a), 0.0])  # horizontal, into the slope (against dip direction)
+    st = np.array([np.cos(a), -np.sin(a), 0.0])  # strike axis (x for dipdir 180)
+    tan = lambda d: np.tan(np.radians(d))
+    # Q corners (t, z): face-base, base-back, back-top, top-face; lines z = t tan(face|base), z = (t - back_at) tan(back)
+    t1 = back_at * tan(back) / (tan(back) - tan(base))
+    Q = np.array([[0.0, 0.0], [t1, t1 * tan(base)],
+                  [back_at + height / tan(back), height], [height / tan(face), height]])
+    y, z = Q[:, 0], Q[:, 1]
+    cross = y * np.roll(z, -1) - np.roll(y, -1) * z
+    A = cross.sum() / 2
+    zq = ((z + np.roll(z, -1)) * cross).sum() / (6 * A)
+    cot = 1 / tan(side_dip)
+    volume = 2 * A * (half_width - zq * cot)
+    half = half_width - z * cot
+    lo = Q[:, :1] * t + z[:, None] * [0, 0, 1] - half[:, None] * st  # side -strike
+    hi = lo + 2 * half[:, None] * st
+    quads = [np.array([lo[i], lo[(i + 1) % 4], hi[(i + 1) % 4], hi[i]]) for i in range(4)]
+    polys = [quads[3], quads[0], hi, lo, quads[1], quads[2]]  # label order
+    planes = [{"dip": face, "dipdir": dipdir, "point": (0.0, 0.0, 0.0)},
+              {"dip": base, "dipdir": dipdir, "point": (0.0, 0.0, 0.0)},
+              {"dip": side_dip, "dipdir": (dipdir + 90) % 360, "point": tuple(half_width * st)},
+              {"dip": side_dip, "dipdir": (dipdir - 90) % 360, "point": tuple(-half_width * st)},
+              {"dip": back, "dipdir": dipdir, "point": tuple(back_at * t)},
+              {"dip": 0.0, "dipdir": 0.0, "point": (0.0, 0.0, height)}]
+    xyz, nrm, label = [], [], []
+    for k, (poly, pl) in enumerate(zip(polys, planes)):
+        for tri in (poly[[0, 1, 2]], poly[[0, 2, 3]]):
+            m = max(int(0.5 * np.linalg.norm(np.cross(tri[1] - tri[0], tri[2] - tri[0])) * pts_per_m2), 10)
+            xyz.append(_triangle(rng, *tri, m))
+            nrm.append(np.tile(plane_normal(pl["dip"], pl["dipdir"]), (m, 1)))
+            label.append(np.full(m, k))
+    xyz, nrm = _finish(rng, np.vstack(xyz), np.vstack(nrm), noise, normal_noise_deg)
+    answers = {"planes": planes, "vertices": np.vstack([lo, hi]), "volume": float(volume),
+               "label": np.concatenate(label)}
+    return xyz, nrm, answers
+
+
 def save_xyz(path, xyz, normals, label=None):
     """ASCII cloud CloudCompare opens directly: header '//X Y Z Nx Ny Nz [Label]'."""
     cols, names = [xyz, normals], "X Y Z Nx Ny Nz"
@@ -228,7 +296,8 @@ if __name__ == "__main__":  # python tests/synthetic.py OUTDIR -> one .xyz per g
     out = sys.argv[1] if len(sys.argv) > 1 else "."
     os.makedirs(out, exist_ok=True)
     for name, gen in (("slope", planar_slope), ("wedge", wedge),
-                      ("toppling", toppling_column), ("keyblock", key_block)):
+                      ("toppling", toppling_column), ("keyblock", key_block),
+                      ("wedgeblock", wedge_block), ("planarblock", planar_block)):
         p, nr, ans = gen()
         save_xyz(os.path.join(out, f"synthetic_{name}.xyz"), p, nr, ans["label"])
         print(name, len(p))
