@@ -135,3 +135,42 @@ def test_goodman_bray_toe_topples(caplog):
     with caplog.at_level(logging.WARNING, logger="limit_equilibrium"):
         assert np.isnan(le.goodman_bray(**kw)["T_t"])
     assert "no cable height L1" in caplog.text
+
+
+@pytest.mark.parametrize("lift, c", [(1.2, 0.0), (1.2, 100.0), (3.0, 0.0), (3.0, 100.0)])
+def test_required_force_lifting_block(lift, c):
+    """s39: a lifting block (FS 0) needs a force (DESIGN_E5 5 "lifting blocks are covered"; before s39 T* = 0).
+    FS(A + T*) >= F* (1e-6) in single mode; T* turned +-2 deg at the same size falls below F* (minimum)."""
+    b = planar_prism(dipdir=63.0)
+    A = le.loads(b, 27.0)["A"]
+    m = le.contact_faces(b)[0]["m"]
+    A = A + lift * abs(A @ m) * m  # pulled off the joint
+    props = {0: (35.0, c)}
+    assert le.factor_of_safety(b, A, props)["mode"] == "lifting"
+    r = le.required_force(b, A, props, 1.5)
+    fs = le.factor_of_safety(b, A + r["T"], props)
+    assert r["magnitude"] > 0 and r["method"] == "closed form"
+    assert fs["mode"] == "single" and fs["FS"] >= 1.5 * (1 - 1e-6)
+    u = r["T"] / r["magnitude"]
+    for ax in (m, np.cross(m, u)):
+        ax = ax - (ax @ u) * u
+        ax /= np.linalg.norm(ax)
+        for d in (-2.0, 2.0):
+            assert le.factor_of_safety(b, A + r["magnitude"] * _rotated(u, ax, d), props)["FS"] < 1.5
+
+
+def test_classify_nan_is_unknown(caplog):
+    """s39: NaN FS (e.g. phi / c left NaN by planes_from_groups) was classed "stable"; now "unknown", logged."""
+    with caplog.at_level(logging.WARNING, logger="limit_equilibrium"):
+        assert le.classify(float("nan")) == "unknown"
+    assert "NaN" in caplog.text
+    assert le.factor_of_safety(planar_prism(), le.loads(planar_prism())["A"], {0: (np.nan, 0.0)})["status"] == "unknown"
+
+
+def test_goodman_bray_fs_warns_past_mu_one(caplog):
+    """s39: eqs. 10/12 divide by 1 - mu_b mu_s; a 50 deg base needs mu_b > 1 here, so the FS is flagged."""
+    with caplog.at_level(logging.WARNING, logger="limit_equilibrium"):
+        le.goodman_bray_fs(phi=38.66, T=0.5, **GB)
+        assert "unreliable" not in caplog.text
+        le.goodman_bray_fs(phi=40.0, T=0.0, **dict(GB, psi_p=50.0))
+    assert "unreliable" in caplog.text
