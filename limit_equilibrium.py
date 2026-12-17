@@ -13,7 +13,8 @@ pp. 6-9; [SWt] sections 2.1-6 pp. 6-21.
 E5b: water_forces ("hoek_bray" planar / two-joint wedge, "hydrostatic", "constant").
 E5c: status classes, Barton-Bandis per set (+ Mohr-Coulomb fallback), single-block toppling FS by moments,
 Goodman-Bray multi-block toppling, minimum required force (closed form, fixed mode), bolt term in planar_fs_2d.
-Not yet: required force across a mode change (SLSQP fallback) and Barton-Bandis fixed point for it (E5d).
+E5d: required force re-linearised for Barton-Bandis / mode changes (+ SLSQP fallback), toppling required force,
+Goodman-Bray side friction (U80) and toe-block toppling (eq. 11).
 """
 
 import logging
@@ -334,33 +335,76 @@ def factor_of_safety(block, A, props):
                 labels=[f["label"] for f in faces], fallback=tuple(fallback), status=classify(FS))
 
 
-def required_force(block, A, props, target=TARGET_FS):
+def _tangent(label, p, sigma_n):
+    """Tangent strength line of a face at sigma_n: (tan phi_t, c_t) with tau ~ c_t + sigma tan phi_t (Mohr-Coulomb:
+    the line itself; Barton-Bandis: central difference of tau(sigma) = sigma tan phi_BB(sigma), DESIGN_E5 5)."""
+    if not isinstance(p, dict) or not all(p.get(k) is not None and np.isfinite(p[k]) for k in BB_KEYS):
+        tphi, c, _ = _strength(label, p, sigma_n)
+        return tphi, c
+    def tau(s):
+        return s * _strength(label, p, s)[0]
+    h = 1e-6 * max(abs(sigma_n), 1e-6)
+    t = (tau(sigma_n + h) - tau(sigma_n - h)) / (2 * h)
+    return t, tau(sigma_n) - t * sigma_n
+
+
+def required_force(block, A, props, target=TARGET_FS, max_iter=50):
     """Smallest active force T* (kN) through the centroid that brings FS to `target` (DESIGN_E5 5, own
     derivation to confirm U45). Fixed mode: N_i(T) = N_i0 + n_i.T, D(T) = D0 + s.T, so FS(T) = F* is
     a.T = b with a = sum tan phi_i n_i - F* s, b = D0 (F* - FS0); T* = b a / |a|^2 (minimum norm).
     Single face: |a|^2 = F*^2 + tan^2 phi, T* at beta below the up-dip direction with tan beta = tan phi / F*
     (F* = 1: beta = phi, the Hoek & Bray optimum anchor angle, Hoek & Bray 1981 ch. 7 / Wyllie & Mah 2004
-    6.5 via DESIGN_E5 5). FS0 >= F* or no sliding mode -> T* = 0.
-    shortcut: Barton-Bandis faces use their phi_eff at T = 0 and the mode is not re-checked after T*; upgrade
-    with the fixed point + SLSQP fallback of DESIGN_E5 5 (E5d).
-    -> dict(T (3,), magnitude, trend, plunge (deg, positive down), mode, FS0).
+    6.5 via DESIGN_E5 5). FS0 >= F* or no sliding mode at T = 0 -> T* = 0.
+    Barton-Bandis (phi depends on sigma_n(T)) and mode changes: the closed form is re-linearised at the
+    current T (tangent strength c_t + sigma tan phi_t, mode and s re-solved at A + T) until |dT| <= 1e-9 (1 +
+    |T|) (Newton on the KKT point of min |T| s.t. FS = F*; Mohr-Coulomb in a fixed mode: one step). No
+    convergence in max_iter rounds, or the converged T leaves a sliding mode: scipy SLSQP (min |T|^2 s.t.
+    FS(A + T) >= F*, FS from the full solver), logged (own choice, DESIGN_E5 5).
+    -> dict(T (3,), magnitude, trend, plunge (deg, positive down), mode (at A + T*), FS0, method
+    ("none" | "closed form" | "slsqp"), iterations).
     """
     fs = factor_of_safety(block, A, props)
-    out = dict(T=np.zeros(3), magnitude=0.0, trend=np.nan, plunge=np.nan, mode=fs["mode"], FS0=fs["FS"])
+    out = dict(T=np.zeros(3), magnitude=0.0, trend=np.nan, plunge=np.nan, mode=fs["mode"], FS0=fs["FS"],
+               method="none", iterations=0)
     if fs["mode"] not in ("single", "double") or fs["FS"] >= target:
         return out
     faces = contact_faces(block)
-    M = np.array([faces[i]["m"] for i in fs["faces"]])
-    if fs["mode"] == "single":
-        n = -M  # N = -A.m
-    else:
-        n = -np.linalg.inv(np.column_stack([M[0], M[1], -fs["s"]]))[:2]  # [Ni, Nj, D] = solve([mi mj -s], -A)
-    tphi = np.tan(np.radians(fs["phi_eff"][list(fs["faces"])]))
-    a = tphi @ n - target * fs["s"]
-    T = fs["D"] * (target - fs["FS"]) * a / (a @ a)
+    area = np.array([f["area"] for f in faces])
+    T, ok = np.zeros(3), False
+    for it in range(1, max_iter + 1):
+        if fs["mode"] not in ("single", "double"):
+            break
+        idx = list(fs["faces"])
+        M = np.array([faces[i]["m"] for i in idx])
+        if fs["mode"] == "single":
+            n = -M  # N = -A.m
+        else:
+            n = -np.linalg.inv(np.column_stack([M[0], M[1], -fs["s"]]))[:2]  # [Ni, Nj, D] = solve([mi mj -s], -A)
+        tc = [_tangent(faces[i]["label"], props[faces[i]["label"]], fs["sigma_n"][i]) for i in idx]
+        tphi = np.array([t for t, _ in tc])
+        a = tphi @ n - target * fs["s"]
+        # tangent line through the current point: R_lin(T) = R(T), so g(T) = D (FS - F*)
+        T_new = (a @ T + fs["D"] * (target - fs["FS"])) * a / (a @ a)
+        dT, T = np.linalg.norm(T_new - T), T_new
+        fs = factor_of_safety(block, A + T, props)
+        if dT <= 1e-9 * (1.0 + np.linalg.norm(T)):
+            ok = fs["mode"] in ("single", "double") and abs(fs["FS"] - target) <= 1e-6 * target
+            break
+    method = "closed form"
+    if not ok:
+        from scipy.optimize import minimize
+        log.warning("required_force: fixed point did not settle (mode %s, FS %.6g after %d rounds), SLSQP "
+                    "fallback", fs["mode"], fs["FS"], it)
+        res = minimize(lambda x: x @ x, T, jac=lambda x: 2 * x, method="SLSQP",
+                       constraints=[dict(type="ineq", fun=lambda x: factor_of_safety(block, A + x, props)["FS"]
+                                         - target)], options=dict(ftol=1e-12, maxiter=200))
+        T, method = res.x, "slsqp"
+        fs = factor_of_safety(block, A + T, props)
+        if fs["FS"] < target * (1 - 1e-6):  # res.success can be False at the optimum (flat line search)
+            log.warning("required_force: SLSQP ended below the target (FS %.6g, %s)", fs["FS"], res.message)
     u = T / np.linalg.norm(T)
     out.update(T=T, magnitude=float(np.linalg.norm(T)), trend=float(np.degrees(np.arctan2(u[0], u[1])) % 360),
-               plunge=float(np.degrees(np.arcsin(-u[2]))))
+               plunge=float(np.degrees(np.arcsin(-u[2]))), mode=fs["mode"], method=method, iterations=it)
     return out
 
 
@@ -372,7 +416,8 @@ def toppling_fs(block, forces, base):
     forces: load vectors (kN) through the centroid (e.g. loads()["W"], ["U"], ["E"], ["T"]); each is split in
     its part normal to the base and its part in the base plane, each part's moment counted resisting or
     overturning by its sign. base: a contact_faces entry (m into the block). Rectangle b x h on psi, weight
-    only: (b/h) / tan psi (test). -> dict(FS, edge (p, q), M_res, M_over); FS inf if nothing overturns.
+    only: (b/h) / tan psi (test). -> dict(FS, edge (p, q), axis (unit, + tips towards the edge), M_res,
+    M_over); FS inf if nothing overturns.
     """
     m, G = base["m"], np.asarray(block["centroid"], float)
     parts = [x for F in forces for x in ((np.asarray(F, float) @ m) * m, F - (np.asarray(F, float) @ m) * m)]
@@ -387,7 +432,7 @@ def toppling_fs(block, forces, base):
             over, res = Ms[Ms > 0].sum(), -Ms[Ms < 0].sum()
             FS = res / over if over > 0 else np.inf
             if FS < best["FS"]:
-                best = dict(FS=float(FS), edge=(p, q), M_res=float(res), M_over=float(over))
+                best = dict(FS=float(FS), edge=(p, q), axis=ax, M_res=float(res), M_over=float(over))
     return best
 
 
@@ -396,45 +441,98 @@ def governing(fs_slide, fs_topple):
     return (fs_topple, "toppling") if fs_topple < fs_slide else (fs_slide, "sliding")
 
 
-def goodman_bray(y, dx, psi_p, a1, a2, crest, phi, gamma=GAMMA_ROCK, delta=0.0):
+def required_topple_force(block, forces, base, target=TARGET_FS):
+    """Smallest force T (kN) through the centroid G that lifts the toppling FS to `target` (DESIGN_E5 5,
+    own derivation to confirm U45): about the worst edge (point p, axis ax of toppling_fs) T must add the
+    resisting moment dM = F* M_over - M_res; the moment of T is T.(ax x r), r = G - p, so the minimum-norm T is
+    -dM (ax x r) / |ax x r|^2, |T| = dM / |r_perp| (r_perp = r normal to the edge). Both parts of T (normal to
+    and in the base) then resist, so toppling_fs(forces + [T]) = F* on that edge.
+    If another edge then governs (e.g. T's up-dip part tips the block about the up-dip edge), scipy SLSQP
+    (min |T|^2 s.t. toppling_fs over all edges >= F*) from that T, logged (own choice, to confirm U95).
+    -> dict(T (3,), magnitude, FS0, FS (after, all edges), method ("none" | "closed form" | "slsqp")).
+    """
+    r0 = toppling_fs(block, forces, base)
+    out = dict(T=np.zeros(3), magnitude=0.0, FS0=r0["FS"], FS=r0["FS"], method="none")
+    if r0["FS"] >= target:
+        return out
+    v = np.cross(r0["axis"], np.asarray(block["centroid"], float) - r0["edge"][0])
+    T = -(target * r0["M_over"] - r0["M_res"]) * v / (v @ v)
+    def fs_of(x):
+        return toppling_fs(block, list(forces) + [x], base)["FS"]
+    fs, method = fs_of(T), "closed form"
+    if fs < target * (1 - 1e-9):
+        from scipy.optimize import minimize
+        log.warning("required_topple_force: another base edge governs after T (FS %.6g < %.6g), SLSQP", fs, target)
+        res = minimize(lambda x: x @ x, T, jac=lambda x: 2 * x, method="SLSQP", options=dict(ftol=1e-12),
+                       constraints=[dict(type="ineq", fun=lambda x: fs_of(x) - target)])
+        T, method = res.x, "slsqp"
+        fs = fs_of(T)
+        if fs < target * (1 - 1e-6):
+            log.warning("required_topple_force: SLSQP ended below the target (FS %.6g, %s)", fs, res.message)
+    out.update(T=T, magnitude=float(np.linalg.norm(T)), FS=fs, method=method)
+    return out
+
+
+def goodman_bray(y, dx, psi_p, a1, a2, crest, phi, gamma=GAMMA_ROCK, delta=0.0, phi_s=None, L1=None):
     """Goodman & Bray (1976) multi-block (column) toppling on a stepped base (Toppling of rock slopes, ASCE
-    Rock Eng. for Foundations and Slopes pp. 201-234: eqs. 8-12 pp. 214-215; Example 1 Table 1 p. 217;
+    Rock Eng. for Foundations and Slopes pp. 201-234: eqs. 4-7 p. 213, 10-12 p. 215; Example 1 Table 1 p. 217;
     copy cached src-cache/s32/gb1976.pdf, public on rocscience.com).
     y: block heights from the toe (block 1) up; crest: number of the crest block; dx block width; psi_p base
-    dip (deg); a1, a2 per-block constants (eqs. 2-3); phi friction on bases and sides (same mu, as the paper).
+    dip (deg); a1, a2 per-block constants (eq. 4). phi: base friction mu_b = tan phi; phi_s: side friction
+    mu_s between columns (U80; default = phi, as the paper, which says p. 213 "may be easily modified to allow
+    for independent values of mu"). Side shear Q = mu_s P (sides slip, p. 213), base S = mu_b R (eq. 9).
     Weights W_n = gamma y_n dx. From the top, P_n = 0:
-      M_n = y_n - a2 (n >= crest) else y_n;  L_n = y_n (n > crest) else y_n - a1
-      toppling P_{n-1,t} = [P_n (M_n - mu dx) + W_n/2 (y_n sin psi - dx cos psi)] / L_n      (eq. 8)
-      sliding  P_{n-1,s} = P_n - W_n (mu cos psi - sin psi) / (1 - mu^2)                      (eq. 10)
+      M_n = y_n - a2 (n >= crest) else y_n;  L_n = y_n (n > crest) else y_n - a1                  (eq. 4)
+      toppling P_{n-1,t} = [P_n (M_n - mu_s dx) + W_n/2 (y_n sin psi - dx cos psi)] / L_n        (eq. 5)
+      sliding  P_{n-1,s} = P_n - W_n (mu_b cos psi - sin psi) / (1 - mu_b mu_s)                (eq. 10)
       P_{n-1} = the larger (block topples if t > s), 0 if both < 0 (stable) (p. 215).
-    Toe support (block 1 slides) at delta below the horizontal: T = P_0 (1 - mu^2) / (mu sin(psi + delta) +
-    cos(psi + delta)) (eq. 12 with P_0 from eq. 10).
-    shortcut: block 1 toppling (eq. 11, needs the cable height L1) not handled; fine while y_1 <= a1.
-    -> dict(P (n,) = P_{n-1} per block from the toe, mode per block, T_toe).
+    Eq. 10 with mu_s: own derivation from eq. 6 (R_n = W cos psi - mu_s (P_{n-1} - P_n)), eq. 7 and
+    S_n = mu_b R_n; equal to the paper's for mu_s = mu_b.
+    Toe support of block 1, cable delta below the horizontal (p. 215), the greater of
+      sliding  T_s = [P_1 (1 - mu_b mu_s) - W_1 (mu_b cos psi - sin psi)] / (mu_b sin(psi + delta) + cos(psi + delta))
+                                                                                                (eq. 12)
+      toppling T_t = [W_1/2 (y_1 sin psi - dx cos psi) + P_1 (y_1 - mu_s dx)] / (L1 cos(psi + delta))  (eq. 11)
+    with L1 the cable height above the base of block 1; L1 None: T_t not computed (warning if block 1 topples).
+    -> dict(P (n,) = P_{n-1} per block from the toe, mode per block, T_toe = max(T_t, T_s, 0), T_s, T_t).
     """
     p, mu = np.radians(psi_p), np.tan(np.radians(phi))
+    mus = mu if phi_s is None else np.tan(np.radians(phi_s))
     P, Ps, modes = 0.0, [], []
     for n in range(len(y), 0, -1):
         yn = y[n - 1]
         W = gamma * yn * dx
         M = yn - a2 if n >= crest else yn
         L = yn if n > crest else yn - a1
-        Pt = (P * (M - mu * dx) + W / 2 * (yn * np.sin(p) - dx * np.cos(p))) / L if L > 0 else -np.inf
-        Pss = P - W * (mu * np.cos(p) - np.sin(p)) / (1 - mu ** 2)
+        Pt = (P * (M - mus * dx) + W / 2 * (yn * np.sin(p) - dx * np.cos(p))) / L if L > 0 else -np.inf
+        Pss = P - W * (mu * np.cos(p) - np.sin(p)) / (1 - mu * mus)
+        if n == 1:
+            P1, W1 = P, W
         P = max(Pt, Pss, 0.0)
         modes.append("stable" if P == 0.0 else "toppling" if Pt > Pss else "sliding")
         Ps.append(P)
-    T = P * (1 - mu ** 2) / (mu * np.sin(p + np.radians(delta)) + np.cos(p + np.radians(delta)))
-    return dict(P=np.array(Ps[::-1]), mode=modes[::-1], T_toe=float(T))
+    pd = p + np.radians(delta)
+    Ts = (P1 * (1 - mu * mus) - W1 * (mu * np.cos(p) - np.sin(p))) / (mu * np.sin(pd) + np.cos(pd))
+    if L1 is None:
+        Tt = np.nan
+        if modes[-1] == "toppling":
+            log.warning("goodman_bray: block 1 topples but no cable height L1 given; T_toe from sliding only")
+    else:
+        Tt = (W1 / 2 * (y[0] * np.sin(p) - dx * np.cos(p)) + P1 * (y[0] - mus * dx)) / (L1 * np.cos(pd))
+    return dict(P=np.array(Ps[::-1]), mode=modes[::-1], T_toe=float(max(Ts, np.nan_to_num(Tt, nan=0.0), 0.0)),
+                T_s=float(Ts), T_t=float(Tt))
 
 
-def goodman_bray_fs(y, dx, psi_p, a1, a2, crest, phi, gamma=GAMMA_ROCK, T=0.0, delta=0.0):
+def goodman_bray_fs(y, dx, psi_p, a1, a2, crest, phi, gamma=GAMMA_ROCK, T=0.0, delta=0.0, phi_s=None, L1=None):
     """FS = mu_available / mu_required (Goodman & Bray 1976 eq. 15 p. 222): mu_required = the smallest mu whose
-    toe support T_toe is <= the installed T. Bisection on mu to 1e-10 (T_toe falls as mu grows)."""
+    toe support T_toe is <= the installed T. Bisection on mu to 1e-10 (T_toe falls as mu grows). With a side
+    friction phi_s (U80) both tan phi and tan phi_s are divided by the same FS (own choice, to confirm U93)."""
+    ratio = 1.0 if phi_s is None else np.tan(np.radians(phi_s)) / np.tan(np.radians(phi))
     lo, hi = 1e-6, 50.0
     for _ in range(200):
         mid = 0.5 * (lo + hi)
-        if goodman_bray(y, dx, psi_p, a1, a2, crest, np.degrees(np.arctan(mid)), gamma, delta)["T_toe"] <= T:
+        r = goodman_bray(y, dx, psi_p, a1, a2, crest, np.degrees(np.arctan(mid)), gamma, delta,
+                         np.degrees(np.arctan(mid * ratio)), L1)
+        if r["T_toe"] <= T:
             hi = mid
         else:
             lo = mid

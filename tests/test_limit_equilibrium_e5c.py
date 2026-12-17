@@ -150,7 +150,8 @@ GB = dict(y=GB_Y, dx=10.0, psi_p=30.0, a1=5.0, a2=5.0, crest=10, gamma=25.0)
 def test_goodman_bray_table1():
     """Goodman & Bray 1976 Example 1a, Table 1 p. 217 (mu 0.7855, page image s32): P_{n-1} printed to 0.1 kN
     (tolerance 0.15 kN); modes: 14-16 stable, 4-13 toppling, 2-3 sliding; toe support ~0 (paper 0.5 kN).
-    The text p. 219 gives a2 = 5.2 m but the printed M_n (y_n - 5) and P values need a2 = 5.0 (own check)."""
+    The text p. 219 reads a2 = 5.2 m in the s32 rendering of the scan, but the printed M_n (y_n - 5) and P values
+    need a2 = 5.0: user answer U77 (2026-12-17), 5.2 is a misprint, test against Table 1 with a2 = 5.0."""
     r = le.goodman_bray(phi=np.degrees(np.arctan(0.7855)), **GB)
     for n, P in ((13, 292.5), (12, 825.7), (11, 1556.0), (10, 2826.7), (9, 3922.1), (7, 4837.0), (4, 2825.6),
                  (3, 1413.5), (2, 472.2)):
