@@ -209,6 +209,7 @@ from gui_facet_export import _FacetExportMixin
 from gui_kinematics import _KinematicsMixin
 from gui_rockfall import _RockfallMixin
 from gui_stability import _StabilityMixin
+from gui_support import _SupportMixin
 
 
 def _set_point_cloud_colors(cloud, rgb):
@@ -221,7 +222,7 @@ def _set_point_cloud_colors(cloud, rgb):
 
 
 class DSEMainApp(
-    _StabilityMixin, _RockfallMixin, _KinematicsMixin,  # Rockfall / Kinematics _refresh_menu_language extend gui_translations' one
+    _StabilityMixin, _SupportMixin, _RockfallMixin, _KinematicsMixin,  # Support / Rockfall / Kinematics _refresh_menu_language extend gui_translations' one
     _TranslationMixin, _ConfigurationMixin, _StateMixin, _IconMixin, _FacetExportMixin,
     _GraphicUtilitiesMixin
 ):
@@ -646,6 +647,7 @@ class DSEMainApp(
         # Kinematics last (index 8) so the indices above stay as upstream (SPEC E3, gui_kinematics)
         self.tools_menu.add_command(label=self.tr("kinematics.menu"), command=self.open_kinematics_tool, state=tk.DISABLED)
         self.tools_menu.add_command(label=self.tr("rockfall.menu"), command=self.open_rockfall_tool)  # index 9 (gui_rockfall)
+        self.tools_menu.add_command(label=self.tr("support.menu"), command=self.open_support_tool)  # index 10 (gui_support)
         self._tools_menu_tips = {
             0: "tip.tools.colour_optimisation",
             1: "tip.spectral_clustering",
@@ -655,6 +657,7 @@ class DSEMainApp(
             7: "tip.tools.report",
             8: "tip.tools.kinematics",
             9: "tip.tools.rockfall",
+            10: "tip.tools.support",
         }
         self._tools_menu_tip_window = None
         self.tools_menu.bind("<<MenuSelect>>", self._on_tools_menu_select, add="+")
