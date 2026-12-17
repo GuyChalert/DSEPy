@@ -1,5 +1,11 @@
 # DSEPy-plus findings (newest § on top, simple words)
 
+## §31 Rockfall sliding and speed (s52)
+- Rockfall sliding and speed: a block now slides, slows by friction and stops like a block on a real slope (checked against the textbook formula to 1e-9). The first slowdown was numpy doing tiny 3-number cross products; precomputing them per triangle made runs 1.8x faster. 1000 falls on a 250 000-triangle slope take 15 s.
+
+## §30 Key blocks on real blocks (s51)
+- Key blocks on real blocks. Each E3 block gets a code saying on which side of each joint set it lies, and a class: key block (falls or slides without support), potential key block (held by friction), stable, or not removable. On the Ouray 5 m crop most blocks (92 %) are not removable: they touch planes of one set on both sides, or joints stop so rock bridges hold the pieces. Only 24 small blocks (0.013 m³ in all) are key blocks. Block and set level agree for 81 % of the blocks; the rest differ because of real-block detail set-level theory ignores (joints that stop, faces on both sides of a set, planes not parallel to their set mean).
+
 ## §29 Key block theory at set level (s49)
 - Key block theory at set level. Block theory treats every joint set as an infinite plane. Each choice of "above or below" each joint set gives one "joint pyramid" (JP), with a 0/1 code such as "110". A block made from a JP can come out of the slope only if no direction in the JP points into the rock behind the free face (Shi's theorem). In Goodman's 1995 example only one JP out of 8 can come out (110), and our code finds the same one. That block slides on joint set 3; its friction angle (20°) equals that joint's dip (20°), so its safety factor is exactly 1: right at the limit. If the joint strikes parallel to the slope with no side joints, the block is "infinite": it cannot come out.
 

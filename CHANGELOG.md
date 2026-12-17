@@ -6,6 +6,8 @@ All notable changes to DSEPy are documented in this file.
 
 ### Added
 
+- Key-block check of the found rock blocks: joint-pyramid code and key-block class per block, summary per code (numerics; GUI to come).
+- Rockfall engine: sliding, stopping, random scatter, per-cell statistics and CSV export (no tab yet).
 - Test bench: headless CloudCompare smoke driver (`tests/smoke`), GUI walk helper (`tests/walks`), known-answer synthetic clouds (`tests/synthetic.py`); `requirements-dev.txt`.
 - Facet export module `facet_export.py` (points or planar mesh per facet, metrics, DXF + CSV); not in the GUI yet.
 - Tools > Export Facets (DXF + CSV): one DXF mesh per cluster facet plus a CSV with dip, dip direction, area, roughness and lengths.

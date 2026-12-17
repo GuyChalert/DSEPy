@@ -172,7 +172,7 @@ Optional step after facet generation.
 - **U-question U9**: run E4 on the same blocks as E3 (blocks from the facets), or on the joint sets
   only (classic block theory with infinite planes, one JP per set combination), or both?
 - Tests: worked examples from Goodman & Shi (1985).
-- E4a set-level JP analysis DONE s49 (numbers only; dev/DESIGN_E4.md). E4b real blocks + GUI left.
+- E4a set-level JP analysis DONE s49 (numbers only; dev/DESIGN_E4.md). E4b key-block check of E3's real blocks DONE s51 (GUI tab, table, stereogram = E4c).
 
 **Updated by the user answers 2026-12-17 ~07:40 (see Answers) for E4:** U9 = BOTH: classic set-level joint-pyramid analysis (Goodman & Shi) and a key-block check of E3's real blocks.
 
@@ -205,7 +205,7 @@ Optional step after facet generation.
 
 - **Answers 2026-12-17 (later):** U11/U58-U61 accepted: lumped mass + Pfeiffer & Bowen 3D with rotation (constant Rn/Rt option), rigid body later; no ground filter by default (CSF option), smoothing voxel max(0.5 m, block radius); defaults (v_slide 0.5, v_stop 0.1 m/s, caps, 100 runs per source, φ 30, roughness 0, scatter ±3σ) all editable in the tab and saved with the results; no drag, 1 m grid, start from rest at the nearest ground point, mass = γ 27 kN/m³ × volume.
 
-- Design done: dev/DESIGN_E6.md (s24). E6a numerics core DONE s46 (RocFall3 Verification 2 Table 2-5 to every printed digit).
+- Design done: dev/DESIGN_E6.md (s24). E6a numerics core DONE s46 (RocFall3 Verification 2 Table 2-5 to every printed digit). E6b DONE s52 (sliding, stop, scatter, simulate, cell_stats, sources, CSV; 1000 runs / 250 k triangles 14.7 s; 1 M timing not run, low RAM).
 - Model "on the same model as RocPro3D" (3D trajectories, rigid-body or lumped-mass with
   restitution) but the terrain is a **mesh**. **U-question U11**: lumped-mass (faster) or rigid-body
   (block shape and rotation matter) as the first model? Default: lumped-mass first, rigid-body as a
@@ -475,3 +475,11 @@ CloudCompare → agent walk → docs.
 - U122 (s49) key block FS < 1, FS ≥ 1 potential, removable without mode stable, no cohesion/water at set level?
 - U123 (s49) vertical sets: digit 0 = side toward the dip direction?
 - U124 (s49) Goodman JP codes/labels in the table or plain names?
+- U125 (s51) both-sides digit: larger area + list, or digit "2"?
+- U126 (s51) add a horizontal crest face at set level?
+- U127 (s51) toppling/ambiguous = key block?
+- U128 (s51) key-block threshold FS < 1 with the E5 FS?
+- U129 (s52) takeoff at convex edge only above v_slide?
+- U130 (s52) speed target 1000 runs / 1 M triangles < 60 s?
+- U131 (s52) start point on the surface?
+- U132 (s52) friction direction re-aimed every 0.25 s / edge, φ scatter 0, generator per run?

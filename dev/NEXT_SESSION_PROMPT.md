@@ -27,10 +27,12 @@ Slow tests run again (fast core s42): full suite incl. slow ~6 min.
 - s47: docs.
 - s48-s49: review s42-s46 (2 Kinematics-window fixes), E4a set-level key blocks. Merged c57edda; full suite incl. slow 249 passed.
 - s50: docs.
+- s51-s52: E4b key-block check of real blocks (Ouray 5 m crop: 24 key blocks, 81 % agree with set level), E6b rockfall engine. Merged 661e678; full suite incl. slow 269 passed (1 M-triangle rockfall timing deselected: low RAM).
+- s53: docs.
 
 ## Queue
-1. E4b key-block check of E3's real blocks (s51, running). 2. E6b rockfall sliding/stop/randomness/outputs + batching (s52, running).
-3. Whole cloud Ouray run when RAM headroom ≥ 8 GB (U105).
+1. E4c key-block GUI (s54, running). 2. E6c rockfall ground + CloudCompare adapter (s55, running).
+3. Whole cloud Ouray run when RAM headroom ≥ 8 GB (U105); rockfall 1 M timing test when headroom ≥ 8 GB (`pytest -m slow -s tests/test_rockfall.py -k timing`).
 4. Agent walks E0/E1/E2/E3f when headroom ≥ 6 GB (U15 screensaver off/on, U26 RAM).
 5. E3g/E5d GUI (incl. budget setting U73, crack override column U65).
 6. trimesh/manifold3d swaps with equality tests (U2).
@@ -39,4 +41,4 @@ Slow tests run again (fast core s42): full suite incl. slow ~6 min.
 9. Review-and-fix over c57edda..HEAD after 3-4 feature slices.
 
 ## Still open
-- U81, U82, U85-U116, U121-U124 (U117-U120 unused). Next free U number: U125.
+- U81, U82, U85-U116, U121-U132 (U117-U120 unused). Next free U number: U133.

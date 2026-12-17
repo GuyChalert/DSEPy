@@ -23,9 +23,23 @@
    (D = driving force along the sliding direction s, N_i normal forces, from mode_analysis; Hoek & Bray vector
    method, SWedge theory manual 4.4). Lifting: FS = 0. Classes: "key block" (removable, mode, FS < 1),
    "potential key block" (removable, sliding mode, FS >= 1, held by friction), "stable" (removable without a
-   mode = safe even without friction, tapered, infinite). FS = 1 counts as stable: own choice (to confirm).
-6. Not here (E4b/E4c): key-block check of E3's real blocks, GUI tab, stereogram, concave excavations (rock =
-   union of half-spaces), rotation modes, cohesion and water pressure terms (E5 does them on real blocks).
+   mode or with no driving force D ~ 0 = safe even without friction, tapered, infinite). FS = 1 counts as
+   stable: own choice (to confirm).
+6. Not here (E4c): GUI tab, stereogram, concave excavations (rock = union of half-spaces), rotation modes, cohesion
+   and water pressure terms at set level (E5 does them on real blocks).
+7. E4b, key-block check of E3's real blocks (check_blocks, summary). Set orientation = mean upward normal of the
+   set's planes (disc set_ids). JP code of a block: one digit per set (sorted set ids): "0" / "1" = the side of
+   the set's planes the block lies on (m . n_set > 0 -> above, "0"), "x" = no face of that set. A set with faces
+   on both sides (a slab between two planes of the set, or the step of a non-persistent joint in a fused
+   non-convex block) takes the side of the larger face area and is listed in both_sides: own choice (to
+   confirm, U125; Goodman & Shi's code describes one corner). Set level for the block = analyse_jp on its
+   present sets with free face = the block's local slope face (E3 slope_face, rock below; U126). Block class
+   reuses the analyse_blocks row (removable, mechanism, mode) and, if given, the E5 FS (factor_of_safety FS
+   by block id): "not removable" (kinematics.removable false), "key block" (falling, sliding with FS < 1 or
+   E3's friction test, toppling, ambiguous), "potential key block" (sliding mode held by friction), "stable"
+   (no mode), "error" (U127, U128). agrees = same class as the set level ("not removable" = set type
+   tapered or infinite); a disagreement gets a note (finite persistence, both sides, curved ground, friction).
+
 
 Worked example: Goodman 1995 Table 1 (50/220, 40/170, 20/70), free face 48/35: only JP 110 is removable (Fig. 24); under gravity it slides on set 3 (label "3"); the 8 JPs carry the labels 0,1,2,3,12,13,23 and one with no mode (Fig. 26).
 
