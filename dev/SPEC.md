@@ -279,7 +279,7 @@ CloudCompare → agent walk → docs.
 - **U54/U57**: yes to both ('ambiguous' label + log; log dropped pieces).
 - **U55**: slab between parallel joints = not removable, OK.
 - **U56**: facet export failure in Persistence: log and carry on.
-- **U63**: recorded as answered by the user in the same session (no separate text in the inbox).
+- **U63** (unit weight default for the block table, s25): answered through U44: 27 kN/m³, user-editable.
 
 ### Answers (user 2026-12-17)
 - **Remotes**: `upstream` points to a repo in the user's own GitHub (`GuyChalert/DSEPy`), never to
