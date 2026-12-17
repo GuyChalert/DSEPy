@@ -41,3 +41,6 @@
   1. Kinematics > Stereogram: change λ to 30, Enter -> the red zone widens; toggle ignore on a block -> its poles disappear.
   2. Kinematics > Volume plot: untick a mechanism -> its bars disappear; set min volume -> the left bars go.
   3. Agent walk `tests/walks/walk_e3g_stereogram.py` (written, not run, low RAM).
+- **E3g 3D painting** (s63)
+  1. Run Kinematics twice with Paint in 3D ticked (Mechanism, then Key-block class).
+  2. The DB tree must have exactly one 'Kinematics blocks - <cloud>' group, and the cloud one of each of the 3 fields (Block id, Mechanism, Key-block class).

@@ -56,7 +56,7 @@ supervisor may build the parts that do not depend on it, with a choice marked "o
 - **New dependencies** must install into CloudCompare's bundled Python (`python.exe -m pip
   install --user`) and be GPL-3 compatible; list them in `requirements.txt` (optional ones
   commented, like `colorcet`). Candidates: `ezdxf` (MIT, DXF writing), `trimesh` (MIT) and/or
-  `manifold3d` (Apache-2.0) for mesh booleans and volumes. **U2 answered 2026-12-17**: ADD ezdxf, trimesh and manifold3d to CloudCompare's Python and `requirements.txt`; replace own geometry / ray / DXF code by them where more robust or faster, keeping the function names; equality tests old vs new before switching. **Status (s28): U2 deps installed (ezdxf 1.4.5, trimesh 5.2.5, manifold3d 4.0.0; MIT / MIT / Apache-2.0); trimesh/manifold3d not yet used.**
+  `manifold3d` (Apache-2.0) for mesh booleans and volumes. **U2 answered 2026-12-17**: ADD ezdxf, trimesh and manifold3d to CloudCompare's Python and `requirements.txt`; replace own geometry / ray / DXF code by them where more robust or faster, keeping the function names; equality tests old vs new before switching. **s64: equality + timing done (tests/test_u2_equality.py); no switch, own code faster for every drop-in; trimesh/manifold3d not imported by the plugin (U161).** **Status (s28): U2 deps installed (ezdxf 1.4.5, trimesh 5.2.5, manifold3d 4.0.0; MIT / MIT / Apache-2.0); trimesh/manifold3d not yet used.**
 - **Licence**: the repo is GPL-3; new files follow the upstream header style (docstring, no
   proprietary header).
 
@@ -172,7 +172,7 @@ Optional step after facet generation.
 - **U-question U9**: run E4 on the same blocks as E3 (blocks from the facets), or on the joint sets
   only (classic block theory with infinite planes, one JP per set combination), or both?
 - Tests: worked examples from Goodman & Shi (1985).
-- E4a set-level JP analysis DONE s49 (numbers only; dev/DESIGN_E4.md). E4b key-block check of E3's real blocks DONE s51 E4b real blocks DONE s51; E4c GUI (tables in the Kinematics window) DONE s54; stereogram / 3D painting / plots with E3g. E3g stereogram + volume plot DONE s61 (3D painting open, s63). U82, U92, U130/U105 DONE s60 (GUI fields for U82/U92 pending s63); U107, U108, U110, U112 DONE s61.
+- E4a set-level JP analysis DONE s49 (numbers only; dev/DESIGN_E4.md). E4b key-block check of E3's real blocks DONE s51 E4b real blocks DONE s51; E4c GUI (tables in the Kinematics window) DONE s54; stereogram / 3D painting / plots with E3g. E3g stereogram + volume plot DONE s61; E3g 3D painting DONE s63 (E3g complete; walk pending). U82, U92, U130/U105 DONE s60; U82/U92 GUI fields DONE s63; U107, U108, U110, U112 DONE s61.
 
 **Updated by the user answers 2026-12-17 ~07:40 (see Answers) for E4:** U9 = BOTH: classic set-level joint-pyramid analysis (Goodman & Shi) and a key-block check of E3's real blocks.
 
@@ -514,3 +514,9 @@ CloudCompare → agent walk → docs.
 - U154 (s61) 10 log bins in the volume plot OK?
 - U155 (s61) translate the Key blocks window JP type/class words?
 - U156 (s61) also a dip-vector plot?
+- U157 (s63) Paint in 3D on by default?
+- U158 (s63) point colours via scalar fields (default CC scale), not RGB, OK?
+- U159 (s63) 'stable' own colour (green)?
+- U160 (s63) repaint after recompute?
+- U161 (s64) keep trimesh/manifold3d optional in requirements or drop?
+- U162 (s64) manifold3d Mesh64 for future non-convex booleans?

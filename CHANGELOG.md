@@ -6,6 +6,8 @@ All notable changes to DSEPy are documented in this file.
 
 ### Added
 
+- Kinematics: pre-merge angle and minimum block volume settings; 'Paint in 3D' writes block id, mechanism and key-block class fields and coloured block meshes into CloudCompare (a new run replaces them).
+- Rockfall: a clear error when CloudCompare's CSF ground file cannot be read.
 - Kinematics window: Stereogram (poles, slope face, friction cone, sliding/toppling zones, lateral limits) and Volume plot (histogram with filters).
 - Kinematics table words translated; missing translations added.
 - Block search: near planes of a set within an angle tolerance (default 5°) are pre-merged (U92).

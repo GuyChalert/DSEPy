@@ -36,17 +36,17 @@ Slow tests run again (fast core s42): full suite incl. slow ~6 min.
 - s59: docs; answers ~20:45 recorded.
 - s60-s61: answers U92 angle pre-merge, U82 min block volume, U130 timing test (250 k triangles, 17 s); U107/U108/U110 locales; E3g stereogram + volume plot (walk written, not run). Merged 6e3f114; FULL suite incl. timing 321 passed.
 - s62: docs.
+- s63-s64: U92/U82 GUI fields, E3g 3D painting (E3g complete; walk written, not run); U2 equality + timing (no switch, own code faster). Merged 3b88d19; FULL suite 333 passed.
+- s65: docs.
 
 ## Queue
 Note: RAM on this PC has stayed below the floors all day: no CloudCompare walk or smoke has run since s7; GUI slices end with 'walk written, not run'.
-1. (running s63) GUI fields for U92/U82 (kinematics_cc + gui_kinematics) + E3g 3D painting.
-2. (running s64) U2 trimesh/manifold3d swaps with equality tests + s57 minor (rockfall_cc.csf_ground LoadFromFile None).
-3. Review-and-fix over 7d03e22..(after s63/s64 merge).
-4. RAM-gated agent walks E0/E1/E2/E3f/E4c/E6d/E3g + smoke_rockfall whenever the floor holds.
-5. E5d GUI.
-6. E6e rigid body later.
-7. E7 (U30/U31; U96 T_t from bolt L1).
-8. E8 simplify + speed + upstream-locale quality pass (U110); delete FAST_CORE=False one release after (U103).
+1. (running s66) Review-and-fix over 7d03e22..3b88d19.
+2. (running s67) E5d pipeline + GUI (dev/DESIGN_E5.md item 4).
+3. RAM-gated agent walks E0/E1/E2/E3f/E4c/E6d/E3g + smoke_rockfall whenever the floor holds (1.76 GB / 5.1 GB at s63/s64 merge).
+4. E6e rigid body later.
+5. E7 (U30/U31; U96 T_t from bolt L1).
+6. E8 simplify + speed + upstream-locale quality pass (U110); delete FAST_CORE=False one release after (U103).
 
 ## Still open
-- U81, U85-U91, U93-U95, U97-U102, U104, U106, U111, U113-U116, U121-U129, U131-U151, U153-U156 (U117-U120, U152 unused). Next free U number: U157.
+- U81, U85-U91, U93-U95, U97-U102, U104, U106, U111, U113-U116, U121-U129, U131-U151, U153-U162 (U117-U120, U152 unused). Next free U number: U167 (U163-U166 given to s66/s67).
