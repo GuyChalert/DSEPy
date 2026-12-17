@@ -6,6 +6,11 @@ All notable changes to DSEPy are documented in this file.
 
 ### Added
 
+- Kinematics window: Stereogram (poles, slope face, friction cone, sliding/toppling zones, lateral limits) and Volume plot (histogram with filters).
+- Kinematics table words translated; missing translations added.
+- Block search: near planes of a set within an angle tolerance (default 5°) are pre-merged (U92).
+- Blocks under a minimum volume (default 1e-4 m³) are dropped and logged (U82).
+- Rockfall timing test: 1000 runs on 250 k triangles < 60 s (U130/U105).
 - Tools > Rockfall: lumped-mass rockfall trajectories on a ground mesh of the cloud (sources from Kinematics blocks or typed points), stop points, energy / bounce height / passage count per cell, CSV export.
 - Kinematics window: "Key blocks..." shows key-block theory (Goodman & Shi) for the joint sets (joint-pyramid table under the cloud's free face) and a per-JP-code summary of the rock blocks; the block table gets JP code and key-block class columns.
 - Rockfall (in progress): ground mesh from the cloud (optional CSF ground filter through CloudCompare, voxel smoothing) and CloudCompare outputs (ground mesh, trajectory polylines, stop points, passage / energy / bounce-height fields).

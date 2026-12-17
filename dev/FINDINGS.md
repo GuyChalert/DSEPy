@@ -1,5 +1,8 @@
 # DSEPy-plus findings (newest § on top, simple words)
 
+## §35 Stereogram shows poles (s61)
+- The stereogram plots poles, not planes. A plane dipping east has its pole on the west side (upstream labels the net "90=W"), so the sliding zone sits opposite the slope face's great circle.
+
 ## §34 Rockfall window (s58)
 - The Rockfall window follows the Kinematics window: sources are the non-stable blocks (ticked by default) plus typed points; one material for the whole ground; results go back into CloudCompare as a mesh, one polyline per run, stop points and 3 fields. A 1 m3 block at unit weight 27 kN/m3 weighs 2752 kg and has a radius of 0.62 m (the sphere used for the lumped mass).
 

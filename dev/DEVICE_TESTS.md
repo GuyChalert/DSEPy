@@ -37,3 +37,7 @@
   6. Tick CSF and run again (a second CloudCompare runs).
   7. Switch the language: the menu label follows.
   8. Agent walk `tests/walks/walk_e6d_rockfall.py` (pending, low RAM).
+- **E3g Stereogram + Volume plot** (s61)
+  1. Kinematics > Stereogram: change λ to 30, Enter -> the red zone widens; toggle ignore on a block -> its poles disappear.
+  2. Kinematics > Volume plot: untick a mechanism -> its bars disappear; set min volume -> the left bars go.
+  3. Agent walk `tests/walks/walk_e3g_stereogram.py` (written, not run, low RAM).

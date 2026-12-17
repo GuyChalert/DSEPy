@@ -34,18 +34,19 @@ Slow tests run again (fast core s42): full suite incl. slow ~6 min.
 
 - s57-s58: review c57edda..a2dfb30 (1 rockfall fix: steep-gully edge exit), E6d Rockfall window (walk written, not run: low RAM). Merged 7d03e22; full suite 300 passed (1 deselected).
 - s59: docs; answers ~20:45 recorded.
+- s60-s61: answers U92 angle pre-merge, U82 min block volume, U130 timing test (250 k triangles, 17 s); U107/U108/U110 locales; E3g stereogram + volume plot (walk written, not run). Merged 6e3f114; FULL suite incl. timing 321 passed.
+- s62: docs.
 
 ## Queue
 Note: RAM on this PC has stayed below the floors all day: no CloudCompare walk or smoke has run since s7; GUI slices end with 'walk written, not run'.
-1. (running s60) answers: U92 angle-tolerance pre-merge, U82 min block volume drop, U130 timing test -> 1000 runs on 250 k triangles < 60 s.
-2. (running s61) answers U107/U108/U110 locale keys + Kinematics table words; E3g stereogram with slope-friction angle λ setting (U112), then 3D painting + volume plot.
-3. Review-and-fix over 7d03e22..(after s60/s61 merge).
-4. RAM-gated agent walks E0/E1/E2/E3f/E4c/E6d + smoke_rockfall (6 GB tiny floor) whenever the floor holds. (Whole-cloud Ouray and 1 M-triangle timing DROPPED by U105/U130.)
+1. (running s63) GUI fields for U92/U82 (kinematics_cc + gui_kinematics) + E3g 3D painting.
+2. (running s64) U2 trimesh/manifold3d swaps with equality tests + s57 minor (rockfall_cc.csf_ground LoadFromFile None).
+3. Review-and-fix over 7d03e22..(after s63/s64 merge).
+4. RAM-gated agent walks E0/E1/E2/E3f/E4c/E6d/E3g + smoke_rockfall whenever the floor holds.
 5. E5d GUI.
-6. trimesh/manifold3d swaps with equality tests (U2).
-7. E6e rigid body later.
-8. E7 (U30/U31 prices; U96: T_t from real bolt position L1, no default).
-9. E8 simplify + speed + upstream-locale translation-quality pass (U110) (last). Also U103: delete old block core FAST_CORE=False one release after.
+6. E6e rigid body later.
+7. E7 (U30/U31; U96 T_t from bolt L1).
+8. E8 simplify + speed + upstream-locale quality pass (U110); delete FAST_CORE=False one release after (U103).
 
 ## Still open
-- U81, U85-U91, U93-U95, U97-U102, U104, U106, U111, U113-U116, U121-U129, U131-U148 (U117-U120 unused). Next free U number: U149.
+- U81, U85-U91, U93-U95, U97-U102, U104, U106, U111, U113-U116, U121-U129, U131-U151, U153-U156 (U117-U120, U152 unused). Next free U number: U157.

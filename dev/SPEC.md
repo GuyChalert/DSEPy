@@ -172,7 +172,7 @@ Optional step after facet generation.
 - **U-question U9**: run E4 on the same blocks as E3 (blocks from the facets), or on the joint sets
   only (classic block theory with infinite planes, one JP per set combination), or both?
 - Tests: worked examples from Goodman & Shi (1985).
-- E4a set-level JP analysis DONE s49 (numbers only; dev/DESIGN_E4.md). E4b key-block check of E3's real blocks DONE s51 E4b real blocks DONE s51; E4c GUI (tables in the Kinematics window) DONE s54; stereogram / 3D painting / plots with E3g.
+- E4a set-level JP analysis DONE s49 (numbers only; dev/DESIGN_E4.md). E4b key-block check of E3's real blocks DONE s51 E4b real blocks DONE s51; E4c GUI (tables in the Kinematics window) DONE s54; stereogram / 3D painting / plots with E3g. E3g stereogram + volume plot DONE s61 (3D painting open, s63). U82, U92, U130/U105 DONE s60 (GUI fields for U82/U92 pending s63); U107, U108, U110, U112 DONE s61.
 
 **Updated by the user answers 2026-12-17 ~07:40 (see Answers) for E4:** U9 = BOTH: classic set-level joint-pyramid analysis (Goodman & Shi) and a key-block check of E3's real blocks.
 
@@ -507,3 +507,10 @@ CloudCompare → agent walk → docs.
 - U146 (s58) one material for the whole mesh (no zone field yet): OK?
 - U147 (s58) user sources typed as "x y z", not picked in CloudCompare: OK?
 - U148 (s58) Rockfall as a Tools window like Kinematics, not a workflow tab: OK?
+- U149 (s60) pre-merge matches each plane against a group's first plane only (a chain can spread past 5°). OK, or every pair within 5°?
+- U150 (s60) merged plane normal = the member with most points. OK?
+- U151 (s60) small blocks dropped after the last pass (they still count in the overlap discard). Drop before?
+- U153 (s61) no wedge zone on the pole plot; add a set-pair intersections mode?
+- U154 (s61) 10 log bins in the volume plot OK?
+- U155 (s61) translate the Key blocks window JP type/class words?
+- U156 (s61) also a dip-vector plot?
