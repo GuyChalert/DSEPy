@@ -278,14 +278,14 @@ cut_by_ground_mesh(piece, vertices, triangles, frame) -> list[Piece]
 subdivide(domain_piece, disc, idx) -> list[Piece]
 fuse_pieces(pieces, disc, f_min=0.95) -> list[Block]
 polyhedron_volume(vertices, faces) -> (volume, centroid)
-find_blocks(points, disc, mode="plane"|"mesh", W=None, H_max=None, caps=..., progress=None) -> (blocks, log)
+find_blocks(points, disc, mode="plane"|"mesh", W=None, H_max=None, caps=..., W_max=None, progress=None) -> (blocks, log)   # multi-scale 2.1b, second pass 2.2 (s29)
 ```
 `kinematics.py` (pure numpy/scipy):
 ```text
 markland_planar(face, plane, phi, lam=20) / markland_wedge(face, pa, pb, phi) / flexural_toppling(face, plane, phi, lam)
 apparent_dip(dip, dipdir, trend) ; hocking_single_plane(face, pa, pb) -> 0|1|None
 removable(block) -> bool ; mode_analysis(block, r=(0,0,-W)) -> dict(mode, faces, s, N, T)
-toppling_check(block, base_face) -> bool ; block_on_incline(b, h, psi, phi) -> "stable"|"sliding"|"toppling"|"sliding+toppling"
+toppling_check(block, base_face) -> bool ; tipping_check(block) -> bool (3.4, s29) ; block_on_incline(b, h, psi, phi) -> "stable"|"sliding"|"toppling"|"sliding+toppling"
 friction(face, sigma_n=None) -> (phi_deg, c_kpa)
 analyse_blocks(blocks, disc, unit_weight=27.0) -> list[row]   # 27 kN/m³ user answer U44/U63; + closed_by   # id, sets, volume, mechanisms, mode, removable
 ```
