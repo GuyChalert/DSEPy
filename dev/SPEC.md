@@ -82,6 +82,8 @@ supervisor may build the parts that do not depend on it, with a choice marked "o
 
 ### E1. Facet export (cluster facets) — DXF + CSV
 
+**Status: numerics DONE (s5: facet_export.py, tests); GUI hook, real CloudCompare smoke (U22) and walk left. Trimming uses 3 × median Delaunay edge, not mean point spacing (U20).**
+
 - Input: the facets made by `create_cluster_facets` (`main_gui.py`) and their fitted planes
   (`self.cluster_planes_results`, `stereonet.compute_cluster_planes`).
 - For each facet: a triangulated mesh of **its own points** (the "meshed cloud"). Method: 2.5D
@@ -135,7 +137,7 @@ Optional step after facet generation.
    toppling? the block base tilted out of the slope = oblique toppling? sliding-toppling?).
    Sources: Hoek & Bray (1981), Wyllie & Mah (2004), Goodman & Bray (1976), Goodman (1989).
 4. **Strength**: friction angle φ = one value for all facets, or a function of roughness
-   (**U8 answered in §5: literature + software review first, else own fit**; was: which law, e.g. Barton-Bandis φ = φr + JRC·log10(JCS/σn) with JRC from E1
+   (Review done: dev/DESIGN_U8.md (s6); decisions open as U23-U25.) (**U8 answered in §5: literature + software review first, else own fit**; was: which law, e.g. Barton-Bandis φ = φr + JRC·log10(JCS/σn) with JRC from E1
    roughness, which needs JCS and σn). Cohesion 0 by default; user overrides by set and/or
    by facet. Several facets can be picked in the 3D view and/or the table, then a right-click
    menu item sets φ and/or c for all of them.
@@ -269,7 +271,7 @@ CloudCompare → agent walk → docs.
 - U3 Test data: can you give one or two real outcrop clouds with normals?
 - U4 Facet mesh: mesh the facet's points (true rough surface) or export DSEPy's planar facet?
 - U5 DXF: one file per facet as written, or one file with one layer per facet?
-- U6 Roughness: which measure (std of distances to plane, peak-to-valley, JRC by which method)?
+- U6 Roughness: which measure (std of distances to plane, peak-to-valley, JRC by which method)? Own choice in s5: measured from the facet's own best-fit plane, not DSEPy's (DSEPy's can be the set's main pole when fix_orientation is on).
 - U7 Toppling "with or without tilting": what does tilting mean?
 - U8 Friction as a function of roughness: which law and which extra inputs (JCS, σn)?
 - U9 Key blocks: on E3's blocks, on joint sets only, or both?
@@ -283,3 +285,9 @@ CloudCompare → agent walk → docs.
 - U17 Ouray data re-shared on Zenodo (CC BY 4.0) by a third party: good enough, or check rockbench.org terms?
 - U18 Is the Ouray cloud in a north-oriented frame?
 - U19 Can the user download Mittagong (filtered LAS + Groundtruth.csv) by hand into `data\mittagong\`?
+- U20 Facet mesh trimming default: drop triangles with an edge > 3 × median Delaunay edge (no published default found). OK?
+- U21 DXF XDATA: repeated on every 3DFACE (file grows with faces), or only on the first face / one POINT?
+- U22 scipy is not found inside CloudCompare's embedded Python (user site-packages): fix by adding the user site to sys.path at DSEPy start (being tried in s7)?
+- U23 Roughness to JRC: accept Barton's a/L route with noise-corrected peak-to-valley (chart of Barton et al. 2023 or own fit), or also a profile route (Z2 / θ* on a re-gridded facet)?
+- U24 User inputs per set: φr (or φb + Schmidt), JCS, waviness i; keep Mohr-Coulomb when one is missing?
+- U25 σn from block weight per facet (with iteration for wedges): which caps on the roughness angle and on JCS/σn?

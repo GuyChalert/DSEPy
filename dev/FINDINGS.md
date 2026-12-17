@@ -1,5 +1,15 @@
 # DSEPy-plus findings (newest § on top, simple words)
 
+## §6 Friction from roughness (U8, s6)
+- DSEPy measures how far points sit from the facet plane, which is a height. The usual JRC formulas (Z2, Rp, Tatone-Grasselli) need slopes along a line; a height alone cannot give them.
+- Barton's method turns the height of the bumps over a length into JRC, and that fits our data.
+- Rocscience programs do not measure roughness: you type JRC, JCS and φr.
+- Scanner noise makes surfaces look rougher, so remove noise first.
+- Check the [V] items of `dev/DESIGN_U8.md` against the original papers before coding any number.
+
+## §5 scipy missing inside CloudCompare (s5)
+- Inside CloudCompare 2.14's embedded Python, `import scipy` fails, although the same `python.exe` run alone finds scipy in the user site-packages. DSEPy needs scipy, so this must be fixed before any GUI walk (U22; being fixed in s7).
+
 ## §4 Open outcrop point clouds for testing (U3, s3)
 - Big files stay outside the repo in `%LOCALAPPDATA%\claude-dsepy-chain\data\`. They are untrusted data: never run anything from them.
 

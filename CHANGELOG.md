@@ -7,6 +7,8 @@ All notable changes to DSEPy are documented in this file.
 ### Added
 
 - Test bench: headless CloudCompare smoke driver (`tests/smoke`), GUI walk helper (`tests/walks`), known-answer synthetic clouds (`tests/synthetic.py`); `requirements-dev.txt`.
+- Facet export module `facet_export.py` (points or planar mesh per facet, metrics, DXF + CSV); not in the GUI yet.
+- Design note `dev/DESIGN_U8.md` (friction from roughness review).
 
 ### Fixed
 
