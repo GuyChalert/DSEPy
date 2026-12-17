@@ -271,7 +271,11 @@ def water_forces(block, method="hoek_bray", fill=0.0, pressures=None, gamma_w=GA
 # ---------------------------------------------------------------- mode and FS (DESIGN_E5 3)
 
 def classify(FS, target=TARGET_FS):
-    """Status of a block (user answer U10/U45): FS < 1 unstable, 1 <= FS < target marginal, else stable."""
+    """Status of a block (user answer U10/U45): FS < 1 unstable, 1 <= FS < target marginal, else stable.
+    FS NaN (e.g. a set with no phi / c given) -> "unknown", logged (own choice, to confirm U97: never "stable")."""
+    if np.isnan(FS):
+        log.warning("FS is NaN (missing strength input?), status unknown")
+        return "unknown"
     return "unstable" if FS < 1.0 else "marginal" if FS < target else "stable"
 
 
@@ -348,13 +352,34 @@ def _tangent(label, p, sigma_n):
     return t, tau(sigma_n) - t * sigma_n
 
 
+def _single_face_force(face, p, A, target):
+    """Minimum-norm T of the single-face candidate on `face` (DESIGN_E5 5) for a lifting block: N0 = -A.m < 0,
+    D0 = |A - (A.m) m|, strength line at sigma = 0. Two linear conditions: the closed form a.T >= b of
+    required_force and contact N(T) = N0 - m.T >= 1e-6 |A| (margin own choice: at N = 0 mode_analysis still
+    says lifting, FS 0). Min |T| over the single-active and both-active cases."""
+    m = face["m"]
+    N0 = -A @ m
+    r = A + N0 * m
+    D0 = np.linalg.norm(r)
+    s = r / D0 if D0 > 0 else np.zeros(3)
+    tphi, c = _tangent(face["label"], p, 0.0)
+    G = np.array([-tphi * m - target * s, -m])
+    h = np.array([target * D0 - c * face["area"] - tphi * N0, 1e-6 * np.linalg.norm(A) - N0])
+    cands = [h[i] * G[i] / (G[i] @ G[i]) for i in (0, 1)]
+    if abs(np.linalg.det(G @ G.T)) > 1e-12 * (G[0] @ G[0]) * (G[1] @ G[1]):
+        cands.append(G.T @ np.linalg.solve(G @ G.T, h))
+    ok = [x for x in cands if np.all(G @ x >= h - 1e-9 * (1 + np.abs(h)))]
+    return min(ok, key=np.linalg.norm)
+
+
 def required_force(block, A, props, target=TARGET_FS, max_iter=50):
     """Smallest active force T* (kN) through the centroid that brings FS to `target` (DESIGN_E5 5, own
     derivation to confirm U45). Fixed mode: N_i(T) = N_i0 + n_i.T, D(T) = D0 + s.T, so FS(T) = F* is
     a.T = b with a = sum tan phi_i n_i - F* s, b = D0 (F* - FS0); T* = b a / |a|^2 (minimum norm).
     Single face: |a|^2 = F*^2 + tan^2 phi, T* at beta below the up-dip direction with tan beta = tan phi / F*
     (F* = 1: beta = phi, the Hoek & Bray optimum anchor angle, Hoek & Bray 1981 ch. 7 / Wyllie & Mah 2004
-    6.5 via DESIGN_E5 5). FS0 >= F* or no sliding mode at T = 0 -> T* = 0.
+    6.5 via DESIGN_E5 5). FS0 >= F* or mode "none" at T = 0 -> T* = 0. Lifting (s39): the smallest single-face
+    candidate (_single_face_force, contact kept) is taken if it reaches F*, else SLSQP from it.
     Barton-Bandis (phi depends on sigma_n(T)) and mode changes: the closed form is re-linearised at the
     current T (tangent strength c_t + sigma tan phi_t, mode and s re-solved at A + T) until |dT| <= 1e-9 (1 +
     |T|) (Newton on the KKT point of min |T| s.t. FS = F*; Mohr-Coulomb in a fixed mode: one step). No
@@ -366,11 +391,15 @@ def required_force(block, A, props, target=TARGET_FS, max_iter=50):
     fs = factor_of_safety(block, A, props)
     out = dict(T=np.zeros(3), magnitude=0.0, trend=np.nan, plunge=np.nan, mode=fs["mode"], FS0=fs["FS"],
                method="none", iterations=0)
-    if fs["mode"] not in ("single", "double") or fs["FS"] >= target:
+    if fs["mode"] not in ("single", "double", "lifting") or fs["FS"] >= target:
         return out
     faces = contact_faces(block)
-    area = np.array([f["area"] for f in faces])
     T, ok = np.zeros(3), False
+    if fs["mode"] == "lifting":  # DESIGN_E5 5: the single-face candidates press the block back on a face
+        T = min((_single_face_force(f, props[f["label"]], A, target) for f in faces), key=np.linalg.norm)
+        fs = factor_of_safety(block, A + T, props)
+        ok, it = fs["mode"] in ("single", "double") and fs["FS"] >= target * (1 - 1e-6), 0
+        max_iter = 0  # the Newton step below ignores contact (N >= 0): not exact on a lifting block, SLSQP instead
     for it in range(1, max_iter + 1):
         if fs["mode"] not in ("single", "double"):
             break
@@ -402,7 +431,7 @@ def required_force(block, A, props, target=TARGET_FS, max_iter=50):
         fs = factor_of_safety(block, A + T, props)
         if fs["FS"] < target * (1 - 1e-6):  # res.success can be False at the optimum (flat line search)
             log.warning("required_force: SLSQP ended below the target (FS %.6g, %s)", fs["FS"], res.message)
-    u = T / np.linalg.norm(T)
+    u = T / np.linalg.norm(T) if np.linalg.norm(T) > 0 else np.full(3, np.nan)
     out.update(T=T, magnitude=float(np.linalg.norm(T)), trend=float(np.degrees(np.arctan2(u[0], u[1])) % 360),
                plunge=float(np.degrees(np.arcsin(-u[2]))), mode=fs["mode"], method=method, iterations=it)
     return out
