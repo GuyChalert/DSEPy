@@ -61,11 +61,11 @@ class _Cloud:
     def points(self):
         return self.coords
 
-    def getScalarFieldIndexByName(self, name):
-        return name
+    def getScalarFieldIndexByName(self, name):  # -1 when missing, as pycc
+        return list(self.fields).index(name) if name in self.fields else -1
 
-    def getScalarField(self, name):
-        return _SF(self.fields[name])
+    def getScalarField(self, index):
+        return _SF(list(self.fields.values())[index])
 
 
 def test_export_logs_skipped_degenerate_facets(tmp_path):
@@ -92,3 +92,43 @@ def test_language_refresh_relabels_facet_export_entry():
     app._language_menu_label = app._rebuild_language_menu = lambda: None
     app._refresh_menu_language()
     app.tools_menu.entryconfig.assert_any_call(7, label="<facet_export.menu>")
+
+
+def _persistence_cloud():
+    """Family 1: clusters 1 and 2 on one plane (same D), cluster 3 on another; family 2: a 2-point cluster.
+    All planes have the normal (0, -0.5, sqrt(3)/2): dip 30, dip direction 180."""
+    rng = np.random.default_rng(1)
+    coords = rng.random((32, 3))
+    js = np.repeat([1, 1, 1, 0, 2], [10, 10, 8, 2, 2]).astype(float)
+    cl = np.repeat([1, 2, 3, 1, 1], [10, 10, 8, 2, 2]).astype(float)
+    d = np.where(cl == 3, 5.0, 2.0)
+    fields = {"A": np.zeros(32), "B": np.full(32, -0.5), "C": np.full(32, np.sqrt(3) / 2), "D": d}
+    cloud = _Cloud(coords, js, cl)
+    cloud.fields.update(fields)
+    return cloud
+
+
+def test_gather_persistence_facets_matches_persistence_planes():
+    import stereonet
+    from gui_facet_export import gather_persistence_facets
+    cloud = _persistence_cloud()
+    facets = gather_persistence_facets(cloud, 1e-5)
+    rows, _ = stereonet.analyze_persistence(cloud, 1e-5)
+    assert [(f[0], f[1], len(f[2])) for f in facets] == [("J_1", "P_1", 20), ("J_1", "P_2", 8)]
+    assert [(f"J_{r['family_id']}", f"P_{r['plane_id']}", r["n_points"]) for r in rows] == \
+        [(f[0], f[1], len(f[2])) for f in facets]
+    np.testing.assert_array_equal(facets[0][2], cloud.coords[:20])
+    for f in facets:  # dip / dip direction from the normal, tolerance 1e-9 degrees
+        assert abs(f[3]["dip"] - 30.0) < 1e-9 and abs(f[3]["dipdir"] - 180.0) < 1e-9
+    assert gather_persistence_facets(cloud, 1e-5, [2]) == []  # 2-point plane skipped
+
+
+def test_export_persistence_facets_writes_dxf_and_csv(tmp_path):
+    from gui_facet_export import _FacetExportMixin
+    app, logs = _FacetExportMixin(), []
+    app.log, app.tr = logs.append, (lambda key, **kw: key)
+    csv_path, rows = app._export_persistence_facets(_persistence_cloud(), str(tmp_path), 1e-5, [1])
+    assert csv_path.endswith("persistence_facets.csv") and logs == []
+    with open(csv_path, newline="") as f:
+        assert [r["file"] for r in csv.DictReader(f)] == ["J_1_P_1.dxf", "J_1_P_2.dxf"]
+    assert all((tmp_path / r["file"]).exists() for r in rows)

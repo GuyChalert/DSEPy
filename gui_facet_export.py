@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-"""Tools > Export Facets (SPEC E1 GUI): one DXF per cluster facet + one CSV, through facet_export."""
+"""Tools > Export Facets (SPEC E1 GUI): one DXF per cluster facet + one CSV, through facet_export.
+Also the persistence planes of Tools > Persistence (SPEC E2): gather_persistence_facets."""
 
 import os
 
@@ -37,6 +38,31 @@ def gather_facets(coords, js, cl, cluster_results, facet_fn=None):
                 normal = np.asarray(info["normal"], float).ravel()
                 item += (facet_fn(item[2], normal / np.linalg.norm(normal)),)
             out.append(item)
+    return out
+
+
+def gather_persistence_facets(cloud, d_tolerance, family_ids=None):
+    """Tuples for facet_export.export_facets from the persistence analysis (Tools > Persistence, SPEC E2).
+
+    A persistence facet is one plane row of stereonet.analyze_persistence: the points of every cluster
+    (cl > 0) of one family (DS > 0) whose median D agree within d_tolerance (stereonet._cluster_plane_groups,
+    so the same grouping as the persistence report). Its plane: the group normal (median A, B, C of the
+    group's first cluster), dip / dip direction from it by stereonet.f_vnorm2clar_v02.
+    Planes with < 3 points are skipped, as analyze_persistence does. family_ids None = every family.
+    Names: set "J_<family>", facet "P_<plane_id>", plane_id as in persistence-report.txt."""
+    import stereonet
+    if family_ids is None:
+        ds = np.asarray(cloud.getScalarField(cloud.getScalarFieldIndexByName("Discontinuity Set (DS)")).asArray(),
+                        dtype=int)
+        family_ids = sorted(int(v) for v in np.unique(ds) if v > 0)
+    out = []
+    for fam in family_ids:
+        for group in stereonet._cluster_plane_groups(cloud, int(fam), d_tolerance):
+            if len(group["points"]) < 3:
+                continue
+            dipdir, dip = stereonet.f_vnorm2clar_v02(group["normal"])
+            info = {"normal": group["normal"], "dip": float(dip[0]), "dipdir": float(dipdir[0])}
+            out.append((f"J_{int(fam)}", f"P_{group['plane_id']}", group["points"], info))
     return out
 
 
@@ -95,9 +121,17 @@ class _FacetExportMixin:
             facet_fn = lambda pts, n: stereonet.compute_cluster_convex_facet(pts, n, facet_type=facet_type)[0]
         facets = gather_facets(cloud.points(), sf("Discontinuity Set (DS)"), sf("Cluster id (cl)"),
                                self.cluster_planes_results, facet_fn)
+        return self._write_facets(facets, out_dir, mode=mode)
+
+    def _export_persistence_facets(self, cloud, out_dir, d_tolerance, family_ids=None):
+        """Persistence planes of `cloud` -> one DXF each (mesh of the points) + persistence_facets.csv."""
+        facets = gather_persistence_facets(cloud, d_tolerance, family_ids)
+        return self._write_facets(facets, out_dir, csv_name="persistence_facets.csv")
+
+    def _write_facets(self, facets, out_dir, **kw):
         if not facets:
             raise ValueError(self.tr("dialog.facets_missing"))
-        csv_path, rows = facet_export.export_facets(facets, out_dir, mode=mode)
+        csv_path, rows = facet_export.export_facets(facets, out_dir, **kw)
         if len(rows) < len(facets):
             self.log(self.tr("facet_export.skipped", count=len(facets) - len(rows)))
         return csv_path, rows
