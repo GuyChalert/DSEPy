@@ -233,3 +233,224 @@ def test_4_energy_never_grows(law):
         for k in range(1, len(ev)):
             if ev[k] == "impact":
                 assert abs(E[k] - E[k - 1]) <= tol
+
+
+# ====================================================================== E6b
+G = rf.G
+
+
+def _src(M=1000.0, r=0.5):
+    return dict(id=1, kind="user", M=M, r=r, I=0.4 * M * r * r)
+
+
+def _mats(mu=np.tan(np.radians(30)), Rn=0.35, Rt=0.85, theta_r=0.0):
+    return dict(Rn=np.array([Rn]), Rt=np.array([Rt]), mu=np.array([mu]), phi=np.degrees(np.arctan([mu])),
+                theta_r=np.array([theta_r]))
+
+
+def _params(**kw):
+    return {**rf.PARAMS_DEFAULT, **kw}
+
+
+def _total_E(P):
+    return P[:, 10] + P[:, 11]
+
+
+def test_edge_adjacency_shares_edges():
+    V, T = _plane_mesh(10.0, n=6)
+    adj = rf.edge_adjacency(T)
+    for k in range(len(T)):
+        for e in range(3):
+            j = adj[k, e]
+            if j >= 0:
+                assert {T[k, e], T[k, (e + 1) % 3]} <= set(T[j]) and k in adj[j]
+    assert (adj < 0).sum() == 4 * 6                                   # border edges of a 6 x 6 grid
+
+
+# ------------------------------------------------------------------ test 5: sliding ([RF3-LM] eqs. 3.1-3.8 p. 6)
+@pytest.mark.parametrize("beta", [40.0, 55.0])
+def test_5_slide_inclined_plane_analytic(beta):
+    """From rest on a plane of dip beta > phi = 30: |v| = g (sin b - cos b tan phi) t and distance 1/2 a t2,
+    at every row (edges crossed on the way), 1e-9 relative."""
+    mesh = rf.make_mesh(*_plane_mesh(beta))
+    p0, tri = rf.start_point([0.3, -20.1, 20.1 * np.tan(np.radians(beta)) + 0.2], mesh)
+    out = rf.simulate_run(p0, tri, _src(), mesh, _mats(), _params(), np.random.default_rng(0))
+    P = out["path"]
+    a = G * (np.sin(np.radians(beta)) - np.cos(np.radians(beta)) * np.tan(np.radians(30)))
+    assert out["status"] == "left_mesh" and out["n_edges"] > 10 and set(out["events"]) == {"start", "slide"}
+    np.testing.assert_allclose(np.linalg.norm(P[:, 4:7], axis=1), a * P[:, 0], rtol=1e-9, atol=1e-12)
+    np.testing.assert_allclose(np.linalg.norm(P[:, 1:4] - P[0, 1:4], axis=1), 0.5 * a * P[:, 0] ** 2,
+                               rtol=1e-9, atol=1e-9)
+
+
+def test_5_slide_below_friction_stops_at_once():
+    mesh = rf.make_mesh(*_plane_mesh(25.0))
+    p0, tri = rf.start_point([0.3, 0.1, 0.2], mesh)
+    out = rf.simulate_run(p0, tri, _src(), mesh, _mats(), _params(), np.random.default_rng(0))
+    assert out["status"] == "stopped" and out["events"] == ["start", "stop"] and out["path"][-1, 0] == 0
+
+
+@pytest.mark.parametrize("v_stop", [0.0, 0.1])
+def test_5_stop_on_flat_plane_analytic_distance(v_stop):
+    """v0 = 5 m/s on a flat plane, phi 30: stops after v0^2 / (2 mu g) (v_stop 0: 1e-9 relative); with
+    v_stop 0.1 between (v0^2 - v_stop^2) / (2 mu g) and that."""
+    mesh = rf.make_mesh(*_plane_mesh(0.0))
+    mu = np.tan(np.radians(30))
+    p0, tri = rf.start_point([-20.0, 0.3, 1.0], mesh)
+    out = rf.simulate_run(p0, tri, _src(), mesh, _mats(), _params(v_stop=v_stop), np.random.default_rng(0),
+                          v0=(5.0, 0, 0))
+    dist = out["path"][-1, 1] - p0[0]
+    assert out["status"] == "stopped" and out["path"][-1, 2] == pytest.approx(0.3, abs=1e-12)
+    if v_stop == 0:
+        assert dist == pytest.approx(25 / (2 * mu * G), rel=1e-9)
+    else:
+        assert (25 - 0.01) / (2 * mu * G) - 1e-9 <= dist <= 25 / (2 * mu * G) + 1e-9
+
+
+def test_5_valley_concave_edge_projects_and_loses_energy():
+    """Slope 40 deg down to y = 0, then a 15 deg counter-slope: the particle crosses with v projected on the
+    new plane (normal part lost) and total energy never grows (1e-9 E scale)."""
+    beta = 40.0
+    V, T = _plane_mesh(beta, n=30)
+    V[:, 2] = np.where(V[:, 1] < 0, -np.tan(np.radians(40)) * V[:, 1], np.tan(np.radians(15)) * V[:, 1])
+    mesh = rf.make_mesh(V, T)
+    p0, tri = rf.start_point([0.3, -20.1, 20.1 * np.tan(np.radians(beta)) + 0.2], mesh)
+    out = rf.simulate_run(p0, tri, _src(), mesh, _mats(), _params(), np.random.default_rng(0))
+    P = out["path"]
+    E = _total_E(P)
+    assert np.all(np.diff(E) <= 1e-9 * np.abs(E).max())
+    assert P[:, 2].max() > 0 and out["status"] in ("stopped", "max_steps")
+    k = np.flatnonzero(P[:, 2] > 1e-6)[0]                             # first row on the counter-slope
+    n2 = np.array([0, -np.sin(np.radians(15)), np.cos(np.radians(15))])
+    assert abs(P[k, 4:7] @ n2) < 1e-9 * np.linalg.norm(P[k, 4:7])
+
+
+# ------------------------------------------------------------------ test 4: full runs (sliding + scatter)
+@pytest.mark.parametrize("law", ["pb1989", "constant"])
+def test_4_energy_never_grows_full_runs(law):
+    """200 runs (flight, impact with roughness theta_r 5 deg, slide, takeoff, stop) on a rough random mesh:
+    total energy never grows from row to row (+1e-9 of the run's energy scale)."""
+    V, T = _random_mesh(3000, seed=11)
+    mesh = rf.make_mesh(V, T)
+    rng = np.random.default_rng(5)
+    mats = [dict(Rn=0.35, Rn_sd=0.04, Rt=0.85, Rt_sd=0.04, phi=20.0, phi_sd=3.0, theta_r=5.0)]
+    events, statuses = set(), set()
+    for _ in range(200):
+        c = np.array([*rng.uniform(5, 95, 2), 100.0])
+        p0, tri = rf.start_point(c, mesh)
+        out = rf.simulate_run(p0, tri, _src(), mesh, rf.draw_materials(mats, rng), _params(law=law, max_edges=300),
+                              rng, v0=[*rng.uniform(-8, 3, 2), 0])
+        E = _total_E(out["path"])
+        assert np.all(np.diff(E) <= 1e-9 * np.abs(E).max())
+        events |= set(out["events"])
+        statuses.add(out["status"])
+    assert {"slide", "impact", "rebound", "takeoff", "flight"} <= events and "stopped" in statuses
+
+
+def test_tilt_normal_rules():
+    rng = np.random.default_rng(3)
+    n, v = np.array([0, 0, 1.0]), np.array([1.0, 0, -0.2])
+    assert rf.tilt_normal(n, v, 0.0, rng) is n
+    th = []
+    for _ in range(4000):
+        n2 = rf.tilt_normal(n, v, 5.0, rng)
+        assert v @ n2 < 0 and abs(np.linalg.norm(n2) - 1) < 1e-12
+        th.append(np.degrees(np.arccos(n2[2])))
+    assert np.mean(th) == pytest.approx(5.0 * np.sqrt(2 / np.pi), rel=0.05)   # E|N(0, s)| = s sqrt(2/pi)
+
+
+# ------------------------------------------------------------------ test 7: repeatability and statistics
+def _sim(runs, seed=7, tmp=None):
+    V, T = _random_mesh(3000, seed=11)
+    mesh = rf.make_mesh(V, T)
+    src = rf.sources_from_blocks([dict(id=3, volume=0.5, centroid=[20, 50, 30]),
+                                  dict(id=4, volume=2.0, centroid=[30, 30, 30])])
+    mats = [dict(rf.MATERIALS_DEFAULT["talus cover"], phi_sd=2.0, theta_r=3.0)]
+    return mesh, rf.simulate(src, mesh, mats, dict(runs=runs, max_edges=300), seed=seed), mats
+
+
+def test_7_same_seed_same_csv_and_runs_independent(tmp_path):
+    mesh, runs, mats = _sim(4)
+    _, runs2, _ = _sim(4)
+    _, runs3, _ = _sim(2)
+    a, b = tmp_path / "a", tmp_path / "b"
+    a.mkdir(), b.mkdir()
+    pa = rf.write_rockfall_csv(str(a), runs, dict(runs=4), mats)
+    pb = rf.write_rockfall_csv(str(b), runs2, dict(runs=4), mats)
+    assert len(pa) == 5 and all(open(x, "rb").read() == open(y, "rb").read() for x, y in zip(pa, pb))
+    head = open(pa[0], encoding="utf-8").readline().strip().split(",")
+    assert head == rf.RUN_COLUMNS
+    # a run does not depend on how many runs are done with it (own generator per run): identical paths
+    for r3 in runs3:
+        r4 = next(r for r in runs if r["source_id"] == r3["source_id"] and r["run"] == r3["run"])
+        np.testing.assert_array_equal(r3["path"], r4["path"])
+    _, runs5, _ = _sim(4, seed=8)
+    assert not np.array_equal(runs5[0]["path"], runs[0]["path"])
+
+
+def test_7_cell_stats_once_per_run_and_straight_path():
+    mesh, runs, _ = _sim(4)
+    st = rf.cell_stats(runs, mesh, 1.0)
+    assert st["count"].max() <= len(runs) and (st["count"] > 0).sum() > 10
+    assert st["E_max"].max() <= max(r["max_E_kJ"] for r in runs) + 1e-12
+    one = rf.cell_stats(runs[:1], mesh, 1.0)
+    assert one["count"].max() == 1                                    # re-entered cells count once
+    # straight slide down a 40 deg plane along x = 0.3: cells x index of 0.3, y from start to end
+    pm = rf.make_mesh(*_plane_mesh(40.0))
+    p0, tri = rf.start_point([0.3, -20.1, 20.1 * np.tan(np.radians(40)) + 0.2], pm)
+    out = rf.run_summary(rf.simulate_run(p0, tri, _src(), pm, _mats(), _params(), np.random.default_rng(0)), pm)
+    st = rf.cell_stats([out], pm, 1.0)
+    ix = int(np.floor(0.3 - st["origin"][0]))
+    iy = np.arange(int(np.floor(p0[1] - st["origin"][1])), int(np.floor(out["stop"][1] - st["origin"][1])) + 1)
+    want = np.zeros_like(st["count"])
+    want[ix, iy] = 1
+    np.testing.assert_array_equal(st["count"], want)
+    assert out["max_h_m"] == 0 and out["runout_m"] == pytest.approx(out["stop"][1] - p0[1], rel=1e-12)
+
+
+# ------------------------------------------------------------------ test 8: sources
+def test_8_sources_from_blocks_mass_and_filter():
+    blocks = [dict(id=i, volume=v, centroid=[0, 0, i]) for i, v in enumerate([1.0, 2.0, 0.5, 3.0, 1.5])]
+    rows = [dict(id=0, mechanism="planar sliding"), dict(id=1, mechanism="stable"),
+            dict(id=2, mechanism="stable", status="unstable"), dict(id=3, mechanism="wedge", ignore=True),
+            dict(id=4, mechanism="error")]
+    s = rf.sources_from_blocks(blocks, rows, include=(4,))
+    assert [x["id"] for x in s] == [0, 2, 4] and [x["kind"] for x in s] == ["E3", "E5", "E3"]
+    assert s[0]["M"] == pytest.approx(27 / 9.81 * 1000 * 1.0, rel=1e-12)        # U44 / U116
+    assert s[1]["r"] == pytest.approx((3 * 0.5 / (4 * np.pi)) ** (1 / 3), rel=1e-12)
+    assert s[1]["I"] == pytest.approx(0.4 * s[1]["M"] * s[1]["r"] ** 2, rel=1e-12)
+    assert len(rf.sources_from_blocks(blocks)) == 5
+
+
+def test_materials_default_table():
+    m = rf.MATERIALS_DEFAULT
+    assert len(m) == 8 and m[rf.DEFAULT_MATERIAL]["Rn"] == 0.35 and m["limestone face"]["Rt_sd"] == 0.116
+    d = rf.draw_materials([dict(m["talus cover"], Rn_sd=1.0, phi_sd=200.0)], np.random.default_rng(1))
+    assert 0 <= d["Rn"][0] <= 1 and 0 <= d["phi"][0] <= 89
+
+
+# ------------------------------------------------------------------ timing (DESIGN_E6 §6 target, own, U130)
+@pytest.mark.slow
+def test_timing_1m_triangles():
+    """1000 runs (10 sources x 100) on a 1 M-triangle synthetic slope (cliff z = 300 exp(-x/100) + bumps):
+    all runs end with a valid status; prints the timing (target < 60 s on this PC, not asserted)."""
+    import time
+    n = 707
+    g = np.linspace(0, 700, n + 1)
+    X, Y = np.meshgrid(g, g, indexing="ij")
+    Z = 300 * np.exp(-X / 100) + 2 * np.sin(X / 15) * np.cos(Y / 11) + np.random.default_rng(0).normal(0, 0.1, X.shape)
+    i = (np.arange(n)[:, None] * (n + 1) + np.arange(n)[None, :]).ravel()
+    T = np.vstack([np.column_stack([i, i + n + 1, i + n + 2]), np.column_stack([i, i + n + 2, i + 1])])
+    t0 = time.perf_counter()
+    mesh = rf.make_mesh(np.column_stack([X.ravel(), Y.ravel(), Z.ravel()]), T)
+    t1 = time.perf_counter()
+    src = rf.sources_from_blocks([dict(id=k, volume=1.0, centroid=[20 + 5 * k, 100 + 50 * k,
+                                                                    300 * np.exp(-0.2 - 0.05 * k)]) for k in range(10)])
+    runs = rf.simulate(src, mesh, [dict(rf.MATERIALS_DEFAULT["bedrock outcrop"], theta_r=3.0)], dict(runs=100), seed=1)
+    t2 = time.perf_counter()
+    rf.cell_stats(runs, mesh, 1.0)
+    t3 = time.perf_counter()
+    print(f"\n{len(T)} triangles: mesh {t1 - t0:.1f} s, 1000 runs {t2 - t1:.1f} s "
+          f"({sum(r['n_impacts'] for r in runs)} impacts, {sum(r['n_edges'] for r in runs)} edges), "
+          f"cell_stats {t3 - t2:.1f} s")
+    assert len(runs) == 1000 and {r["status"] for r in runs} <= {"stopped", "left_mesh", "max_steps"}
