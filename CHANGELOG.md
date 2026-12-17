@@ -29,6 +29,8 @@ All notable changes to DSEPy are documented in this file.
 - Kinematics: very small blocks no longer get the 'ambiguous' mechanism from a rounding margin.
 - Facet and persistence CSV: noise-corrected peak-to-valley, Barton amplitude/length JRC and Tse & Cruden Z2 JRC along dip.
 - Block water: the tension-crack face is found automatically; a crack face given by the user wins.
+- Tools > Kinematics: find rock blocks cut by the joint planes and the ground, with failure mechanism, factor of safety and status; per-set friction / cohesion, ignore toggle and tension-crack choice in the results table.
+- Rockfall (in progress): lumped-mass flight and bounce core (Pfeiffer & Bowen 1989 in 3D, or constant Rn/Rt), checked against RocFall3 Verification 2.
 
 ### Fixed
 

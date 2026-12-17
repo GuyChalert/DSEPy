@@ -123,7 +123,7 @@ supervisor may build the parts that do not depend on it, with a choice marked "o
 
 ### E3. Kinematically unstable rock volumes (new tab "Kinematics")
 
-- Design done: `dev/DESIGN_E3.md` (s14), slices E3a-E3g; U38-U41. E3d (s22), E3e (s25) done. User answers U38, U40/U43/U66, U44/U63, U49, U53, U54/U57 implemented (s29); Ouray multi-scale run: s31 speed fix (bounding-box prefilter, shared sub-windows once, 120 s window budget); slow test on a 10 m crop runs (30 min) but failed on 1 'ambiguous' block. U62 mesh retry DONE s34; ambiguous-block tolerance fix s34. U76 pre-merge + floor cap retry DONE s37 (merges 0 on Ouray, U92); U73 budget any value / None DONE s37.
+- Design done: `dev/DESIGN_E3.md` (s14), slices E3a-E3g; U38-U41. E3d (s22), E3e (s25) done. E3f GUI DONE s45 (Tools > Kinematics window; walk pending low RAM). User answers U38, U40/U43/U66, U44/U63, U49, U53, U54/U57 implemented (s29); Ouray multi-scale run: s31 speed fix (bounding-box prefilter, shared sub-windows once, 120 s window budget); slow test on a 10 m crop runs (30 min) but failed on 1 'ambiguous' block. U62 mesh retry DONE s34; ambiguous-block tolerance fix s34. U76 pre-merge + floor cap retry DONE s37 (merges 0 on Ouray, U92); U73 budget any value / None DONE s37.
 - E3a, E3b, E3c done (s16, s17, s19): rock_blocks.py geometry, subdivision, finite facets, mesh ground.
 Optional step after facet generation.
 
@@ -204,7 +204,7 @@ Optional step after facet generation.
 
 - **Answers 2026-12-17 (later):** U11/U58-U61 accepted: lumped mass + Pfeiffer & Bowen 3D with rotation (constant Rn/Rt option), rigid body later; no ground filter by default (CSF option), smoothing voxel max(0.5 m, block radius); defaults (v_slide 0.5, v_stop 0.1 m/s, caps, 100 runs per source, φ 30, roughness 0, scatter ±3σ) all editable in the tab and saved with the results; no drag, 1 m grid, start from rest at the nearest ground point, mass = γ 27 kN/m³ × volume.
 
-- Design done: dev/DESIGN_E6.md (s24).
+- Design done: dev/DESIGN_E6.md (s24). E6a numerics core DONE s46 (RocFall3 Verification 2 Table 2-5 to every printed digit).
 - Model "on the same model as RocPro3D" (3D trajectories, rigid-body or lumped-mass with
   restitution) but the terrain is a **mesh**. **U-question U11**: lumped-mass (faster) or rigid-body
   (block shape and rotation matter) as the first model? Default: lumped-mass first, rigid-body as a
@@ -462,3 +462,11 @@ CloudCompare → agent walk → docs.
 - U106 (s42) keep 120 s window budget or lower (30 s)?
 - U107 (s43) translate upstream active_cloud_changed into 23 locales?
 - U108 (s43) es.json 4 extra keys: drop or add to en; plan a translation-quality pass?
+- U109 (s45) Kinematics as Tools-menu window, not a 4th tab?
+- U110 (s45) mechanism/status words stay English?
+- U111 (s45) non-removable "stable" without FS; tipping wedges FS "-"/"unknown" until E5 GUI?
+- U112 (s45) λ 20/10° in E3g with the stereogram?
+- U113 (s46) sign of tangential speeds after impact from tangential momentum?
+- U114 (s46) impact frame along the spin?
+- U115 (s46) hit-search tolerances?
+- U116 (s46) rockfall γ 27?

@@ -1,5 +1,8 @@
 # DSEPy-plus findings (newest § on top, simple words)
 
+## §28 Rockfall bounce frame (s46)
+- Rockfall bounce: which way the block leaves the ground. RocFall3's own hand calculation (Verification 2) only matches if the bounce is computed in a frame turned so that the block's spin lies along the second ground direction. Turning the frame to follow the block's sliding direction instead gives the same energy but sends the block 1.3° off. Our code uses the spin frame and reproduces all 3 bounces of the manual's table to every printed digit.
+
 ## §27 Locales (s43)
 - Upstream locales: two upstream keys (active_cloud_changed) exist only in en and es; es has 4 keys en lacks; many upstream translations are half-English (e.g. de "Erstellen Cluster Facetten"). Our new strings are in all 24 languages, checked by a test.
 

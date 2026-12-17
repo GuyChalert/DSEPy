@@ -23,16 +23,17 @@ Slow tests run again (fast core s42): full suite incl. slow ~6 min.
 - s41: docs.
 - s42-s43: block core 15x faster (FAST_CORE, numpy cut_convex; bounded Ouray 30 → 2.7 min), translations catch-up. Merged cd10eed; FULL suite incl. slow 222 passed (361 s).
 - s44: docs.
+- s45-s46: E3f Kinematics window (walk not run: low RAM), E6a rockfall core (VM2 exact). Merged ad44f0a; full suite incl. slow 238 passed.
+- s47: docs.
 
 ## Queue
-1. E3f Kinematics GUI tab (s45, running). 2. E6a rockfall numerics core (s46, running).
+1. Review-and-fix over 223df3a..ad44f0a (s48, running). 2. E4a set-level key-block analysis (s49, running).
 3. Whole cloud Ouray run when RAM headroom ≥ 8 GB (U105).
-4. Agent walks E0/E1/E2 (U15 screensaver off/on, U26 RAM).
-5. E3g GUI (incl. budget setting U73, crack override column U65), E5d GUI.
+4. Agent walks E0/E1/E2/E3f when headroom ≥ 6 GB (U15 screensaver off/on, U26 RAM).
+5. E3g/E5d GUI (incl. budget setting U73, crack override column U65).
 6. trimesh/manifold3d swaps with equality tests (U2).
-7. E4 (both, U9), E6b-e (U11/U58-U61), E7 (U30/U31 user prices).
+7. E4b, E6b (batching for speed: first_hit 1-5 ms/call) - E6e, E7 (U30/U31 user prices).
 8. E8 simplify + speed up all workflows (last).
-9. Review-and-fix over 223df3a..HEAD after s45/s46.
 
 ## Still open
-- U81, U82, U85-U108. Next free U number: U109.
+- U81, U82, U85-U116. Next free U number: U117.

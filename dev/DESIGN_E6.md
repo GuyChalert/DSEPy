@@ -73,7 +73,7 @@ table (user-editable; defaults below) holds Rn, Rt, φ (sliding friction), σ of
 ## 2. Lumped-mass model (U11 default; v1)
 
 State: position p, velocity v, angular velocity ω (kept only for the impact law 2.1b and the energy sum),
-mass M = ρ·Vol with ρ = γ/g = 26/9.81·1000 = 2650 kg/m³ (γ = 26 kN/m³, E5 U44), equivalent radius
+mass M = ρ·Vol with ρ = γ/g = 27/9.81·1000 = 2752 kg/m³ (γ = 27 kN/m³, E5 U44; was 26, U116 to confirm), equivalent radius
 r = (3·Vol/4π)^(1/3), I = 2/5·M·r² ([RF3-LM] p. 6).
 
 **2.1 Free flight** ([RF3-LM] eqs. 1.1-1.2 p. 4): p(t) = p0 + v0·t + ½ g t², v(t) = v0 + g t; ω constant.
@@ -99,6 +99,7 @@ that leaves the grid or falls below min(V_z) - 1 m ends with status `left_mesh`.
 answer) but a grid walk is ordered along the path, so it stops at the first hit; kept as the only index.
 
 **2.4 Impact (bounce)** in the frame (n, t1, t2) of the hit triangle ([RF3-LM] p. 5; t1 along the incoming
+s46 note: t2 along the incoming tangential spin when there is spin (matches RocFall3 VM 2 Table 2-5); t1 along the tangential velocity gives the right energy but 1.3° off direction (U114).
 tangential velocity). Two laws, user choice, default 2.1b (own choice, to confirm U58: it is the law of the
 benchmark §7):
 - (2.1a) constant restitution, "no rotations" ([RF3-LM] eq. 2.1a p. 5): v'n = -Rn·vn, v't1 = Rt·vt1, v't2 = Rt·vt2,
@@ -210,7 +211,7 @@ slide(p, v, tri, mesh, mu, v_stop) -> (p, v, tri, t, event)                     
 simulate_run(source, mesh, materials, params, rng) -> dict(path (k,8), events, stop, status, maxima)
 simulate(sources, mesh, materials, params, seed=0, progress=None) -> list[run dict]   # progress + cancel as stereonet
 cell_stats(runs, mesh, c_stat=1.0) -> dict(origin, cell, count, E_max, h_max)
-sources_from_blocks(blocks, rows=None, gamma=26.0, include=()) -> list[dict(id, kind, p0, vol, M, r, I, s)]
+sources_from_blocks(blocks, rows=None, gamma=27.0, include=()) -> list[dict(id, kind, p0, vol, M, r, I, s)]
 write_rockfall_csv(out_dir, runs, sources) -> list[path]
 MATERIALS_DEFAULT : dict name -> dict(Rn, Rn_sd, Rt, Rt_sd, phi, phi_sd, theta_r)  # §2.7 with sources
 ```
@@ -251,7 +252,7 @@ cells ≈ 130 MB for 1 M triangles: cap mesh size at 2 M triangles (raise `s` ot
    mesh (same triangle, t to 1e-9); `ray_mesh_hits` vs a hand-made triangle (edge, vertex, parallel ray cases).
 7. **Repeatability and stats:** same seed → identical CSV; `cell_stats` counts one passage per run per cell; a
    straight run over a known plane gives the expected cell list.
-8. `csf_command` returns the exact keyword list of §1.1; `sources_from_blocks` mass = 26/9.81·1000·Vol.
+8. `csf_command` returns the exact keyword list of §1.1; `sources_from_blocks` mass = 27/9.81·1000·Vol (U116 to confirm).
 Smoke (E6c, one CloudCompare run, RAM floor): CSF on the small test cloud, mesh, 10 runs, scalar fields present.
 
 ## 8. Slices (~35 turns each, in order)
@@ -294,4 +295,4 @@ Smoke (E6c, one CloudCompare run, RAM floor): CSF on the small test cloud, mesh,
   100 runs per source, φ 30° default, roughness angle θ_r 0° by default (|N(0, θ_r)| tilt per impact), scatter
   truncated at ±3σ: no published defaults found. OK, or do you have site values?
 - **U61** Outputs and starts: no air drag; statistics on a 1 m xy grid copied to mesh vertices and cloud points;
-  start point = ground point nearest the block centroid moved out by r, v0 = 0; mass from γ = 26 kN/m³. OK?
+  start point = ground point nearest the block centroid moved out by r, v0 = 0; mass from γ = 27 kN/m³ (U61, U116 to confirm). OK?

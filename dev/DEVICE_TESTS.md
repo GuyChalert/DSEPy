@@ -15,3 +15,9 @@
   4. Repeat with Family = one set: only that set is exported.
   5. Tick both export boxes: one folder prompt; report, histograms and facets all land there.
   6. Force a failure (read-only folder): the facet error is logged; the report and histograms still appear.
+- **E3f Kinematics window** (s45)
+  1. Agent walk `tests/walks/walk_e3f_kinematics.py` (pending, low RAM).
+  2. On a real cloud: Tools > Kinematics..., Run with the defaults; check the progress dialog cancels.
+  3. Select a row, right-click > φ / c..., enter 40 / 0: FS and status change for every block of those sets.
+  4. Right-click > Tension crack: none / a face, with water fill 0.5: FS changes.
+  5. Switch the language: menu label and window texts follow.
