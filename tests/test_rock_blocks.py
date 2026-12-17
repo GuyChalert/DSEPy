@@ -10,9 +10,10 @@ from scipy.spatial import ConvexHull
 
 from facet_export import _plane_basis
 from facet_export import best_fit_plane
+import rock_blocks
 from rock_blocks import (BOX, GROUND, CapError, block_key, chebyshev_centre, clip_mesh_by_plane,
                          clip_polygon, convex_from_halfspaces, cut_by_ground_mesh, default_sizes,
-                         domain_halfspaces, facet_polygons, fuse_pieces, halfspaces_from_planes, is_open,
+                         domain_halfspaces, facet_polygons, find_blocks, block_faces_key, fuse_pieces, halfspaces_from_planes, is_open,
                          make_windows, piece_adjacency, pieces_in_windows, planes_cutting, polygon_area,
                          polyhedron_volume, subdivide)
 from tests.synthetic import key_block, planar_block, plane_normal, wedge_block
@@ -375,3 +376,56 @@ def test_difference_ignores_duplicate_hole_vertex():  # s25 regression: a zero-l
     assert _difference(sq, hole, np.array([0, 0, 1.0])) == []
     half = np.array([[0, 0, 0], [0.5, 0, 0], [0.5, 0, 0], [0.5, 1, 0], [0, 1, 0.0]])
     assert abs(sum(polygon_area(f) for f in _difference(sq, half, np.array([0, 0, 1.0]))) - 0.5) < 1e-12
+
+
+# ------------------------------------------------------------------ s29: multi-scale search (2.1b), second pass (2.2), U57
+def test_multiscale_finds_bigger_blocks_keeps_small_ones():
+    """Passes 6, 12, 24 m (stop: side >= 14 m extent); the single 6 m pass finds 2 blocks, the passes 25."""
+    pts, disc = slope_case((4.0, 3.0, 6.0))
+    small, _ = find_blocks(pts, disc, W=6.0, H_max=2.5, W_max=6.0)
+    multi, log = find_blocks(pts, disc, W=6.0, H_max=2.5)
+    assert [e["side"] for e in log if "pass_index" in e] == [6.0, 12.0, 24.0]
+    keys = [block_faces_key(b, disc) for b in multi]
+    assert len(set(keys)) == len(keys) and not any(b["open"] for b in multi)
+    assert {block_faces_key(b, disc) for b in small} <= set(keys)
+    assert len(multi) > len(small) and max(b["volume"] for b in multi) > 2 * max(b["volume"] for b in small)
+    assert all(b["scale"] == 6.0 for b in multi if block_faces_key(b, disc) in {block_faces_key(s, disc) for s in small})
+    assert len(small) == 2 and len(multi) == 25
+
+
+def test_window_over_cap_is_split_not_skipped():
+    """max_planes 5: pass-0 windows of 6 m over the cap split into 3 x 3 windows of 3 m; none skipped; the
+    same 2 blocks as the uncapped 6 m pass."""
+    pts, disc = slope_case((4.0, 3.0, 6.0))
+    blocks, log = find_blocks(pts, disc, W=6.0, H_max=2.5, max_planes=5)
+    win = [e for e in log if "window" in e]
+    assert any(e["scale"] == 0 and isinstance(e.get("split"), int) and e["split"] > 0 for e in win)
+    assert any(e["side"] == 3.0 and "n_blocks" in e for e in win)
+    assert not any("skipped" in e and e["skipped"] != "empty domain" for e in win)
+    assert all(e["split"] == "covered by the previous scale" for e in win if e["scale"] > 0 and "split" in e)
+    assert all(e["n_planes"] <= 5 for e in win if "n_planes" in e)
+    ref = find_blocks(pts, disc, W=6.0, H_max=2.5, W_max=6.0)[0]
+    assert sorted(block_faces_key(b, disc) for b in blocks) == sorted(block_faces_key(b, disc) for b in ref)
+
+
+def test_second_pass_closes_blocks_open_at_mesh_footprint():
+    """Plane ground meshed; the window (16 m) passes the points' footprint: blocks cut by the footprint are
+    closed by the local plane (here the exact ground) -> same volume as plane mode (1e-6), flagged."""
+    pts, disc = slope_case((4.0, 3.0, 6.0))
+    ref = {block_faces_key(b, disc): b["volume"] for b in find_blocks(pts, disc, W=16.0, H_max=2.5)[0]}
+    blocks, log = find_blocks(pts, disc, mode="mesh", W=16.0, H_max=2.5, max_mesh_points=150)
+    second = [b for b in blocks if b["closed_by"] == "second pass"]
+    assert second and log[0]["n_second_pass"] >= len(second) and not any(b["open"] for b in blocks)
+    for b in blocks:
+        assert abs(ref[block_faces_key(b, disc)] - b["volume"]) < 1e-6 * b["volume"]
+
+
+def test_solver_failures_are_counted_and_logged(monkeypatch, caplog):
+    """U57: a Qhull failure drops the piece; find_blocks logs it per window."""
+    def boom(*a, **k):
+        raise rock_blocks.QhullError("test")
+    monkeypatch.setattr(rock_blocks, "HalfspaceIntersection", boom)
+    pts, disc = slope_case((4.0, 3.0, 6.0))
+    with caplog.at_level("WARNING", logger="rock_blocks"):
+        _, log = find_blocks(pts, disc, W=16.0, H_max=2.5)
+    assert log[0]["dropped_solver"]["qhull"] >= 1 and "solver failures" in caplog.text

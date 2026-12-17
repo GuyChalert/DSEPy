@@ -3,8 +3,9 @@
 Slow, not in CI: `pytest -m slow -s tests/test_ouray_blocks.py`. Data (untrusted, read only): the DSE output
 02-xyz-dset-c-abcd.txt (x y z set cluster A B C D per point), path from env DSEPY_OURAY_ABCD or the chain's
 data folder. Every DSEPY_OURAY_STEP-th point (default 20) is the ground cloud (lighter run on a shared PC);
-all points feed the plane groups. Infinite persistence, plane ground, default W / H_max (no spacing given:
-W = 10 m, H_max = 5 m). Checks: volume conservation per window (1e-9 relative), no "ambiguous" mode.
+all points feed the plane groups. Infinite persistence, plane ground, multi-scale search from the default
+start (s29, no spacing given: W = 5 m, H_max = 2.5 m, x2 per pass). Checks: volume conservation per window
+(1e-9 relative), no "ambiguous" mode.
 Mechanism counts and volume quantiles are printed and written to summary.json, not asserted (no ground
 truth; frame north unchecked, U18).
 """
@@ -42,19 +43,31 @@ def test_ouray_blocks():
     t_find = time.perf_counter() - t1
     rows = k.analyse_blocks(blocks, disc)
     t_total = time.perf_counter() - t0
-    run = [e for e in log if "skipped" not in e]
+    passes = [e for e in log if "pass_index" in e]
+    log = [e for e in log if "window" in e]
+    run = [e for e in log if "pieces_volume" in e]
     for e in run:
         assert abs(e["pieces_volume"] - e["domain_volume"]) < 1e-9 * e["domain_volume"], e
     vol = np.array([r["volume"] for r in rows])
     mech = {m: sum(r["mechanism"] == m for r in rows) for m in sorted({r["mechanism"] for r in rows})}
     skipped = {}
     for e in log:
-        if "skipped" in e:
-            key = e["skipped"].split(" ", 1)[1] if e["skipped"][0].isdigit() else e["skipped"]
-            skipped[key] = skipped.get(key, 0) + 1
+        for what in ("over_cap", "skipped"):
+            if what in e:
+                key = what + ": " + (e[what].split(" ", 1)[1] if e[what][0].isdigit() else e[what])
+                skipped[key] = skipped.get(key, 0) + 1
+    drops = {}
+    for e in log:
+        for key, v in e.get("dropped_solver", {}).items():
+            drops[key] = drops.get(key, 0) + v
     summary = dict(points=len(a), ground_points=len(pts), step=step, planes=len(disc["normals"]),
                    sets=sorted(set(disc["set_ids"].tolist())), windows=len(log), windows_run=len(run),
-                   windows_skipped=skipped, max_planes_in_window=max((e["n_planes"] for e in run), default=0),
+                   windows_over_cap_or_skipped=skipped, passes=passes,
+                   splits=sum(isinstance(e.get("split"), int) for e in log),
+                   covered_by_previous=sum(e.get("split") == "covered by the previous scale" for e in log),
+                   windows_per_side={str(w): sum(e["side"] == w for e in log) for w in sorted({e["side"] for e in log})},
+                   blocks_per_scale={str(w): sum(b["scale"] == w for b in blocks) for w in sorted({b["scale"] for b in blocks})},
+                   closed_by_second_pass=sum(b.get("closed_by") is not None for b in blocks), dropped_solver=drops, max_planes_in_window=max((e["n_planes"] for e in run), default=0),
                    blocks=len(blocks), mechanisms=mech,
                    volume_quantiles_m3=dict(zip(("min", "q25", "median", "q75", "max"),
                                                 np.percentile(vol, [0, 25, 50, 75, 100]).round(4).tolist()))

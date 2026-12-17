@@ -62,14 +62,37 @@ needs only half-space intersections.
   inward by `H_max` (max block depth). Own choice (U40): `H_max = 2 × max mean spacing`.
 - Only planes that cut the window domain are used (test: the domain vertices are not all on one side).
   Caps (U40): at most 60 planes per window (closest to the window centre first) and 20 000 pieces per
-  window; above a cap the window is skipped and reported, never silently truncated.
+  window; above a cap the window is never truncated: s29 splits it (2.1b; before s29 it was skipped).
 - Pieces with a BOX face are `open`: not real blocks (they belong to the rock mass or to the next window).
   They are kept only for the volume check (sum of all piece volumes = domain volume, test 6.1).
-- Overlapping windows find the same block twice: deduplicate on (rounded centroid, rounded volume).
-  A block is accepted only from a window where it is not `open`, so a block larger than the overlap
-  W/2 is lost: that is the real size limit, logged.
+- Overlapping windows find the same block twice: deduplicate by faces (U42, `block_key`), keep the copy of
+  the nearest window centre. A block is accepted only from a window where it is not `open`; blocks larger
+  than the overlap W/2 are found by the bigger windows of 2.1b.
 
 Count: about A·H/(s1·s2·s3) pieces per window (3 sets, spacings s_i); W = 4s, H = 2s → ~32. Caps bite only on dense data.
+
+### 2.1b Multi-scale search (s29; user answer U40/U43/U66 "proceed from small window to bigger windows")
+- **Start size**: W_0 = 2 × max mean spacing, H_0 = 1 × max mean spacing (half of the U40 sizes; no
+  spacing: W_0 = 5 m, H_0 = 2.5 m). A caller W / H_max is the start size. Own choice (to confirm, U70).
+- **Growth**: pass k uses W_k = 2^k W_0 and H_k = 2^k H_0 (×2 per pass, the user's example; the depth grows
+  with the side so a pass finds blocks about twice as large in every direction). Overlap W_k/2 as before.
+- **Stop rule**: stop after the first pass with W_k ≥ the cloud extent (larger side of its footprint in the
+  global mean plane: one window then covers the cloud), or when the next side would pass the optional cap
+  `W_max`, or when no window of the pass fitted under the caps (bigger windows only hold more planes).
+- **Split, never skip** (caps 60 planes / 20 000 pieces, U40): a window of pass 0 over a cap is split into
+  3 × 3 sub-windows of side W/2 at steps of W/4 (overlap half their side, as the grid) and each sub-window
+  is run the same way (recursive). Floor: side ≥ W_0/8 (3 splits); a window still over a cap there is
+  logged `skipped: over caps at the minimum size` (safety stop, never seen on the test data). A window of
+  pass k ≥ 1 over a cap is logged `split: covered by the previous scale`: its 3 × 3 sub-windows of side
+  W_k/2 = W_{k-1} would repeat pass k-1, which covered every place with windows of that side and overlap
+  (so it is not run again). In words: each place is analysed with the largest window under the caps there.
+- **Which copy wins** (same faces, U42 key): the regular copy before a second-pass copy (2.2b), then the
+  smaller window (its ground plane is more local), then the nearest window centre. A block of a bigger
+  scale whose faces differ but which overlaps a block kept from a smaller scale (its centroid inside the
+  kept block or the kept centroid inside it; GROUND rows ignored as in `point_block_ids`) is dropped and
+  counted (`overlap_dropped`): different ground planes can cut the same rock into different cells.
+- Log per window: scale, side, n_points, n_planes, n_pieces, n_blocks, `over_cap` reason, `split`,
+  `skipped`, solver drops (2.3).
 
 ### 2.2 Local ground surface (per window, then per block)
 - **Plane mode** (default with infinite persistence): mean plane of the cloud points in the window
@@ -81,6 +104,15 @@ Count: about A·H/(s1·s2·s3) pieces per window (3 sets, spacings s_i); W = 4s,
   piece with the triangular prism (3 vertical side planes) and with the half-space below the triangle
   plane. Every result is convex (half-space intersection only). The pieces of one column set belong to
   the same block. Exact, no mesh boolean needed. Limit: no overhangs (height field), see risks.
+- **Second pass for open blocks (s29, U49 "do 1 but then analyse open blocks separately")**: in mesh
+  mode the parts of a piece outside the mesh footprint are dropped and their prism sides get the label
+  FOOTPRINT (-3, was BOX): the block is `open`. A block open only by FOOTPRINT faces (no window side or
+  bottom BOX face: those are the next scale's job) is closed in a second pass: its parent pieces (the convex
+  pieces before the mesh cut) are cut by the local ground plane = best-fit plane of the cloud points within
+  0.5 × block max Feret length of the area-weighted centre of its FOOTPRINT faces (≥ 10 points, else the
+  window mean plane), i.e. plane mode for that block only; the closed results get `closed_by = "second
+  pass"` and the table shows the flag. Shortcut (to confirm, U71): the local plane replaces the mesh over
+  the whole block top, also over the part inside the footprint.
 - **Local slope face per block** (for the daylight / Markland tests): best-fit plane of the cloud points
   within `r_face` of the block's GROUND faces, `r_face` = 0.5 × block max Feret length (own choice, U40),
   at least 10 points, else the window mean plane. Stored as `slope_face = (dip, dipdir)`.
@@ -89,7 +121,9 @@ Count: about A·H/(s1·s2·s3) pieces per window (3 sets, spacings s_i); W = 4s,
 `convex_from_halfspaces(H)`: interior point = Chebyshev centre by `scipy.optimize.linprog`
 (maximise radius r s.t. a·x + d + r|a| <= 0; method from the scipy `HalfspaceIntersection` docs), then
 `scipy.spatial.HalfspaceIntersection(H, x0)`, vertices → `ConvexHull` (Qhull: Barber, Dobkin & Huhdanpaa
-1996, ACM TOMS 22(4):469-483). Radius below `eps_r` (own choice 1e-4 m, U40) = empty piece (sliver).
+1996, ACM TOMS 22(4):469-483). Radius below `eps_r` (own choice 1e-4 m, U40) = empty piece (sliver). s29 (U57): a piece lost to a solver
+failure (linprog status other than solved / infeasible, or a Qhull error) is counted per window
+(`dropped_solver` = {chebyshev, qhull}) and logged as a warning; slivers are counted too (`sliver`).
 `split_piece(piece, plane)`: two calls with the half-space added once with each sign. This is the one
 replaceable primitive **`clip_mesh_by_plane`** of U2 (here specialised to convex pieces); a later
 `trimesh` / `manifold3d` version only has to keep its signature.
@@ -128,8 +162,9 @@ Cross-check in tests with `ConvexHull.volume`. Used: block volume, weight (E5), 
 
 ## 3. Kinematic tests
 
-Inputs: φ per face (section 4); lateral limit λ = 20° (Hoek & Bray 1981 ch. 7 [V page]; Wyllie & Mah 2004
-ch. 2 [V page]; Dips: user value, tutorial 30°). Own choice (to confirm, U38): one λ for planar and toppling.
+Inputs: φ per face (section 4); lateral limit λ = 20° for planar sliding (Hoek & Bray 1981 ch. 7 [V page];
+Wyllie & Mah 2004 ch. 2 [V page]; Dips: user value, tutorial 30°) and λ_t = 10° for flexural toppling
+(Goodman 1989 [V]); user answer U38 (2026-12-17), both user-editable.
 
 ### 3.1 Markland-type tests on orientations (stereonet level; one per set / pair, per block slope face)
 With slope face (ψ_f, α_f), plane (ψ_p, α_p), friction φ:
@@ -142,8 +177,8 @@ With slope face (ψ_f, α_f), plane (ψ_p, α_p), friction φ:
   if the dip direction of one plane lies between α_i and α_f, the wedge slides on that plane alone (then
   the planar test applies to it).
 - **Flexural toppling** (Goodman & Bray 1976, ASCE Specialty Conf. Boulder [V pages]; Goodman 1989
-  ch. 8 [V page]): planes dipping into the slope, |α_p - (α_f + 180)| <= λ (Goodman: 10° [V]; U38 keeps
-  one λ), and interlayer slip `(90 - ψ_p) <= ψ_f - φ`, i.e. the normal plunges less than ψ_f - φ
+  ch. 8 [V page]): planes dipping into the slope, |α_p - (α_f + 180)| <= λ_t = 10° (Goodman [V]; U38
+  answered), and interlayer slip `(90 - ψ_p) <= ψ_f - φ`, i.e. the normal plunges less than ψ_f - φ
   (Dips help "slip limit plane dip = slope dip - φ", after Goodman 1980).
 - **Direct toppling** (Hudson & Harrison 1997 [V page], as Dips): intersection of two sets plunging into
   the slope inside the face cone; flagged at stereonet level only, the block test (3.3) decides.
@@ -178,6 +213,44 @@ For a block resting on base face i (the single-face sliding face, or the face wi
   about the down-slope base edge). For the rectangular block this is exactly b/h < tan ψ (P is
   (h/2) tan ψ down-dip of the base centre, the edge is b/2 away), so the chart is a special case;
   the test checks this equality on `synthetic.toppling_column`.
+
+### 3.4 Tipping of wedges and held blocks (s29, user answer U53; no textbook source: own statics)
+3.3 covers blocks in single-face mode. A block in double-face mode (wedge) or held ("none") is tested by
+the moment of its weight about a **pivot line through two of its contact points**:
+- Candidates: every pair (p, q) of contact-polygon vertices (joint faces only) with |q - p| > 0; axis
+  a = unit(q - p). Rotation ω a about the line through p: velocity of a point x is v(x) = ω a × (x - p).
+- Admissible: every contact vertex x of face i does not move into the rock, v(x)·m_i ≥ -tol (it lifts off,
+  or slides along its face; vertices on the line have v = 0). Linear in x, so the vertices of each convex
+  contact fragment are enough.
+- Base lifts: the base (contact face most facing up, largest -g·m_i: the face that carries the weight)
+  has a vertex with v·m > tol. Without it a pivot normal to the base would count (the block spins on its
+  base away from the side face: that is rotational sliding, resisted by friction on the base, not tipping;
+  found by the hand example below at b = 1.2, pivot = the front edge of B normal to A).
+- Driven: the weight does positive work, v(G)·g > tol, i.e. the moment of W about the line,
+  ((G - p) × W g)·a, has the sign of ω. Then no contact force off the line can resist (they lift off or
+  slide), so the moment is unbalanced: the block tips. Friction on faces that slide during the tipping is
+  not counted (kinematic test, conservative; E5 computes the moment FS). tol = 1e-9 × block size.
+- Check: on a single base face this is exactly the 3.3 rule (pivot = base edge; G's weight line beyond it),
+  tested on the b/h × ψ grid of test 6.
+- Mechanism names as 3.3: `toppling` / `sliding+toppling` (mode column shows `double`).
+
+**Hand example (test `test_wedge_tipping_hand_example`)**. Base A dip 30/180, m_A = (0, -0.5, 0.8660).
+Face B perpendicular to A: its normal is A's strike (1, 0, 0) turned 10° about m_A towards the up-dip
+direction m_A × (1, 0, 0) = (0, 0.8660, 0.5): m_B = cos10 (1,0,0) + sin10 (0, 0.8660, 0.5) = (0.9848,
+0.1504, 0.0868) (B dips 85.0° towards 081.3°). Frame e1 = m_B, e3 = m_A, e2 = e3 × e1 = (-0.1736, 0.8529,
+0.4924). Weight per unit: g·e1 = -0.0868 (presses on B), g·e2 = -0.4924 (down-slope is -e2),
+g·e3 = -0.8660 (presses on A). Block = box 0 ≤ e1 ≤ w, 0 ≤ e2 ≤ b, 0 ≤ e3 ≤ h, contact faces A (e3 = 0)
+and B (e1 = 0), the four others free.
+- Mode (3.2): sliding on A alone, s ∝ (g·e1) e1 + (g·e2) e2, has s·m_B = -0.0868/0.5000 < 0 (into B):
+  invalid; on B alone: invalid (s·m_A < 0); double along ±e2: N_A = 0.8660, N_B = 0.0868, D = 0.4924 → wedge.
+  Slides iff D > (N_A + N_B) tan φ, tan φ < 0.4924 / 0.9528 = 0.5168, φ < 27.33°.
+- Pivot = down-slope base edge (e2 = 0, e3 = 0, along e1). Rotation about e1: velocities lie in the
+  (e2, e3) plane, so B's points slide along B (v·m_B = 0) and A's points lift. G - p = (w/2, b/2, h/2);
+  moment of W about e1: ((G - p) × g)·e1 = (b/2)(-0.8660) - (h/2)(-0.4924) = -0.4330 b + 0.2462 h, it
+  tips (moment forward, down-slope) iff 0.2462 h > 0.4330 b ⇔ b/h < 0.4924/0.8660 = 0.5686.
+- b = 1, h = 2 (w = 1): b/h = 0.5 < 0.5686 → tips; φ = 30° → `toppling`, φ = 25° → `sliding+toppling`.
+  b = 1.2, h = 2: 0.6 > 0.5686 → no tipping; φ = 30° → `stable`, φ = 25° → `wedge`.
+  Overturning moment at b = 1, h = 2: 0.4924 - 0.4330 = 0.0594 W (m).
 
 ## 4. Friction per facet / set
 - Mohr-Coulomb, c = 0 by default (SPEC E3.4). Resolution order per face: facet override > set override >
@@ -214,7 +287,7 @@ apparent_dip(dip, dipdir, trend) ; hocking_single_plane(face, pa, pb) -> 0|1|Non
 removable(block) -> bool ; mode_analysis(block, r=(0,0,-W)) -> dict(mode, faces, s, N, T)
 toppling_check(block, base_face) -> bool ; block_on_incline(b, h, psi, phi) -> "stable"|"sliding"|"toppling"|"sliding+toppling"
 friction(face, sigma_n=None) -> (phi_deg, c_kpa)
-analyse_blocks(blocks, disc, unit_weight=26.0) -> list[row]   # id, sets, volume, mechanisms, mode, removable
+analyse_blocks(blocks, disc, unit_weight=27.0) -> list[row]   # 27 kN/m³ user answer U44/U63; + closed_by   # id, sets, volume, mechanisms, mode, removable
 ```
 `gui_kinematics.py` (mixin, as `gui_facet_export.py`): tab "Kinematics" (parameters: model infinite /
 actual, ground plane / mesh, φ, λ, W, H_max, caps), table `id, sets, volume (m³), mechanism(s)`, ignore
@@ -287,6 +360,10 @@ Tolerances: volume ≤ 1 % (SPEC E3.8) against the analytic value; orientation 0
 - Sources: most pages are [V]: check before shipping a criterion. Ouray frame may not face north (U18).
 
 ## 9. U-questions
+Answered 2026-12-17 (dev/SPEC.md §5): U38 (λ 20° planar, 10° toppling), U39, U40/U43 (multi-scale 2.1b),
+U41, U42, U44/U63 (27 kN/m³), U49 (second pass 2.2), U53 (3.4), U54/U57. Open from s29: U70 (start size and
+split floor of 2.1b), U71 (second-pass plane over the whole block top), U72 (3.4 ignores friction on faces
+that slide while the block tips).
 - **U38** Defaults: global φ = 30° (c = 0) and one lateral limit λ = 20° for planar and toppling tests
   (Hoek & Bray 20°; Goodman 10° for toppling; Dips leaves it to the user)?
 - **U39** Actual persistence: facet extent = convex hull of the facet points (no dilation), and two pieces

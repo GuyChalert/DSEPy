@@ -42,6 +42,7 @@ def test_planes_from_groups_upward_and_ids():
 @pytest.mark.parametrize("gen, ground, joints, mech", CASES)
 def test_pipeline_noise_free(gen, ground, joints, mech):
     ans, disc, blocks, b, log, P = run_case(gen, ground, joints)
+    log = [e for e in log if "window" in e]  # s29: pass summaries follow the window entries
     assert len(disc["normals"]) == len(joints) and len(log) == 1
     assert abs(log[0]["pieces_volume"] - log[0]["domain_volume"]) < 1e-9 * log[0]["domain_volume"]
     assert abs(b["volume"] - ans["volume"]) < 1e-6 * ans["volume"]
@@ -49,7 +50,7 @@ def test_pipeline_noise_free(gen, ground, joints, mech):
     assert np.allclose(b["slope_face"], (face["dip"], face["dipdir"]), atol=0.5)
     row = next(r for r in k.analyse_blocks(blocks, disc) if r["id"] == b["id"])
     assert row["removable"] and row["mechanism"] == mech and row["error"] is None
-    assert abs(row["weight"] - 26.0 * ans["volume"]) < 1e-6 * row["weight"]
+    assert abs(row["weight"] - 27.0 * ans["volume"]) < 1e-6 * row["weight"]
     V, T = block_mesh(b)  # closed outward surface: same volume
     assert abs(polyhedron_volume(V, T)[0] - b["volume"]) < 1e-9 * b["volume"]
     assert (point_block_ids(P, [b]) == b["id"]).sum() > 10  # the cut points over the block
