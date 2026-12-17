@@ -178,7 +178,7 @@ Optional step after facet generation.
 
 ### E5. Mechanical stability (limit equilibrium)
 
-- Design done: dev/DESIGN_E5.md (s18); E5a solver core done (s20). E5b (s26) done. E5c (s32) done: γ 27, target 1.5 + marginal, Barton-Bandis + fallback + caps, toppling by moments, Goodman-Bray multi-block (U46), required force closed form, U51 bolt term, U50 helper. Water: crack face auto + override (U64/U65) DONE s35. E5d numerics DONE (s38). E5d pipeline + GUI DONE s67 (CSV, DXF, scalar fields; window moved into Kinematics per U47 in s69; U165/U166 open).
+- Design done: dev/DESIGN_E5.md (s18); E5a solver core done (s20). E5b (s26) done. E5c (s32) done: γ 27, target 1.5 + marginal, Barton-Bandis + fallback + caps, toppling by moments, Goodman-Bray multi-block (U46), required force closed form, U51 bolt term, U50 helper. Water: crack face auto + override (U64/U65) DONE s35. E5d numerics DONE (s38). E5d pipeline + GUI DONE s67 (CSV, DXF, scalar fields; window moved into Kinematics per U47 in s69; U165/U166 open). U47 Stability section inside Kinematics DONE s69 (U167-U169 open; U170 unused).
 - For every kinematically unstable, non-ignored volume from E3/E4: factor of safety by vector
   limit equilibrium (Newtonian statics on the rigid block), as in the theory manuals of
   RocPlane (planar), Swedge (wedge, Hoek & Bray vector method), RocTopple (Goodman-Bray toppling),
@@ -239,6 +239,7 @@ Optional step after facet generation.
   (or quote from public price lists that the helper finds)? Which country and currency?
 - Output: per-volume table (bolts, total length, cost), CSV + DXF of bolt lines.
 - Catalogue research done (s10): data/bolt_catalogue.csv, dev/DESIGN_E7_catalogue.md; U30, U31.
+- E7a numerics DONE s70 (bolt_catalogue.py, bolt_design.py, dev/DESIGN_E7.md; U171-U174 open). E7b GUI + exports next.
 - **Answers 2026-12-17 (later), U30/U31:** ship the loads and indicative EUR 2026 prices where found (flagged as indicative, with source and date), a helper that drafts a quote request per maker, AND price entry / override by the user in the Support tab, saved to a user catalogue file that survives updates. Design load = safety factor × yield; the newer data sheet wins.
 
 ### E8. Simplify and speed up all workflows (last package, user ~15:40)
@@ -523,3 +524,11 @@ CloudCompare → agent walk → docs.
 - (U163, U164 unused: given to s66/s67, no question needed.)
 - U165 (s67) 'E5 FS' scalar field caps FS inf at 100. OK?
 - U166 (s67) Goodman-Bray multi-block toppling + T_t stay a helper (no ordered columns from E3); sliding+toppling force = governing mechanism only; no Barton-Bandis GUI input yet. OK for v1?
+- U167 (s69) Stability section takes gamma / fill / target from the Kinematics run; only the seismic values are set in the section. OK?
+- U168 (s69) FS refreshes after Run / recompute only if Compute FS was used on this cloud. OK?
+- U169 (s69) Rockfall block sources show kind E5 only for blocks the Stability section found unstable / marginal and not ignored. OK?
+- (U170 unused.)
+- U171 (s70) Bolt design load 0.7 x yield, rows without yield not used (see dev/DESIGN_E7.md). OK?
+- U172 (s70) Bond strength / safety-factor defaults (Littlejohn & Bruce 1975 / BS 8081 / FHWA-IF-99-015 Table 6 not reachable); own choice, see DESIGN_E7.md. OK?
+- U173 (s70) Drilling limits and bolt spacing defaults (s_min 1 m, s_max 3 m), see DESIGN_E7.md. OK?
+- U174 (s70) Fourth E7a open choice, see dev/DESIGN_E7.md / s70 report.

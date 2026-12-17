@@ -1,5 +1,11 @@
 # DSEPy-plus findings (newest § on top, simple words)
 
+## §38 Too much bolt force can make a block less safe (s70)
+- In the limit-equilibrium model, a bolt force much bigger than needed pushes the block up the slope, so FS falls again (test: 2 x 440 kN gave FS 1.33 instead of >= 1.5). E7 therefore locks each bolt off at the needed force divided by the bolt count, never above its design load.
+
+## §37 Stability lives inside the Kinematics window (s69)
+- Stability is now a section under the block table of the Kinematics window. Unit weight, water and target FS are the ones of the Kinematics run; only the seismic values are set in the section.
+
 ## §36 trimesh / manifold3d against our own mesh code (s64)
 - The mesh libraries trimesh and manifold3d give the same block volumes, cuts, neighbours and ray hits as DSEPy's own code (to 1e-9), but DSEPy's own code is faster for how it is used (volume 3x, cut 2x, neighbours 11x, rays 3x), so it stays. Nothing was switched (tests/test_u2_equality.py).
 - Watch out: manifold3d's default float32 mesh loses a 1 m block at map (UTM) coordinates (volume 0); only its Mesh64 is safe.

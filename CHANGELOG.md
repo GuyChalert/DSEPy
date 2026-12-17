@@ -6,6 +6,7 @@ All notable changes to DSEPy are documented in this file.
 
 ### Added
 
+- Bolt support design core (E7a): bolt catalogue with your own prices kept in a user file, and per-block bolt number, angle, length, layout and cost for unstable blocks (no window yet).
 - Kinematics: pre-merge angle and minimum block volume settings; 'Paint in 3D' writes block id, mechanism and key-block class fields and coloured block meshes into CloudCompare (a new run replaces them).
 - Rockfall: a clear error when CloudCompare's CSF ground file cannot be read.
 - Kinematics window: Stereogram (poles, slope face, friction cone, sliding/toppling zones, lateral limits) and Volume plot (histogram with filters).
@@ -52,6 +53,7 @@ All notable changes to DSEPy are documented in this file.
 
 ### Fixed
 
+- Rockfall source list shows E5 for blocks the Stability check found unstable.
 - Kinematics table: a block whose analysis failed now shows 'unknown' instead of 'stable'.
 - Kinematics window: opening it on another cloud no longer shows the previous cloud's blocks.
 - Limit equilibrium on fused (non-convex) blocks; removability no longer reports 'stable' when the solver fails; worst seismic direction search with a vertical coefficient.
@@ -69,6 +71,7 @@ All notable changes to DSEPy are documented in this file.
 
 ### Changed
 
+- Stability (limit equilibrium) is a section of the Kinematics window, no longer its own Tools entry.
 - Facet export (Tools menu, now next to Persistence, and the Persistence window) writes ONE DXF with one layer per facet through ezdxf (XDATA once per facet); the CSV gets `layer` and `status` columns.
 - Facets with NaN values or a failed DSEPy shape are skipped, logged and listed; no convex-hull fallback.
 - Default export folder = the cloud file's folder.

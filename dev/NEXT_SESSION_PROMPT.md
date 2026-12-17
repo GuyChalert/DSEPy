@@ -40,16 +40,15 @@ Slow tests run again (fast core s42): full suite incl. slow ~6 min.
 - s65: docs.
 - s66-s67: review 7d03e22..3b88d19 (5 fixes); E5d pipeline + Stability window (walk written, not run). Merged 0b2416d; FULL suite 345 passed.
 - s68: docs.
+- s69-s70: Stability moved inside the Kinematics window (U47); E7a bolt numerics (bolt_catalogue.py, bolt_design.py, DESIGN_E7). Merged 2b9fc8d; FULL suite 359 passed.
+- s71: docs.
 
 ## Queue
 Note: RAM on this PC has stayed below the floors all day: no CloudCompare walk or smoke has run since s7; GUI slices end with 'walk written, not run'.
-1. (running s69) U47 conformance: Stability as a section inside the Kinematics window (not a separate Tools entry).
-2. (running s70) E7a bolt design numerics + catalogue loader with user price override (U30/U31, U96 T_t from bolt L1).
-3. E7b Support GUI + exports (CSV + DXF bolt lines) + walk.
-4. Review-and-fix over 0b2416d..(after E7b).
-5. RAM-gated agent walks E0/E1/E2/E3f/E4c/E6d/E3g/E5d + smoke_rockfall whenever the floor holds.
-6. E6e rigid body later.
-7. E8 simplify + speed + upstream-locale quality pass (U110); delete FAST_CORE=False one release after (U103).
+1. (running s72) E7b Support GUI + exports (CSV + DXF bolt lines) + walk.
+2. Review-and-fix over 0b2416d..(after E7b merge).
+3. RAM-gated agent walks E0/E1/E2/E3f/E4c/E6d/E3g/E5d/E7b + smoke_rockfall whenever the floor holds.
+4. E6e rigid body later. 5. E8 simplify + speed + upstream-locale quality pass (U110); delete FAST_CORE=False one release after (U103).
 
 ## Still open
-- U81, U85-U91, U93-U95, U97-U102, U104, U106, U111, U113-U116, U121-U129, U131-U151, U153-U162, U165-U166 (U117-U120, U152, U163, U164 unused). Next free U number: U175 (U167-U174 given to s69/s70).
+- U81, U85-U91, U93-U95, U97-U102, U104, U106, U111, U113-U116, U121-U129, U131-U151, U153-U162, U165-U169, U171-U174 (U117-U120, U152, U163, U164, U170 unused). Next free U number: U179 (U175-U178 given to s72).
