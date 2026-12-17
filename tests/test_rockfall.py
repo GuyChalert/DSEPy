@@ -325,6 +325,46 @@ def test_5_valley_concave_edge_projects_and_loses_energy():
     assert abs(P[k, 4:7] @ n2) < 1e-9 * np.linalg.norm(P[k, 4:7])
 
 
+def _gully(side=2.0, fall=0.3):
+    """V gully z = side |x| - fall y (sides 63.4 deg > 45: a projected v points back out of the new plane)."""
+    xs, ys = np.linspace(-4, 4, 9), np.linspace(0, 20, 21)
+    X, Y = np.meshgrid(xs, ys, indexing="ij")
+    V = np.column_stack([X.ravel(), Y.ravel(), (side * np.abs(X) - fall * Y).ravel()])
+    ny = len(ys)
+    T = [[i * ny + j, (i + 1) * ny + j, (i + 1) * ny + j + 1] for i in range(len(xs) - 1) for j in range(ny - 1)]
+    T += [[i * ny + j, (i + 1) * ny + j + 1, i * ny + j + 1] for i in range(len(xs) - 1) for j in range(ny - 1)]
+    return rf.make_mesh(V, np.array(T))
+
+
+def test_5b_steep_gully_stays_on_ground_s57():
+    """s57 regression: in a steep V gully the run slid through the ground to ~1e6 m (exit root at t = 0
+    skipped). Now: every row on the ground (1e-9 m), energy never grows, the run stops in the gully axis."""
+    mesh = _gully()
+    p0, tri = rf.start_point([1.5, 2.0, 10.0], mesh)
+    out = rf.simulate_run(p0, tri, _src(), mesh, _mats(np.tan(np.radians(10))), _params(), np.random.default_rng(0))
+    P = out["path"]
+    assert np.abs(2 * np.abs(P[:, 1]) - 0.3 * P[:, 2] - P[:, 3]).max() < 1e-9
+    E = _total_E(P)
+    assert np.all(np.diff(E) <= 1e-9 * np.abs(E).max())
+    assert out["status"] == "stopped" and abs(P[-1, 1]) < 1e-9 and 2 < P[-1, 2] < 20
+
+
+def test_5c_gully_axis_two_plane_friction_s57():
+    """Sliding along the gully axis e: a = g.e - mu (N_A + N_B) with N_A = N_B = |g_perp| / (2 n.g_perp_hat)
+    (symmetric wedge, hand formula; 1e-9 relative)."""
+    mesh, mu = _gully(fall=1.5), 0.2                                  # axis slope 56 deg: accelerates
+    p0, tri = rf.start_point([0.0, 6.5, -9.75], mesh)                 # on the axis, between two vertices
+    e = np.array([0, 1, -1.5]) / np.sqrt(3.25)
+    g = np.array([0, 0, -rf.G])
+    gp = g - (g @ e) * e
+    n = np.array([2.0, 1.5, 1.0]) / np.sqrt(7.25)                      # upward normal of the x < 0 side
+    a_hand = g @ e - mu * np.linalg.norm(gp) / (n @ gp / np.linalg.norm(gp)) * -1
+    v0 = 1.0 * e
+    p, v, t, ev, _ = rf.slide(p0, v0, tri, mesh, mu, 0.1, 0.05)
+    assert ev == "slide" and abs(p[0]) < 1e-9
+    np.testing.assert_allclose((v - v0) / t, a_hand * e, rtol=1e-9, atol=1e-9)
+
+
 # ------------------------------------------------------------------ test 4: full runs (sliding + scatter)
 @pytest.mark.parametrize("law", ["pb1989", "constant"])
 def test_4_energy_never_grows_full_runs(law):
@@ -391,7 +431,8 @@ def test_7_same_seed_same_csv_and_runs_independent(tmp_path):
 def test_7_cell_stats_once_per_run_and_straight_path():
     mesh, runs, _ = _sim(4)
     st = rf.cell_stats(runs, mesh, 1.0)
-    assert st["count"].max() <= len(runs) and (st["count"] > 0).sum() > 10
+    # s57: was "> 10 cells", met only by a run that slid ~465 km through the ground; the sources sit in pits
+    assert st["count"].max() <= len(runs) and (st["count"] > 0).sum() >= 2
     assert st["E_max"].max() <= max(r["max_E_kJ"] for r in runs) + 1e-12
     one = rf.cell_stats(runs[:1], mesh, 1.0)
     assert one["count"].max() == 1                                    # re-entered cells count once
