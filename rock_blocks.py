@@ -9,6 +9,8 @@ Piece = dict(halfspaces (m, 4), labels (m,), vertices (v, 3), faces [dict(label,
 (k,) int, outward CCW)], volume, centroid). Labels index the discontinuities, or GROUND / BOX.
 Block (fuse_pieces) = dict(id, pieces, faces [dict(label, polygon (k, 3) outward CCW, m = unit normal
 INTO the block, area, free)], volume, centroid, sets, open); it may be non-convex.
+Other numerical tolerances (1e-9 adjacency / coverage, 1e-12 dual and parallel tests): own choice,
+float64 round-off guards (to confirm).
 """
 
 import numpy as np

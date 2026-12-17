@@ -1,9 +1,10 @@
 """Limit equilibrium of rock blocks (E5a solver core; dev/DESIGN_E5.md 2-3). Pure numpy, no pycc.
 
 Conventions (DESIGN_E3/E5): x East, y North, z Up, metres, degrees, kN, kPa, kN/m3. A block is the
-Piece dict of rock_blocks.py; faces with label >= 0 are joint (contact) faces, labels < 0 (GROUND, BOX)
-are free faces. m_i = unit normal of face i pointing INTO the block. All forces act through the centroid
-(force equilibrium only, no moments: Hoek, Practical Rock Engineering 2007 [PRE] p. 7; SWedge Theory
+Block dict of rock_blocks.fuse_pieces (DESIGN_E5 1) or a convex Piece dict of rock_blocks.py; faces
+with label >= 0 are joint (contact) faces, labels < 0 (GROUND, BOX) are free faces. m_i = unit normal of
+face i pointing INTO the block. All forces act through the centroid (force equilibrium only, no moments:
+Hoek, Practical Rock Engineering 2007 [PRE] p. 7; SWedge Theory
 Manual "Tetrahedral Wedges" [SWt] section 6 p. 20).
 
 Sources (cached public Rocscience manuals): [PRE] chapter "A slope stability problem in Hong Kong",
@@ -14,10 +15,11 @@ Not in E5a: water models other than "constant" (E5b), required force and topplin
 
 import numpy as np
 
+import kinematics
 from kinematics import mode_analysis as solve_mode  # Goodman & Shi mode test (DESIGN_E3 3.2), shared with E3/E4
 
 GAMMA_ROCK = 26.0  # kN/m3, own choice (to confirm, U44): Priest example in SWedge VM Problem 6 p. 34
-GAMMA_WATER = 9.81  # kN/m3, fresh water
+GAMMA_WATER = 9.81  # kN/m3, fresh water: 1000 kg/m3 x g 9.81 m/s2 (DESIGN_E5 2)
 
 
 # ---------------------------------------------------------------- 2D planar helper (DESIGN_E5 3.1)
@@ -65,7 +67,10 @@ def line_vector(trend, plunge):
 
 
 def contact_faces(block):
-    """Joint faces of a Piece: list of dict(label, m (into block), area, polygon)."""
+    """Joint faces of a Block (kinematics.contact_faces: merged per label) or of a Piece:
+    list of dict(label, m (into block), area[, polygon])."""
+    if "vertices" not in block:  # E3 Block (fuse_pieces): faces already carry m and area
+        return kinematics.contact_faces(block)
     out = []
     for f in block["faces"]:
         if f["label"] < 0:
@@ -142,11 +147,14 @@ def worst_seismic(block, A_static, weight, props, kh, kv=0.0):
     """
     best = None
     for sign in ((1.0, -1.0) if kv else (1.0,)):
+        cur = None  # refine around the best azimuth of this kv sign, not of the other one
         for grid in (np.arange(0.0, 360.0, 5.0), None):
             if grid is None:
-                grid = best[1] + np.arange(-5.0, 5.0001, 0.05)
+                grid = cur[1] + np.arange(-5.0, 5.0001, 0.05)
             for t in grid:
                 fs = factor_of_safety(block, A_static + seismic_vector(weight, kh, sign * kv, t), props)
-                if best is None or fs["FS"] < best[0]["FS"]:
-                    best = (fs, float(t % 360.0), sign * kv)
+                if cur is None or fs["FS"] < cur[0]["FS"]:
+                    cur = (fs, float(t % 360.0), sign * kv)
+        if best is None or cur[0]["FS"] < best[0]["FS"]:
+            best = cur
     return best

@@ -130,3 +130,23 @@ def test_lifting_and_held():
     assert le.factor_of_safety(b, [0, 0, 100.0], {0: (35.0, 0.0)})["FS"] == 0.0
     m = le.contact_faces(b)[0]["m"]
     assert le.factor_of_safety(b, -100.0 * m, {0: (35.0, 0.0)})["FS"] == np.inf
+
+
+def test_t3_on_fused_block():
+    """s23: E5 takes the E3 Block dict (DESIGN_E5 1); a fuse_pieces Block gives the [SWv] P6 values too."""
+    from rock_blocks import fuse_pieces
+    b = fuse_pieces([priest_wedge((47, 203), (52, 287), (5, 225), (60, 230), 6.7978)], {})[0]
+    _check(b, (45.201, 41.147, 20.428, 407, 251, 893, 1.4966, "double", (0, 1)), 26.0, {0: 5.0, 1: 15.0},
+           {0: (40.0, 10.0), 1: (35.0, 20.0)}, [180.0 * le.line_vector(168, 70)])
+
+
+def test_worst_seismic_refines_each_kv_sign(monkeypatch):
+    """s23: kv > 0 coarse/refined minimum 1.0 at 100 deg; kv < 0 minimum 0.99 at 202.5 deg (between coarse
+    points, where it is 1.015). The refine of kv < 0 must be around 202.5, not 100: FS 0.99 (exact)."""
+    def fake_fs(block, A, props):
+        t = np.degrees(np.arctan2(A[0], A[1])) % 360.0
+        fs = 1.0 + 0.001 * abs(t - 100.0) if A[2] > 0 else 0.99 + 0.01 * abs(t - 202.5)
+        return dict(FS=fs)
+    monkeypatch.setattr(le, "factor_of_safety", fake_fs)
+    fs, trend, kv = le.worst_seismic(None, np.zeros(3), 1.0, {}, kh=1.0, kv=0.5)
+    assert fs["FS"] == pytest.approx(0.99, abs=1e-9) and trend == pytest.approx(202.5, abs=1e-6) and kv == -0.5
