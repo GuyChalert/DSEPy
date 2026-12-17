@@ -31,6 +31,9 @@ LOG = logging.getLogger(__name__)
 SOLVER_DROPS = dict(chebyshev=0, qhull=0, sliver=0)
 EPS_R = 1e-4  # sliver radius (m), own choice (to confirm, U40 of DESIGN_E3)
 REL_TOL = 1e-9  # one tolerance scale x piece size (DESIGN_E3 section 8)
+# s42 (U75): True = cut convex pieces directly (cut_convex); False = the old core, one LP + Qhull per piece
+# (reference for the equality tests and benchmark dev/bench_block_core.py)
+FAST_CORE = True
 MAX_PLANES, MAX_PIECES = 60, 20000  # caps per window, own choice (to confirm, U40 of DESIGN_E3)
 MAX_MESH_POINTS = 1000  # ground mesh points per window (~2 000 triangles), own choice (DESIGN_E3 8, to confirm U62)
 # s34, user answer U62 "if topo doesn't close increase mesh points number": a window whose mesh cut leaves blocks open
@@ -143,9 +146,72 @@ def clip_mesh_by_plane(piece, normal, offset, label):
     """
     if piece is None:
         return None, None
+    if FAST_CORE:
+        return tuple(cut_convex(piece, halfspaces_from_planes(normal, offset, s)[0], label) for s in (-1, 1))
     H, lab = piece["halfspaces"], np.append(piece["labels"], label)
     return tuple(convex_from_halfspaces(np.vstack([H, halfspaces_from_planes(normal, offset, s)]), lab)
                  for s in (-1, 1))
+
+
+def cut_convex(piece, row, label, eps_r=EPS_R):
+    """Part of a convex piece inside the half-space row [a, d] (a.x + d <= 0) -> Piece or None (s42, U75 speed).
+
+    Same result as convex_from_halfspaces(vstack([piece halfspaces, row])) without an LP and Qhull per piece:
+    every face loop is clipped by the plane (one Sutherland-Hodgman step, Sutherland & Hodgman 1974, CACM
+    17(1):32-42, on vertex indices; an edge's cut point is computed once and shared by its two faces) and the
+    cut points close the new face (label, outward normal a, CCW). Vertices within _scale(piece) of the plane
+    count as on it (no new point). The row is appended even when it misses the piece (redundant row, no face),
+    so face rows index the same stacked half-spaces as the old core.
+    Sliver test without the LP: for a convex body V / S <= r <= 3 V / S (r inradius, V volume, S area; lower
+    bound: V = integral over t in [0, r] of the area of the inner parallel body at depth t, each <= S; upper
+    bound: V = sum h_i A_i / 3 with h_i >= r the distances from the incentre to the face planes). 3V/S < eps_r
+    -> sliver; V/S < eps_r <= 3V/S -> chebyshev_centre decides (the old test).
+    """
+    a = np.asarray(row, float)
+    H, lab = np.vstack([piece["halfspaces"], a]), np.append(piece["labels"], label)
+    V = piece["vertices"]
+    s = V @ (a[:3] / np.linalg.norm(a[:3])) + a[3] / np.linalg.norm(a[:3])
+    s[np.abs(s) <= _scale(piece)] = 0.0
+    if s.max() <= 0:
+        return dict(piece, halfspaces=H, labels=lab)
+    if s.min() >= 0:
+        return None
+    new, at, faces, cap = [], {}, [], []
+    for f in piece["faces"]:
+        loop, out = f["vertices"], []
+        for k, i in enumerate(loop):
+            j = loop[k + 1 - len(loop)]
+            if s[i] <= 0:
+                out.append(i)
+                if s[i] == 0:
+                    cap.append(i)
+            if s[i] * s[j] < 0:
+                e = (i, j) if i < j else (j, i)
+                if e not in at:
+                    at[e] = len(V) + len(new)
+                    new.append(V[e[0]] + s[e[0]] / (s[e[0]] - s[e[1]]) * (V[e[1]] - V[e[0]]))
+                    cap.append(at[e])
+                out.append(at[e])
+        if len(out) >= 3:
+            faces.append(dict(label=f["label"], row=f["row"], vertices=np.array(out)))
+    P = np.vstack([V, np.reshape(new, (-1, 3))])
+    cap = np.unique(cap)
+    u, v = _plane_basis(a[:3] / np.linalg.norm(a[:3]))
+    p = P[cap] - P[cap].mean(axis=0)
+    faces.append(dict(label=int(label), row=len(H) - 1, vertices=cap[np.argsort(np.arctan2(p @ v, p @ u))]))
+    used = np.unique(np.concatenate([f["vertices"] for f in faces]))
+    remap = np.full(len(P), -1)
+    remap[used] = np.arange(len(used))
+    faces = [dict(f, vertices=remap[f["vertices"]]) for f in faces]
+    P = P[used]
+    area = np.array([polygon_area(P[f["vertices"]]) for f in faces])
+    faces = [f for f, A in zip(faces, area) if A > 0.0]
+    volume, centroid = polyhedron_volume(P, [f["vertices"] for f in faces])
+    S = area.sum()
+    if 3 * volume < eps_r * S or (volume < eps_r * S and (chebyshev_centre(H) or (0, 0.0))[1] < eps_r):
+        SOLVER_DROPS["sliver"] += 1
+        return None
+    return dict(halfspaces=H, labels=lab, vertices=P, faces=faces, volume=volume, centroid=centroid)
 
 
 def clip_polygon(poly_a, poly_b, normal):
@@ -408,7 +474,7 @@ def facet_polygons(groups):
     return out
 
 
-def piece_adjacency(pieces, deadline=None):
+def piece_adjacency(pieces, deadline=None, keep=None):
     """Shared faces of convex pieces (DESIGN_E3 2.4 step 2) -> list of (p, i, q, j, shared (k, 3)), p < q.
 
     Face i of piece p and face j of piece q are on the same plane with opposite outward normals
@@ -417,10 +483,13 @@ def piece_adjacency(pieces, deadline=None):
     Shared face = clip_polygon of the two faces. s31: candidate faces whose bounding boxes are apart by more
     than 1e-9 x L (3D, then 2D in the plane) cannot overlap and are not clipped (same result; the all-pairs clipping per plane was
     quadratic: 125 000 clips, 54 s for 665 Ouray pieces).
+    keep(p, i) -> bool (s42, None = all): only faces it keeps are paired (fuse_pieces skips faces that cannot matter).
     """
     ids, rows, polys = [], [], []
     for p, pc in enumerate(pieces):
         for i, f in enumerate(pc["faces"]):
+            if keep is not None and not keep(p, i):
+                continue
             r = pc["halfspaces"][f["row"]]
             ids.append((p, i))
             rows.append(r / np.linalg.norm(r[:3]))
@@ -495,8 +564,11 @@ def fuse_pieces(pieces, disc, f_min=F_MIN, deadline=None):
             x = parent[x]
         return x
 
-    adj = piece_adjacency(pieces, deadline)
-    for p, i, q, j, s in adj:
+    # s42 (U75): a shared face of infinite persistence has coverage 1 and glues nothing (f_min <= 1), so only the
+    # other faces are paired for the union; then all faces of pieces in multi-piece blocks for the holes (same result).
+    glue = None if f_min > 1 or not FAST_CORE else lambda p, i: (
+        pieces[p]["faces"][i]["label"] < 0 or (polygons is not None and polygons[pieces[p]["faces"][i]["label"]] is not None))
+    for p, i, q, j, s in piece_adjacency(pieces, deadline, glue):
         lab = pieces[p]["faces"][i]["label"]
         facet = None if lab < 0 or polygons is None else polygons[lab]
         if lab < 0:
@@ -508,6 +580,10 @@ def fuse_pieces(pieces, disc, f_min=F_MIN, deadline=None):
             cover = polygon_area(clip_polygon(s, facet, n)) / polygon_area(s) if len(facet) >= 3 else 0.0
         if cover < f_min:
             parent[find(p)] = find(q)
+    size = {}
+    for p in range(len(pieces)):
+        size[find(p)] = size.get(find(p), 0) + 1
+    adj = piece_adjacency(pieces, deadline, (lambda p, i: size[find(p)] > 1) if FAST_CORE else None)
     holes = {}
     for p, i, q, j, s in adj:
         if find(p) == find(q):
@@ -574,8 +650,13 @@ def cut_by_ground_mesh(piece, vertices, triangles, frame):
             m /= np.linalg.norm(m)
             D = -m @ V[i]
             rows.append(halfspaces_from_planes(m, D, np.sign(m @ V[tri[(k + 2) % 3]] + D)))
-        q = convex_from_halfspaces(np.vstack([piece["halfspaces"], *rows]),
-                                   np.append(piece["labels"], [GROUND] + [FOOTPRINT] * 3))
+        if FAST_CORE:
+            q = piece
+            for r, lab in zip(rows, [GROUND] + [FOOTPRINT] * 3):
+                q = None if q is None else cut_convex(q, r[0], lab)
+        else:
+            q = convex_from_halfspaces(np.vstack([piece["halfspaces"], *rows]),
+                                       np.append(piece["labels"], [GROUND] + [FOOTPRINT] * 3))
         if q is not None:
             out.append(q)
     return out

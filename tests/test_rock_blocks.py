@@ -21,6 +21,27 @@ from tests.synthetic import key_block, planar_block, plane_normal, wedge_block
 TOL = 1e-9
 
 
+def same_blocks(b0, b1, disc, rtol=1e-9):
+    """True if two block lists match (s42 old vs new core): same count, same face keys (block_faces_key) and open flag,
+    volumes and per-label face areas within rtol relative (fragments may split differently, their sums may not) plus
+    a vertex shift e = 1e-12 x max(|coordinate|, 1 m) (volume tol += e x block area, area tol += e x 8 sqrt(area)).
+    Own choice (to confirm, U104): the old core's vertices come from Qhull's dual hull and differ by ~1e-13 m on
+    the Ouray windows (|x| ~ 35 m), so mm-size blocks (1e-10 m3) differ by ~1e-8 relative between the two cores."""
+    e = 1e-12 * max([1.0] + [np.abs(f["polygon"]).max() for b in list(b0) + list(b1) for f in b["faces"]])
+
+    def sig(b):
+        area = {}
+        for f in b["faces"]:
+            area[f["label"]] = area.get(f["label"], 0.0) + f["area"]
+        return block_faces_key(b, disc), b["open"], b["volume"], area
+    s0 = sorted((sig(b) for b in b0), key=lambda x: (x[0], x[1], x[2]))
+    s1 = sorted((sig(b) for b in b1), key=lambda x: (x[0], x[1], x[2]))
+    return len(s0) == len(s1) and all(
+        k0 == k1 and o0 == o1 and abs(v0 - v1) <= rtol * abs(v0) + e * sum(a0.values()) and a0.keys() == a1.keys()
+        and all(abs(a0[l] - a1[l]) <= rtol * a0[l] + 8 * e * np.sqrt(a0[l]) for l in a0)
+        for (k0, o0, v0, a0), (k1, o1, v1, a1) in zip(s0, s1))
+
+
 def box_H(lo=(0, 0, 0), hi=(1, 1, 1)):
     """6 half-spaces of an axis-aligned box: planes n.x + D = 0 with upward/positive normals."""
     eye = np.eye(3)
@@ -510,3 +531,64 @@ def test_floor_window_over_plane_cap_retried_with_raised_cap(caplog):
     retried = [e for e in win if "floor_retry" in e]
     assert retried and all(e["side"] == 2.0 and "n_planes" in e for e in retried) and "retried with" in caplog.text
     assert not any(e.get("skipped") == "over caps at the minimum size" for e in win)
+
+
+# ---------------------------------------------------------------- s42 (U75): new core (cut_convex) = old core (LP + Qhull)
+
+def _both_cores(monkeypatch, f):
+    out = []
+    for fast in (False, True):
+        monkeypatch.setattr(rock_blocks, "FAST_CORE", fast)
+        out.append(f())
+    return out
+
+
+def _piece_sig(p, disc):
+    return block_key(p, disc), sorted(f["label"] for f in p["faces"]), p["volume"]
+
+
+@pytest.mark.parametrize("seed", [0, 1, 2])
+def test_new_core_equals_old_core_random_planes(monkeypatch, seed):
+    """Same pieces (block_key, face labels), volumes 1e-9 relative, and same fused blocks with finite facets."""
+    rng = np.random.default_rng(seed)
+    n = rng.normal(size=(12, 3))
+    n /= np.linalg.norm(n, axis=1)[:, None]
+    n[n[:, 2] < 0] *= -1
+    disc = dict(normals=n, offsets=-(n * rng.uniform(0.5, 2.5, size=(12, 3))).sum(axis=1), set_ids=np.arange(12) % 3)
+    dom = convex_from_halfspaces(box_H((0, 0, 0), (3, 3, 3)), labels=[BOX] * 5 + [GROUND])
+    old, new = _both_cores(monkeypatch, lambda: subdivide(dom, disc, planes_cutting(dom, disc)))
+    assert len(new) == len(old) > 12
+    for a, b in zip(sorted(_piece_sig(p, disc) for p in old), sorted(_piece_sig(p, disc) for p in new)):
+        assert a[:2] == b[:2] and abs(a[2] - b[2]) <= 1e-9 * a[2]
+    assert abs(sum(p["volume"] for p in new) - 27.0) <= 1e-9 * 27
+    sq = np.array([[0, 0], [1.5, 0], [1.5, 1.5], [0, 1.5]], float)  # even planes: facet over this xy square only
+    disc["polygons"] = [None if i % 2 else np.column_stack([sq, -(sq @ n[i, :2] + disc["offsets"][i]) / n[i, 2]])
+                        for i in range(12)]
+    b_old, b_new = _both_cores(monkeypatch, lambda: fuse_pieces(subdivide(dom, disc, planes_cutting(dom, disc)), disc))
+    assert len(b_old) < len(old) and same_blocks(b_old, b_new, disc)
+
+
+def test_new_core_equals_old_core_mesh_cut(monkeypatch):
+    rng = np.random.default_rng(3)
+    xy = rng.uniform(-0.2, 2.2, size=(40, 2))
+    V = np.column_stack([xy, 2.5 + 0.3 * np.sin(xy[:, 0]) + 0.1 * rng.normal(size=40)])
+    from scipy.spatial import Delaunay
+    T = Delaunay(xy).simplices
+    piece = convex_from_halfspaces(box_H((0, 0, 0), (2, 2, 3)), labels=[BOX] * 6)
+    frame = (np.zeros(3), np.eye(3))
+    old, new = _both_cores(monkeypatch, lambda: cut_by_ground_mesh(piece, V, T, frame))
+    key = lambda p: (tuple(sorted(f["label"] for f in p["faces"])), round(p["volume"], 6))
+    assert len(old) == len(new) > 10
+    for a, b in zip(sorted(old, key=key), sorted(new, key=key)):
+        assert key(a)[0] == key(b)[0] and abs(a["volume"] - b["volume"]) <= 1e-9 * a["volume"]
+        assert np.allclose(a["centroid"], b["centroid"], atol=1e-9)
+
+
+@pytest.mark.parametrize("t, kept", [(1.5e-4, False), (2.5e-4, True), (5e-5, False)])
+def test_cut_convex_sliver_radius(t, kept):
+    """Slab of thickness t from a unit cube: inradius t / 2 vs EPS_R = 1e-4 (V/S bounds, then the LP)."""
+    cube = convex_from_halfspaces(box_H(), labels=[BOX] * 6)
+    lo, hi = clip_mesh_by_plane(cube, [0, 0, 1], -t, label=3)
+    assert (lo is not None) == kept and hi is not None
+    if kept:
+        assert abs(lo["volume"] - t) <= 1e-12 and abs(hi["volume"] - (1 - t)) <= 1e-12
