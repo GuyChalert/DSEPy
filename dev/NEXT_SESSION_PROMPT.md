@@ -1,4 +1,4 @@
-START HERE: read `dev/SPEC.md` §0, §2 and §5, then the top entries of `dev/SESSIONS.md`; next package = E3d kinematics (s22, running), then review-and-fix, E5b, E3e ...; E0-E2 done except agent walks (U15, U26).
+START HERE: read `dev/SPEC.md` §0, §2 and §5 (Answers 2026-12-17 ~07:40), then the top entries of `dev/SESSIONS.md`; next = user-answer tasks (s28 facet-export answers + U2 deps, s29 E3 answers), then walks, translations, E5c ...
 
 ## Last run
 - s2-s4 (2026-12-17): CC Python deps + headless smoke bench (`tests/smoke`) + walk helper (baseline walk not run, U15); `tests/synthetic.py` + Ouray data (U3).
@@ -9,13 +9,18 @@ START HERE: read `dev/SPEC.md` §0, §2 and §5, then the top entries of `dev/SE
 - s12-s13 (2026-12-17): review fixes (degenerate cluster, label, CCWalk PID; U32-U34); E2 persistence facet export + walk written, not run (U35-U36).
 - s14-s15: E3 design `dev/DESIGN_E3.md` (U38-U41); merged 30dad8c, full suite 51 passed, 1 skipped; s15 docs.
 - s16-s21: E3a-E3c rock-block geometry (`rock_blocks.py`), E5 design + E5a `limit_equilibrium.py` (U42-U51); merged 6aeefcf, full suite 90 passed, 1 skipped; s21 docs.
+- s22-s26: E3d kinematics, review fixes, E6 design, E3e rock-block pipeline + CloudCompare adapter, E5b water forces (U58-U65); merged 87e8cb7, full suite 124 passed, 1 skipped.
+- s27: user answers 2026-12-17 ~07:40 recorded in SPEC §5; docs for s22-s26.
 
 ## Queue
-1. E3d kinematics (s22, running).
-2. Review-and-fix over 5f9f7af..HEAD.
-3. E5b water, E3e pipeline, E5c, E3f/E3g GUI, E5d.
-4. Walks E0-E2 when the desktop is free (U15, U26).
-5. E4, E6, E7.
+1. s28: U2 deps into CloudCompare's Python + requirements, ezdxf DXF, E1/E2 facet-export answers (U5, U21, U27-U29, U32-U36, U56, U33).
+2. s29: E3 answers (multi-scale windows U40/U43/U66, open-block second pass U49, γ 27 U44, toppling lateral 10° U38, wedge toppling U53) + DESIGN_E3.md update.
+3. Roughness columns (U6/U23: Barton A/L JRC + Z2 profile JRC).
+4. Agent walks E0/E1/E2 (screensaver may be switched off, U15; RAM floor 6 GB for tiny clouds, U26).
+5. Translations of all new strings to 25 locales (U1).
+6. E5c (FS target 1.5, Barton caps, Goodman-Bray multi-block toppling U46, required force), E3f/E3g GUI, E5d.
+7. trimesh/manifold3d swaps with equality tests (U2).
+8. E4 (both, U9), E6, E7.
 
 ## Still open
-- U1, U2, U5, U6, U9, U10, U11, U14, U15, U17, U18, U19, U20, U21, U23-U36, U38-U51 open (U7 confirmed, U22 solved): see `dev/SPEC.md` §5. Next free U number: U52 (U37 unused).
+- U11, U17, U18, U30, U31, U50, U51, U58-U62, U64, U65. Next free U number: U67.

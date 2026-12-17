@@ -50,7 +50,7 @@ Work branch **`dsepy-plus`** (off the fork's `main`). Trust `dev/SESSIONS.md`'s 
   `powershell -NoProfile -Command "[math]::Round((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1MB,1); [math]::Round((Get-CimInstance Win32_OperatingSystem).FreeVirtualMemory/1MB,1)"`
   (GB: available RAM, commit headroom). Start only with **≥ 2 GB available AND ≥ 8 GB headroom**; below it
   re-check every 5 min up to 45 min, then a lighter run, else record "not run: low RAM". Low-memory
-  failures are never code bugs. One heavy job at a time. Never touch the Android emulators.
+  failures are never code bugs. Tiny smoke / walk clouds: ≥ 2 GB available AND ≥ 6 GB headroom (user, U26, 2026-12-17). Full suite with big clouds and rockfall batches keep 8 GB. One heavy job at a time. Never touch the Android emulators.
 - **Parallel subagents: at most 2**, disjoint file lists, each in its own worktree + branch
   `wt/sNN-<topic>` off `dsepy-plus`; the supervisor merges one at a time (`--no-ff`). Merge conflicts are
   solved by a subagent with Agent `model: "fable"`. Slices ≤ ~35 turns and < 100k context; docs and

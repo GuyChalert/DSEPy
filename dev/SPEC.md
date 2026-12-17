@@ -45,7 +45,7 @@ supervisor may build the parts that do not depend on it, with a choice marked "o
   CloudCompare. Only thin adapters touch `pycc` (pattern of `cc_compat.py`).
 - **GUI**: tkinter / ttk inside the CloudCompare Python Runtime, like the rest of DSEPy. Every new
   string goes through `i18n` with an `en.json` key. Other locales fall back to English
-  (**U-question U1**: also machine-translate the 25 other locales?).
+  (**U1 answered 2026-12-17**: translate every new string into all 25 other locales, machine translation, at each GUI slice).
 - **Units**: metres, degrees, kN, kPa, kN/m³; dip / dip direction in degrees (0-90 / 0-360).
 - **Every number is cited.** Equations and default values carry their source (book, page) in
   the docstring and in `dev/SESSIONS.md`. A port of a published method is checked against a
@@ -56,7 +56,7 @@ supervisor may build the parts that do not depend on it, with a choice marked "o
 - **New dependencies** must install into CloudCompare's bundled Python (`python.exe -m pip
   install --user`) and be GPL-3 compatible; list them in `requirements.txt` (optional ones
   commented, like `colorcet`). Candidates: `ezdxf` (MIT, DXF writing), `trimesh` (MIT) and/or
-  `manifold3d` (Apache-2.0) for mesh booleans and volumes. **U-question U2**: OK to add these?
+  `manifold3d` (Apache-2.0) for mesh booleans and volumes. **U2 answered 2026-12-17**: ADD ezdxf, trimesh and manifold3d to CloudCompare's Python and `requirements.txt`; replace own geometry / ray / DXF code by them where more robust or faster, keeping the function names; equality tests old vs new before switching.
 - **Licence**: the repo is GPL-3; new files follow the upstream header style (docstring, no
   proprietary header).
 
@@ -64,6 +64,7 @@ supervisor may build the parts that do not depend on it, with a choice marked "o
 
 ### E0. Test bench (first)
 
+0. **Answers 2026-12-17 ~07:40:** U14 yes, `--user --break-system-packages`; U15 agents may switch OLED Care / screensaver off for a walk and must switch it back right after, recording the exact setting in FINDINGS; U19 the user downloads Mittagong by hand into `data\mittagong\`: check it before each E3/E4 real-data slice; U26 RAM floor for tiny smoke / walk clouds: >= 2 GB available AND >= 6 GB headroom.
 1. Install CloudCompare 2.14.0 with the Python plugin, and pip-install `requirements.txt` into its
    Python. Record the bundled Python version and the `pycc` API it exposes (normals, colours,
    `ccMesh`, scalar fields) in `dev/FINDINGS.md`. **DONE (s2): deps installed, facts in FINDINGS §3.**
@@ -109,16 +110,19 @@ supervisor may build the parts that do not depend on it, with a choice marked "o
 - Tests: synthetic rectangle facet with known size and tilt gives the exact area / lengths
   (tolerance 1e-6 relative); the DXF reopens with `ezdxf` and holds the XDATA.
 
+**Updated by the user answers 2026-12-17 ~07:40 (see Answers) for E1:** U5 one DXF with one layer per facet (replaces "one DXF per facet"); U21 XDATA once per facet; U27 default folder = the cloud file's folder; U28 menu entry next to Persistence; U29 planar mode uses the Settings facet shape; U32/U34 skip the facet and log it (also listed as skipped in CSV/log), no fallback; U6/U23 roughness columns: std, noise-corrected peak-to-valley, Barton A/L JRC, and a second JRC column from 2D profiles along dip (Tse & Cruden Z2).
+
 ### E2. Facet export for the persistence analysis
 
 - **DONE (s13):** checkbox in the persistence window; walk written, not run.
+- **Answers 2026-12-17 ~07:40:** U35 both modes like E1 (points mesh + planar); U36 facet dip = best fit over all merged points; U56 export failure in Persistence: log and carry on; one DXF with one layer per plane (U5).
 - Same output as E1, applied to the facets of the persistence analysis (`open_persistence_tool`).
   Before coding, the agent writes in `dev/FINDINGS.md` what a "persistence facet" is in the
   current code (which points, which plane) and checks it with the user if unclear.
 
 ### E3. Kinematically unstable rock volumes (new tab "Kinematics")
 
-- Design done: `dev/DESIGN_E3.md` (s14), slices E3a-E3g; U38-U41.
+- Design done: `dev/DESIGN_E3.md` (s14), slices E3a-E3g; U38-U41. E3d (s22), E3e (s25) done.
 - E3a, E3b, E3c done (s16, s17, s19): rock_blocks.py geometry, subdivision, finite facets, mesh ground.
 Optional step after facet generation.
 
@@ -156,6 +160,8 @@ Optional step after facet generation.
 8. Tests: synthetic slope with one known planar block, one known 2-plane wedge, one 3-plane wedge,
    one toppling column → right mechanism and volume (≤ 1 % error).
 
+**Updated by the user answers 2026-12-17 ~07:40 (see Answers) for E3:** U38 lateral limit 20 deg planar, 10 deg toppling (phi 30, c 0); U40/U43 multi-scale windows (small to bigger, split not skip); U49 open blocks get a second pass; U53 toppling also checked for wedges (two-face blocks) from statics, with a hand-checked example in DESIGN_E3.md / DESIGN_E5.md.
+
 ### E4. Key block theory (same spirit as E3, own tab)
 
 - Goodman & Shi (1985): joint pyramids, finiteness and removability (Shi's theorem), stereographic
@@ -166,9 +172,11 @@ Optional step after facet generation.
   only (classic block theory with infinite planes, one JP per set combination), or both?
 - Tests: worked examples from Goodman & Shi (1985).
 
+**Updated by the user answers 2026-12-17 ~07:40 (see Answers) for E4:** U9 = BOTH: classic set-level joint-pyramid analysis (Goodman & Shi) and a key-block check of E3's real blocks.
+
 ### E5. Mechanical stability (limit equilibrium)
 
-- Design done: dev/DESIGN_E5.md (s18); E5a solver core done (s20).
+- Design done: dev/DESIGN_E5.md (s18); E5a solver core done (s20). E5b (s26) done.
 - For every kinematically unstable, non-ignored volume from E3/E4: factor of safety by vector
   limit equilibrium (Newtonian statics on the rigid block), as in the theory manuals of
   RocPlane (planar), Swedge (wedge, Hoek & Bray vector method), RocTopple (Goodman-Bray toppling),
@@ -187,8 +195,11 @@ Optional step after facet generation.
 - Tests: worked examples from Hoek & Bray (1981) (planar and wedge, with water) and the
   Rocscience verification manuals' public examples.
 
+**Updated by the user answers 2026-12-17 ~07:40 (see Answers) for E5:** U10/U45 target FS 1.5 (user-editable), 'marginal' for 1.0 <= FS < target; U44 unit weight default 27 kN/m3 (not 26), user-editable in E5, E6, E7; U46 Goodman-Bray multi-block toppling included now; U24/U25 missing Barton-Bandis input -> Mohr-Coulomb fallback + log (table marks fallback sets), caps JCS/sigma_n <= 100 and total phi <= 70 deg; U47 Stability section inside the Kinematics tab, one DXF with layers E5_STABLE / E5_MARGINAL / E5_UNSTABLE.
+
 ### E6. Rockfall trajectories (new tab "Rockfall")
 
+- Design done: dev/DESIGN_E6.md (s24).
 - Model "on the same model as RocPro3D" (3D trajectories, rigid-body or lumped-mass with
   restitution) but the terrain is a **mesh**. **U-question U11**: lumped-mass (faster) or rigid-body
   (block shape and rotation matter) as the first model? Default: lumped-mass first, rigid-body as a
@@ -232,6 +243,44 @@ CloudCompare → agent walk → docs.
 
 ## 5. Open questions (answer in an interactive session; they also go to the chain's `questions.md`)
 
+### Answers (user 2026-12-17 ~07:40)
+- **U1**: TRANSLATE ALL: every new UI string into all 25 other locales (machine translation), at each GUI slice.
+- **U2**: ADD all three (ezdxf, trimesh, manifold3d) to CloudCompare's Python and requirements.txt. Replace own geometry / ray / DXF code by them where they are more robust or faster (keep the replaceable function names; equality tests old vs new before switching).
+- **U5**: ONE DXF file with one layer per facet (not one file per facet). Applies to E1 and E2.
+- **U6/U23**: keep std + noise-corrected peak-to-valley + Barton A/L JRC, AND add the profile route (JRC from 2D profiles along dip, Tse & Cruden Z2) as a second roughness column.
+- **U9**: E4 does BOTH: classic set-level joint-pyramid analysis (Goodman & Shi) and key-block check of E3's real blocks.
+- **U10/U45**: target FS 1.5 by default, user-editable; 'marginal' for 1.0 <= FS < target. Required force as designed (active force, closed form, numeric search on mode change).
+- **U14**: yes, `--user --break-system-packages`.
+- **U15**: OK. Agents may switch OLED Care / screensaver off for a walk and must switch it back on right after (record the exact setting changed in FINDINGS).
+- **U19**: user downloads the Mittagong cloud by hand (link given in the interactive session); check `data\mittagong\` before each E3/E4 real-data slice.
+- **U20**: 3 x median edge, OK.
+- **U21**: XDATA once per facet.
+- **U24**: missing Barton-Bandis input for a set -> Mohr-Coulomb fallback + log, table marks the sets that fell back.
+- **U25**: Barton caps: JCS/sigma_n <= 100, total phi <= 70 deg.
+- **U26**: OK. RAM floor for tiny smoke / walk clouds lowered to >= 2 GB available AND >= 6 GB commit headroom. Full suite with big clouds and rockfall batches keep 8 GB.
+- **U27**: default export folder = the cloud file's folder.
+- **U28**: Export Facets menu entry next to Persistence.
+- **U29**: planar facet mode uses the Settings facet shape.
+- **U32/U34**: skip the facet and log it (also listed in the CSV/log as skipped), no fallback.
+- **U33**: yes, ezdxf in requirements-dev.txt (dev .venv); the DXF re-read test must run.
+- **U35**: E2 gets both modes like E1 (points mesh + planar).
+- **U36**: persistence facet dip = best fit over all merged points.
+- **U38**: phi 30, c 0, lateral limit 20 deg for planar, 10 deg for toppling (Goodman).
+- **U39/U48**: convex hull, 95 % rock-bridge threshold, OK.
+- **U40/U43**, user words: "Proceed from small window to bigger windows". So: multi-scale search. Start with small windows, then go to bigger windows (e.g. x2 each pass, up to the cloud or a cap) so larger blocks are found too. A window over the caps is split into smaller ones, never skipped. Dedup across scales by faces (U42). Write the scheme in DESIGN_E3.md and ask the user if the growth factor / stop rule is unclear. (U66 via U40.)
+- **U41**: yes (centroid line leaves base polygon; E3 friction only).
+- **U42**: yes (match by faces, keep nearest-centre copy).
+- **U44**: unit weight default 27 kN/m3 (not 26), user-editable everywhere (E5, E6 mass, E7). Rest OK (gamma_w 9.81, dry default + fill ratio, water shape per block type, seismic off, worst direction when on).
+- **U46**: INCLUDE Goodman-Bray multi-block (column) toppling in E5 now (not later). Toppling FS by moments; sliding+toppling takes the lower FS.
+- **U47**: Stability section inside the Kinematics tab; one DXF with layers E5_STABLE / E5_MARGINAL / E5_UNSTABLE.
+- **U49**, user words: "Do 1 but then analyse open blocks separately to complete the analysis". So: drop pieces outside the mesh footprint and mark their blocks 'open' as now, THEN a second pass analyses the open blocks separately (e.g. close them with the local ground plane fitted near the footprint edge, or a bigger window) so they are not left out. Report them in the table with a flag 'closed by second pass'.
+- **U52**: apparent-dip daylight test as Dips, OK.
+- **U53**: ALSO check tipping/toppling for wedges (two-face blocks). No textbook source: design it from statics (moment about the line/edge of rotation), write it in DESIGN_E3.md / DESIGN_E5.md with a hand-checked example.
+- **U54/U57**: yes to both ('ambiguous' label + log; log dropped pieces).
+- **U55**: slab between parallel joints = not removable, OK.
+- **U56**: facet export failure in Persistence: log and carry on.
+- **U63**: recorded as answered by the user in the same session (no separate text in the inbox).
+
 ### Answers (user 2026-12-17)
 - **Remotes**: `upstream` points to a repo in the user's own GitHub (`GuyChalert/DSEPy`), never to
   adririquelme's; `gh` default repo = `GuyChalert/DSEPy`. Syncing from the original author is the user's
@@ -271,53 +320,60 @@ CloudCompare → agent walk → docs.
   currencies with a dated rate and record rate + source).
 - **U13**: yes: push `dsepy-plus` to the fork after each merge; supervisor started.
 
-- U1 Translations: English only for new strings (others fall back), or machine-translate all 26 locales?
-- U2 Dependencies: OK to add `ezdxf`, `trimesh` and/or `manifold3d` to CloudCompare's Python?
+- U1 Translations: English only for new strings (others fall back), or machine-translate all 26 locales? — **answered 2026-12-17**, see Answers
+- U2 Dependencies: OK to add `ezdxf`, `trimesh` and/or `manifold3d` to CloudCompare's Python? — **answered 2026-12-17**, see Answers
 - U3 Test data: can you give one or two real outcrop clouds with normals?
 - U4 Facet mesh: mesh the facet's points (true rough surface) or export DSEPy's planar facet?
-- U5 DXF: one file per facet as written, or one file with one layer per facet?
-- U6 Roughness: which measure (std of distances to plane, peak-to-valley, JRC by which method)? Own choice in s5: measured from the facet's own best-fit plane, not DSEPy's (DSEPy's can be the set's main pole when fix_orientation is on).
+- U5 DXF: one file per facet as written, or one file with one layer per facet? — **answered 2026-12-17**, see Answers
+- U6 Roughness: which measure (std of distances to plane, peak-to-valley, JRC by which method)? Own choice in s5: measured from the facet's own best-fit plane, not DSEPy's (DSEPy's can be the set's main pole when fix_orientation is on). — **answered 2026-12-17**, see Answers
 - U7 Toppling "with or without tilting": what does tilting mean?
 - U8 Friction as a function of roughness: which law and which extra inputs (JCS, σn)?
-- U9 Key blocks: on E3's blocks, on joint sets only, or both?
-- U10 Required force: target FS 1.0 (just balance) or 1.5?
+- U9 Key blocks: on E3's blocks, on joint sets only, or both? — **answered 2026-12-17**, see Answers
+- U10 Required force: target FS 1.0 (just balance) or 1.5? — **answered 2026-12-17**, see Answers
 - U11 Rockfall: lumped-mass first, rigid-body later?
 - U12 Bolt prices: data-sheet catalogue with user-filled prices? Country and currency?
 - U13 Pushing: the fork is public. OK for the supervisor to push `dsepy-plus` to the fork after each
   merge (needed for the phone status and as a backup)?
-- U14 pip into CloudCompare's Python with `--user --break-system-packages` OK? (own choice meanwhile)
-- U15 Agent GUI walks need an unlocked desktop with no screensaver: switch OLED Care off during walks, or walk only while the user is there?
+- U14 pip into CloudCompare's Python with `--user --break-system-packages` OK? (own choice meanwhile) — **answered 2026-12-17**, see Answers
+- U15 Agent GUI walks need an unlocked desktop with no screensaver: switch OLED Care off during walks, or walk only while the user is there? — **answered 2026-12-17**, see Answers
 - U17 Ouray data re-shared on Zenodo (CC BY 4.0) by a third party: good enough, or check rockbench.org terms?
 - U18 Is the Ouray cloud in a north-oriented frame?
-- U19 Can the user download Mittagong (filtered LAS + Groundtruth.csv) by hand into `data\mittagong\`?
-- U20 Facet mesh trimming default: drop triangles with an edge > 3 × median Delaunay edge (no published default found). OK?
-- U21 DXF XDATA: repeated on every 3DFACE (file grows with faces), or only on the first face / one POINT?
+- U19 Can the user download Mittagong (filtered LAS + Groundtruth.csv) by hand into `data\mittagong\`? — **answered 2026-12-17**, see Answers
+- U20 Facet mesh trimming default: drop triangles with an edge > 3 × median Delaunay edge (no published default found). OK? — **answered 2026-12-17**, see Answers
+- U21 DXF XDATA: repeated on every 3DFACE (file grows with faces), or only on the first face / one POINT? — **answered 2026-12-17**, see Answers
 - U22 scipy is not found inside CloudCompare's embedded Python (user site-packages): fix by adding the user site to sys.path at DSEPy start (being tried in s7)? — **solved s7** (no user change needed).
-- U23 Roughness to JRC: accept Barton's a/L route with noise-corrected peak-to-valley (chart of Barton et al. 2023 or own fit), or also a profile route (Z2 / θ* on a re-gridded facet)?
-- U24 User inputs per set: φr (or φb + Schmidt), JCS, waviness i; keep Mohr-Coulomb when one is missing?
-- U25 σn from block weight per facet (with iteration for wedges): which caps on the roughness angle and on JCS/σn?
-- U26 Commit headroom here stays 7.2-7.9 GB, so every CloudCompare run waits 45 min for the 8 GB floor: lower the floor for tiny smoke/walk clouds (e.g. 6 GB)?
-- U27 Default facet export folder `~/DSEPy_facets`, or the cloud file's folder?
-- U28 "Export Facets" menu entry last in Tools (after Technical Report), or next to Persistence?
-- U29 Planar facet export: the facet shape from Settings (convex/disk/ellipse/rectangle), or always convex?
+- U23 Roughness to JRC: accept Barton's a/L route with noise-corrected peak-to-valley (chart of Barton et al. 2023 or own fit), or also a profile route (Z2 / θ* on a re-gridded facet)? — **answered 2026-12-17**, see Answers
+- U24 User inputs per set: φr (or φb + Schmidt), JCS, waviness i; keep Mohr-Coulomb when one is missing? — **answered 2026-12-17**, see Answers
+- U25 σn from block weight per facet (with iteration for wedges): which caps on the roughness angle and on JCS/σn? — **answered 2026-12-17**, see Answers
+- U26 Commit headroom here stays 7.2-7.9 GB, so every CloudCompare run waits 45 min for the 8 GB floor: lower the floor for tiny smoke/walk clouds (e.g. 6 GB)? — **answered 2026-12-17**, see Answers
+- U27 Default facet export folder `~/DSEPy_facets`, or the cloud file's folder? — **answered 2026-12-17**, see Answers
+- U28 "Export Facets" menu entry last in Tools (after Technical Report), or next to Persistence? — **answered 2026-12-17**, see Answers
+- U29 Planar facet export: the facet shape from Settings (convex/disk/ellipse/rectangle), or always convex? — **answered 2026-12-17**, see Answers
 - U30 Bolt prices: makers quote only; ship loads with prices empty/indicative and a helper that writes a quote request per maker?
 - U31 Bolt design load: safety factor applied to the yield value; newer data sheet wins when two differ?
-- U32 Facet with NaN dip/metrics: write the DXF without that value, or refuse the facet?
-- U33 Add ezdxf to requirements-dev.txt (dev only) so the DXF reader test really runs?
-- U34 Planar facet export: when DSEPy's facet shape fails, silent convex-hull fallback, or skip/log the facet?
-- U35 Persistence facet export: points mesh only, or also the planar mode?
-- U36 Persistence facet dip from the first merged cluster (as the analysis does) or a best fit over all merged points?
-- U38 Default φ = 30°, c = 0, lateral limit 20° for planar and toppling (Goodman uses 10° for toppling)?
-- U39 Finite facet extent = convex hull of its points; glue pieces unless the facet covers ≥ 95 % of their shared face?
-- U40 Block search windows 4 × max mean spacing (W/2 overlap), depth H_max 2 × spacing, caps 60 planes / 20 000 pieces per window, sliver radius 1e-4 m, slope face fitted within 0.5 × block length?
-- U41 Toppling of general blocks = weight line through the centroid leaves the base polygon; E3 decides mechanisms with friction only (cohesion from E5 on)?
-- U42 Match blocks across windows by their (plane, side) faces, keeping the copy from the nearest window centre?
-- U43 A window needs ≥ 3 points, its bottom parallel to its own ground plane; a window over the 60-plane cap is skipped, not cut to its closest 60?
-- U44 Loads: γ 26, γw 9.81 kN/m³; dry by default with a fill ratio; water method per block type; seismic off, worst direction searched when on?
-- U45 Required force = active force, smallest by closed form (SLSQP when the mode changes); status "marginal" for 1 ≤ FS < target?
-- U46 Toppling FS = ratio of moments about the base edge; sliding+toppling FS = the lower; Goodman-Bray multi-block toppling left out of E5 v1?
-- U47 Stability results as a "Stability" section in the Kinematics tab (not a new tab); one DXF with layers E5_STABLE / E5_MARGINAL / E5_UNSTABLE?
-- U48 Rock-bridge glue threshold f_min = 0.95 and facet extent = convex hull without dilation confirmed for code (as U39)?
-- U49 Mesh ground: pieces outside the mesh footprint dropped and their blocks marked open, or trim the window to the footprint?
+- U32 Facet with NaN dip/metrics: write the DXF without that value, or refuse the facet? — **answered 2026-12-17**, see Answers
+- U33 Add ezdxf to requirements-dev.txt (dev only) so the DXF reader test really runs? — **answered 2026-12-17**, see Answers
+- U34 Planar facet export: when DSEPy's facet shape fails, silent convex-hull fallback, or skip/log the facet? — **answered 2026-12-17**, see Answers
+- U35 Persistence facet export: points mesh only, or also the planar mode? — **answered 2026-12-17**, see Answers
+- U36 Persistence facet dip from the first merged cluster (as the analysis does) or a best fit over all merged points? — **answered 2026-12-17**, see Answers
+- U38 Default φ = 30°, c = 0, lateral limit 20° for planar and toppling (Goodman uses 10° for toppling)? — **answered 2026-12-17**, see Answers
+- U39 Finite facet extent = convex hull of its points; glue pieces unless the facet covers ≥ 95 % of their shared face? — **answered 2026-12-17**, see Answers
+- U40 Block search windows 4 × max mean spacing (W/2 overlap), depth H_max 2 × spacing, caps 60 planes / 20 000 pieces per window, sliver radius 1e-4 m, slope face fitted within 0.5 × block length? — **answered 2026-12-17**, see Answers
+- U41 Toppling of general blocks = weight line through the centroid leaves the base polygon; E3 decides mechanisms with friction only (cohesion from E5 on)? — **answered 2026-12-17**, see Answers
+- U42 Match blocks across windows by their (plane, side) faces, keeping the copy from the nearest window centre? — **answered 2026-12-17**, see Answers
+- U43 A window needs ≥ 3 points, its bottom parallel to its own ground plane; a window over the 60-plane cap is skipped, not cut to its closest 60? — **answered 2026-12-17**, see Answers
+- U44 Loads: γ 26, γw 9.81 kN/m³; dry by default with a fill ratio; water method per block type; seismic off, worst direction searched when on? — **answered 2026-12-17**, see Answers
+- U45 Required force = active force, smallest by closed form (SLSQP when the mode changes); status "marginal" for 1 ≤ FS < target? — **answered 2026-12-17**, see Answers
+- U46 Toppling FS = ratio of moments about the base edge; sliding+toppling FS = the lower; Goodman-Bray multi-block toppling left out of E5 v1? — **answered 2026-12-17**, see Answers
+- U47 Stability results as a "Stability" section in the Kinematics tab (not a new tab); one DXF with layers E5_STABLE / E5_MARGINAL / E5_UNSTABLE? — **answered 2026-12-17**, see Answers
+- U48 Rock-bridge glue threshold f_min = 0.95 and facet extent = convex hull without dilation confirmed for code (as U39)? — **answered 2026-12-17**, see Answers
+- U49 Mesh ground: pieces outside the mesh footprint dropped and their blocks marked open, or trim the window to the footprint? — **answered 2026-12-17**, see Answers
 - U50 Wedge height input = height of the joint-1 / slope / upper-face corner above the toe (as SWedge examples imply)?
 - U51 Add the bolt term to the 2D planar helper in E5c, θ = RocPlane's bolt plunge angle?
+- U58 Rockfall impact law Pfeiffer & Bowen 3D with rotation (RocFall3 eq. 2.1b), constant Rn/Rt as option? (still open)
+- U59 No ground filter by default (CSF optional), smoothing = voxel size max(0.5 m, block radius)? (still open)
+- U60 Rockfall defaults without published source (v_slide 0.5, v_stop 0.1 m/s, caps 500 impacts / 600 s, 100 runs per source, φ 30, roughness 0, scatter ±3σ)? (still open)
+- U61 No air drag; stats on a 1 m grid; start at the ground point nearest the block centroid, from rest? (still open)
+- U62 Mesh ground per window max 1000 points, domain from highest point down to H_max below the lowest? (still open)
+- U64 Tension crack water depth = vertical extent of the crack face (exact under a flat top only)? (still open)
+- U65 Caller names the tension-crack face, or the program finds it? (still open)

@@ -13,9 +13,12 @@ All notable changes to DSEPy are documented in this file.
 - Tools > Persistence: new 'Export facets (DXF + CSV)' option writes one DXF mesh per persistence plane and persistence_facets.csv (dip, dip direction, area, roughness, lengths).
 - Design note `dev/DESIGN_U8.md` (friction from roughness review).
 - Rock block geometry (`rock_blocks.py`) and limit-equilibrium solver (`limit_equilibrium.py`), not yet in the GUI.
+- Rock blocks: find kinematically unstable blocks from DSE planes (pipeline and CloudCompare adapter; GUI tab to come).
+- Rock-block stability: water pressure on joints (Hoek-Bray planar/wedge, hydrostatic, constant), checked against RocPlane Kliche and Priest examples.
 
 ### Fixed
 
+- Limit equilibrium on fused (non-convex) blocks; removability no longer reports 'stable' when the solver fails; worst seismic direction search with a vertical coefficient.
 - Facet export: a cluster whose points lie on one line no longer stops the whole export; it is skipped and logged.
 - Tools > Export Facets label now follows a language change.
 - Detect CloudCompare `pycc` point-cloud colour APIs at runtime. Facets with a

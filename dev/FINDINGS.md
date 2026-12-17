@@ -1,5 +1,20 @@
 # DSEPy-plus findings (newest § on top, simple words)
 
+## §15 Water and bolts in the block safety factor (s26)
+- Three water options (fixed pressure per set, Hoek & Bray pattern for one plane or a two-joint wedge, flat water table).
+- With water, earthquake, outside load and a bolt the program matches RocPlane's two published planar examples to 5 decimals.
+- RocPlane measures load and bolt angles downward from horizontal.
+- A flat water table gives twice the Hoek & Bray water force on a simple block (cautious).
+
+## §14 Rock blocks on real data (s25)
+- On Ouray with 219 endless DSE planes most 10 m windows are crossed by > 60 planes and were skipped (24 of 30).
+- In the 6 analysed windows: 1578 closed blocks, mostly tiny (half < 0.012 m³), 18 movable (9 wedges, 6 planar, 3 slide-and-topple); volume check holds; north unchecked (U18).
+- User answer U40: multi-scale windows, split instead of skip.
+
+## §13 Kinematics checks (s22)
+- For each block the program finds how it would move under its own weight: fall, slide on one joint, slide along two joints, or tip over, by a direction test (Goodman & Shi) with friction only.
+- A keystone-like block is reported not removable. On test blocks every answer matches the textbook.
+
 ## §12 Rock blocks from joints (s16, s17, s19)
 - The rock under the ground is cut by each joint plane in turn, inside overlapping windows. Pieces touching a window edge are dropped. The same block found in two windows is kept once.
 - Finite joints: two pieces are glued back into one (possibly non-convex) block when the joint covers less than 95 % of their shared face (rock bridge).
