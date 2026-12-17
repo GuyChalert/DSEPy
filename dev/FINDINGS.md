@@ -1,5 +1,8 @@
 # DSEPy-plus findings (newest § on top, simple words)
 
+## §29 Key block theory at set level (s49)
+- Key block theory at set level. Block theory treats every joint set as an infinite plane. Each choice of "above or below" each joint set gives one "joint pyramid" (JP), with a 0/1 code such as "110". A block made from a JP can come out of the slope only if no direction in the JP points into the rock behind the free face (Shi's theorem). In Goodman's 1995 example only one JP out of 8 can come out (110), and our code finds the same one. That block slides on joint set 3; its friction angle (20°) equals that joint's dip (20°), so its safety factor is exactly 1: right at the limit. If the joint strikes parallel to the slope with no side joints, the block is "infinite": it cannot come out.
+
 ## §28 Rockfall bounce frame (s46)
 - Rockfall bounce: which way the block leaves the ground. RocFall3's own hand calculation (Verification 2) only matches if the bounce is computed in a frame turned so that the block's spin lies along the second ground direction. Turning the frame to follow the block's sliding direction instead gives the same energy but sends the block 1.3° off. Our code uses the spin frame and reproduces all 3 bounces of the manual's table to every printed digit.
 

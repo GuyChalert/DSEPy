@@ -172,6 +172,7 @@ Optional step after facet generation.
 - **U-question U9**: run E4 on the same blocks as E3 (blocks from the facets), or on the joint sets
   only (classic block theory with infinite planes, one JP per set combination), or both?
 - Tests: worked examples from Goodman & Shi (1985).
+- E4a set-level JP analysis DONE s49 (numbers only; dev/DESIGN_E4.md). E4b real blocks + GUI left.
 
 **Updated by the user answers 2026-12-17 ~07:40 (see Answers) for E4:** U9 = BOTH: classic set-level joint-pyramid analysis (Goodman & Shi) and a key-block check of E3's real blocks.
 
@@ -470,3 +471,7 @@ CloudCompare → agent walk → docs.
 - U114 (s46) impact frame along the spin?
 - U115 (s46) hit-search tolerances?
 - U116 (s46) rockfall γ 27?
+- U121 (s49) several free faces only as a convex rock corner (no concave excavation): enough?
+- U122 (s49) key block FS < 1, FS ≥ 1 potential, removable without mode stable, no cohesion/water at set level?
+- U123 (s49) vertical sets: digit 0 = side toward the dip direction?
+- U124 (s49) Goodman JP codes/labels in the table or plain names?

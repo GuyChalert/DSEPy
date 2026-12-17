@@ -31,9 +31,12 @@ All notable changes to DSEPy are documented in this file.
 - Block water: the tension-crack face is found automatically; a crack face given by the user wins.
 - Tools > Kinematics: find rock blocks cut by the joint planes and the ground, with failure mechanism, factor of safety and status; per-set friction / cohesion, ignore toggle and tension-crack choice in the results table.
 - Rockfall (in progress): lumped-mass flight and bounce core (Pfeiffer & Bowen 1989 in 3D, or constant Rn/Rt), checked against RocFall3 Verification 2.
+- Key block theory (set level): joint pyramids, removability (Shi's theorem), sliding mode and key block class for given joint sets and slope faces (no GUI yet).
 
 ### Fixed
 
+- Kinematics table: a block whose analysis failed now shows 'unknown' instead of 'stable'.
+- Kinematics window: opening it on another cloud no longer shows the previous cloud's blocks.
 - Limit equilibrium on fused (non-convex) blocks; removability no longer reports 'stable' when the solver fails; worst seismic direction search with a vertical coefficient.
 - Facet export: a cluster whose points lie on one line no longer stops the whole export; it is skipped and logged.
 - Tools > Export Facets label now follows a language change.
