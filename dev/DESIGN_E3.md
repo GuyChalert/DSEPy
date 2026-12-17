@@ -36,7 +36,7 @@ Discontinuities = dict(
     phi_deg  (N,)   float   friction angle per plane, NaN = use set / global value (section 4)
     c_kpa    (N,)   float   cohesion, NaN = use set / global value)
 Piece (one convex polyhedron) = dict(
-    halfspaces (m, 4)  rows [a, b, c, d], inside = a·x + d <= 0 (scipy HalfspaceIntersection form)
+    halfspaces (m, 4)  rows [a, b, c, d], inside = a·x + d <= 0 (scipy form; Qhull facets map back to labels)
     labels     (m,)    int  index into Discontinuities, or GROUND = -1, BOX = -2 (artificial limit)
     vertices (v, 3), volume, centroid)
 Block = dict(
@@ -90,7 +90,6 @@ Count: about A·H/(s1·s2·s3) pieces per window (3 sets, spacings s_i); W = 4s,
 (maximise radius r s.t. a·x + d + r|a| <= 0; method from the scipy `HalfspaceIntersection` docs), then
 `scipy.spatial.HalfspaceIntersection(H, x0)`, vertices → `ConvexHull` (Qhull: Barber, Dobkin & Huhdanpaa
 1996, ACM TOMS 22(4):469-483). Radius below `eps_r` (own choice 1e-4 m, U40) = empty piece (sliver).
-Each Qhull facet is mapped back to its label by the halfspace it lies on (max |a·x + d| < 1e-9 scale).
 `split_piece(piece, plane)`: two calls with the half-space added once with each sign. This is the one
 replaceable primitive **`clip_mesh_by_plane`** of U2 (here specialised to convex pieces); a later
 `trimesh` / `manifold3d` version only has to keep its signature.
@@ -280,8 +279,7 @@ Tolerances: volume ≤ 1 % (SPEC E3.8) against the analytic value; orientation 0
   Chebyshev-radius test, one tolerance scale (1e-9 × domain size), volume conservation test in every run.
 - Ground mesh as a height field: overhangs and re-entrant corners of the outcrop are not represented.
   Logged per window (fraction of points above the mesh by more than 3 × noise).
-- Blocks larger than the window overlap are lost (2.1); W and H_max defaults depend on the spacing tool
-  having run. Fallback values are logged.
+- Blocks larger than the overlap are lost (2.1); W, H_max need the spacing tool (fallback logged).
 - Fusion threshold f_min and convex facet hull change block counts strongly on real data (U39).
 - Speed: pure numpy/scipy; Qhull per piece is fast, but mesh mode multiplies pieces by ground triangles
   (cap: ground triangles per window subsampled to ~2 000, own choice). Progress callback + cancel as in
