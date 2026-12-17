@@ -131,3 +131,43 @@ def test_zero_yield_bar_is_skipped(planar):
     bad = dict(cat[0], yield_kN=0.0, type="zero yield")
     opts = bd.design_block(blk, row, PROPS, [bad, cat[0]])
     assert [o["type"] for o in opts] == [cat[0]["type"]]
+
+
+def _split(P, depth=2):
+    """Convex polygon -> fan triangles about its vertex mean, each cut into 4 depth times (a ground-mesh face)."""
+    tris = [np.array([P.mean(axis=0), P[i], P[(i + 1) % len(P)]]) for i in range(len(P))]
+    for _ in range(depth):
+        tris = [np.array(q) for a, b, c in tris for ab, bc, ca in [((a + b) / 2, (b + c) / 2, (c + a) / 2)]
+                for q in ([a, ab, ca], [ab, b, bc], [ca, bc, c], [ab, bc, ca])]
+    return tris
+
+
+def test_split_free_face_gets_the_same_bolts():
+    """U179 (s76): every GROUND face cut into 64 triangles (as a ground mesh does) gives the same bolt count,
+    spacing and heads (1e-9 m) as the whole faces; before s76 the largest triangle alone got 1 centre head
+    ("does not fit"). Wide block 10 x 2 x 6 m, R32N, s 1-2 m (as test_spacing_and_no_fit)."""
+    blk = dict(rect_block(10.0, 2.0, 35.0, w=6.0), id=0)
+    row = le.solve_block(blk, dict(id=0, mechanism="sliding", removable=True), PROPS)
+    bar = next(r for r in bc.load_catalogue(user="") if r["type"] == "self-drilling hollow bar R32N")
+    bolt = dict(bd.BOLT_DEFAULTS, s_min=1.0, s_max=2.0, load_factor=0.1)
+    fs_of = bd._fs_function(blk, row, PROPS, None)
+    faces = bd._faces(blk)
+    split = [dict(f, polygon=t) for f in faces for t in (_split(f["polygon"]) if f["label"] == bd.GROUND else [f["polygon"]])]
+    assert len(split) > 3 * 64
+    whole, mesh = (bd.design_option(dict(faces=fs), row, fs_of, bar, bolt) for fs in (faces, split))
+    assert whole["ok"] and whole["n"] >= 2 and mesh["ok"] and mesh["n"] == whole["n"]
+    assert mesh["spacing_m"] == whole["spacing_m"]
+    key = lambda H: H[np.lexsort(np.round(H, 6).T)]
+    assert np.allclose(key(mesh["heads"]), key(whole["heads"]), atol=1e-9)
+    assert np.allclose(np.sort(mesh["lengths"]), np.sort(whole["lengths"]), atol=1e-9)
+
+
+def test_free_face_groups():
+    """Touching faces within MERGE_ANGLE_DEG (5 deg) of the largest join; a face tilted 10 deg or apart does not."""
+    sq = lambda z, x0=0.0: dict(polygon=np.array([[x0, 0, z], [x0 + 1, 0, z], [x0 + 1, 1, z], [x0, 1, z]], float),
+                                m=np.array([0, 0, 1.0]), label=bd.GROUND)
+    a, b, far = sq(0.0), sq(0.0, 1.0), sq(0.0, 5.0)
+    t = np.radians(10.0)
+    tilt = dict(sq(0.0, -1.0), m=np.array([np.sin(t), 0, np.cos(t)]))
+    groups = bd.free_face_groups([a, b, far, tilt])
+    assert [len(g) for g in groups] == [2, 1, 1] and groups[0][0] is a and groups[0][1] is b

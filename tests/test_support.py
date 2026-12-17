@@ -180,3 +180,18 @@ def test_set_price_never_rewrites_an_unreadable_user_file(monkeypatch, tmp_path,
     app.support_cat_tree = tree
     gs._SupportMixin._load_support_catalogue(app)
     assert len(app.support_catalogue) == len(cat) and "support.error" in logs
+
+
+def test_paint_support_skips_empty_group(monkeypatch):
+    """s76 (s74 nit): no option fits -> the old "Support - <cloud>" group is removed and no empty one is added."""
+    import sys
+    import types
+    old = types.SimpleNamespace(getName=lambda: "Support - c")
+    kids, added, removed = [old], [], []
+    root = types.SimpleNamespace(getChildrenNumber=lambda: len(kids), getChild=lambda i: kids[i])
+    cc = types.SimpleNamespace(dbRootObject=lambda: root, removeFromDB=lambda o: (removed.append(o), kids.remove(o)),
+                               addToDB=added.append, updateUI=lambda: None, redrawAll=lambda: None)
+    monkeypatch.setitem(sys.modules, "pycc", types.SimpleNamespace(GetInstance=lambda: cc))
+    cloud = types.SimpleNamespace(getName=lambda: "c")
+    gs._SupportMixin._paint_support(None, cloud, {0: None, 1: dict(ok=False)})
+    assert removed == [old] and added == []

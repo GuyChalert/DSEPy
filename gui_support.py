@@ -366,10 +366,13 @@ class _SupportMixin:
         for i in reversed(range(root.getChildrenNumber())):
             if root.getChild(i).getName() == name:
                 cc.removeFromDB(root.getChild(i))
+        best = {bid: o for bid, o in best.items() if o is not None and o["ok"]}
+        if not best:  # s76: no option fits -> no empty group (the old one is still removed)
+            cc.updateUI()
+            cc.redrawAll()
+            return
         group = pycc.ccHObject(name)
         for bid, o in best.items():
-            if o is None or not o["ok"]:
-                continue
             sub = pycc.ccHObject(f"Block {bid}")
             group.addChild(sub)
             for k, (h, e) in enumerate(zip(o["heads"], o["ends"]), 1):
