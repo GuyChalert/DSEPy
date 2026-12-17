@@ -175,3 +175,6 @@
   administrator prompt (UAC), which unattended sessions must never raise. `innoextract` 1.9 cannot unpack this
   Inno version. The 7z archive download answered 403. The user installs it by hand (tick "Python plugin").
 - Downloaded installer kept in `%LOCALAPPDATA%\cc-dl\`.
+
+## §40 Bolts on a ground mesh (s76)
+With a ground mesh, the free face of a block is cut into many small triangles. Bolt design used only the biggest triangle, so it could place only one bolt and said 'does not fit'. Now the touching, nearly flat triangles are joined back into one face before the bolts are placed.

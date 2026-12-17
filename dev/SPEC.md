@@ -539,3 +539,5 @@ CloudCompare → agent walk → docs.
 - U178 (s72) No bolts are designed without Compute FS first (Stability rows needed). OK?
 - U179 (s74) Mesh-mode blocks use only the largest single GROUND triangle for bolt heads, so bolts often do not fit. Own choice (s76): bolt heads on all roughly coplanar ground faces. OK?
 - U180 (s74) Non-EUR rows of the user bolt catalogue are counted as EUR. Add a currency column / conversion, or reject such rows?
+- U181 (s76) Bolt free-face patches: normal within MERGE_ANGLE_DEG (5 deg) of the largest face, vertices matched at 1 um. OK?
+- U182 (s76) The bolt grid covers one flat patch per block (curved ground: bolts not spread over several free faces). Enough?
