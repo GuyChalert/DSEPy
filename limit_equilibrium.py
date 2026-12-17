@@ -163,16 +163,45 @@ def _integral(polys, u, z_lo=-np.inf, z_hi=np.inf):
     return total
 
 
+CRACK_MIN_DIP = 70.0  # deg, own choice (to confirm U85): RocPlane VM P2 (Sharma) varies the crack dip 90 -> 70
+#                       ([RPv] 1.2.1 p. 19); [PRE] Fig. 7 p. 6 and "Factor of safety and probability of failure"
+#                       p. 10 use a vertical crack behind the crest
+CRACK_MAX_SKEW = 45.0  # deg, own choice (to confirm U86): crack dip direction within this of the block's downhill
+
+
+def find_crack_face(faces):
+    """Tension-crack face of a block (user answer U64/U65): the steepest joint face dipping >= CRACK_MIN_DIP
+    on the uphill side, i.e. its inward normal points downhill (horizontal part within CRACK_MAX_SKEW of the
+    area-weighted horizontal inward normal of the flatter joint faces = their down-dip direction).
+    faces = contact_faces(block). -> label or None (no flatter base face or no candidate), logged."""
+    dip = {f["label"]: np.degrees(np.arccos(min(1.0, abs(f["m"][2])))) for f in faces}
+    base = [f for f in faces if dip[f["label"]] < CRACK_MIN_DIP]
+    down = sum(f["area"] * f["m"][:2] for f in base) if base else np.zeros(2)
+    best = None
+    for f in faces:
+        h = f["m"][:2]
+        n = np.linalg.norm(h) * np.linalg.norm(down)
+        if dip[f["label"]] >= CRACK_MIN_DIP and n > 0 and h @ down >= n * np.cos(np.radians(CRACK_MAX_SKEW)):
+            if best is None or dip[f["label"]] > dip[best]:
+                best = f["label"]
+    if best is None:
+        log.info("tension crack: no joint face dipping >= %.0f deg on the uphill side, no crack", CRACK_MIN_DIP)
+    else:
+        log.info("tension crack: face %s chosen automatically (dip %.1f deg)", best, dip[best])
+    return best
+
+
 def _zs(polys):
     return np.concatenate([np.asarray(P)[:, 2] for P in polys])
 
 
-def water_forces(block, method="hoek_bray", fill=0.0, pressures=None, gamma_w=GAMMA_WATER, crack=None,
+def water_forces(block, method="hoek_bray", fill=0.0, pressures=None, gamma_w=GAMMA_WATER, crack="auto",
                  set_ids=None):
     """Water on the joint faces -> {face label: mean pressure u_i = P_i / A_i (kPa)}, the form loads(water=)
     takes (force U_i = u_i A_i m_i, pushing the block off face i, [SWt] 2.1.4 p. 7).
 
-    fill = r in [0, 1]; crack = label of the tension-crack joint face (None: no crack).
+    fill = r in [0, 1]; crack = label of the tension-crack joint face (user override), None = no crack,
+    "auto" = find_crack_face (U64/U65; used by "hoek_bray" only).
     "constant": u_i = pressures[label] (or pressures[set_ids[label]] if set_ids is given) ([SWt] p. 7).
     "hoek_bray", planar block (one joint face + optional crack; [PRE] eqs. 4, 10, 11 pp. 5-6, [RPt] 2.1.2-2.1.3):
       no crack: Hw = r H (H = height of the base face), tent in z on the base: u = gw (z - z_toe) up to mid
@@ -203,6 +232,10 @@ def water_forces(block, method="hoek_bray", fill=0.0, pressures=None, gamma_w=GA
         for lab, pl in polys.items():
             P[lab] = _integral(pl, lambda zz: gw * (zw - zz), z_hi=zw)
     elif method == "hoek_bray":
+        if isinstance(crack, str) and crack == "auto":
+            crack = find_crack_face(faces)
+        else:
+            log.info("tension crack: face %s set by the user", crack)
         joints = [lab for lab in polys if lab != crack]
         # shortcut: crack depth = vertical extent of the crack face, exact for a vertical crack under a
         # horizontal upper face; upgrade to the upper-face plane above the crack base if sloping crests matter.

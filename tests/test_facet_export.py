@@ -10,7 +10,9 @@ import ezdxf
 import numpy as np
 import pytest
 
-from facet_export import CSV_COLUMNS, export_facet, export_facets, mesh_points, strike_dip_vectors, write_facet_dxf
+from facet_export import (CSV_COLUMNS, export_facet, jrc_barton_amplitude, jrc_tse_cruden, z2_profile,
+                          facet_metrics)
+from facet_export import export_facets, mesh_points, strike_dip_vectors, write_facet_dxf
 from stereonet import compute_cluster_convex_facet, f_vnorm2clar_v02
 from tests.synthetic import plane_normal
 
@@ -52,7 +54,8 @@ def _own_write_facet_dxf(path, vertices, triangles, layer, xdata):
     pairs = lambda *cv: "".join(f"{c}\n{v}\n" for c, v in cv)
     xd = [(1001, "DSEPY")]
     for key, val in xdata.items():
-        xd += [(1000, f"{key}={val}")] if isinstance(val, str) else [(1000, key), (1040, repr(float(val)))]
+        if isinstance(val, str) or np.isfinite(val):
+            xd += [(1000, f"{key}={val}")] if isinstance(val, str) else [(1000, key), (1040, repr(float(val)))]
     xd = pairs(*xd)
     head = pairs((0, "SECTION"), (2, "HEADER"), (9, "$ACADVER"), (1, "AC1009"), (0, "ENDSEC"),
                  (0, "SECTION"), (2, "TABLES"),
@@ -89,7 +92,8 @@ def test_rectangle_exact_metrics(tmp_path, mode):
     r = rows[0]
     for key, want in (("area_m2", A * B), ("L_strike_m", A), ("L_dip_m", B), ("L_max_m", np.hypot(A, B))):
         assert r[key] == pytest.approx(want, rel=1e-6), key
-    assert r["roughness_std_m"] < 1e-9 and r["roughness_p2v_m"] < 1e-9
+    assert r["roughness_std_m"] < 1e-9 and r["roughness_p2v_m"] < 1e-9 and r["roughness_p2v_nc_m"] < 1e-9
+    assert r["jrc_z2_dip"] == 0.0 and r["jrc_barton_al"] < 1e-6  # flat facet -> JRC 0 (U6/U23)
     assert (r["dip"], r["dip_dir"], r["n_points"]) == (DIP, DIPDIR, len(pts))
     assert np.allclose([r["cx"], r["cy"], r["cz"]], pts.mean(axis=0))
 
@@ -209,3 +213,39 @@ def test_nan_or_missing_shape_is_skipped_without_fallback(tmp_path):
     assert sorted(faces_by_layer(tmp_path / "facets.dxf")) == ["J_1_CL_5"]
     with pytest.raises(ValueError):
         export_facets([("J_1", "CL_1", good, info_of())], tmp_path, mode="hull")
+
+
+def test_z2_profile_hand_values():
+    """Saw 0,1,2,1,0 at dx 1: every slope +-1 -> Z2 = 1 (exact). Sine A sin(2 pi x / lam) at dx << lam:
+    Z2 -> RMS of the derivative = 2 pi A / (lam sqrt 2) (1e-4 relative, dx = lam / 1000)."""
+    assert z2_profile([0, 1, 2, 1, 0], 1.0) == 1.0
+    x = np.arange(0, 10, 0.001)
+    assert z2_profile(0.01 * np.sin(2 * np.pi * x), 0.001) == pytest.approx(2 * np.pi * 0.01 / np.sqrt(2), rel=1e-4)
+
+
+def test_jrc_known_values():
+    """Tse & Cruden: Z2 0.2 -> 32.2 + 32.47 log10 0.2 = 9.5045 (1e-4); Z2 0.05 -> negative -> 0; Z2 0 -> 0.
+    Barton straight edge: a 1.2 mm over 0.1 m -> 400 x 0.012 = 4.8 (1e-9); 1 m, 10 mm -> 450 x 0.01 = 4.5;
+    chart point read on Hoek PRE Fig. 6 p. 8: JRC 0.5 line at 10 m <-> 10 mm (+-0.05, reading)."""
+    assert jrc_tse_cruden(0.2) == pytest.approx(9.5045, abs=1e-4)
+    assert jrc_tse_cruden(0.05) == 0.0 and jrc_tse_cruden(0.0) == 0.0
+    assert jrc_barton_amplitude(1.2e-3, 0.1) == pytest.approx(4.8, rel=1e-9)
+    assert jrc_barton_amplitude(0.010, 1.0) == pytest.approx(4.5, rel=1e-9)
+    assert jrc_barton_amplitude(0.010, 10.0) == pytest.approx(0.5, abs=0.05)
+
+
+def test_sine_facet_z2_along_dip():
+    """Grid 4 x 2.5 m step h 0.05, waviness A sin(2 pi v / lam), A 0.02, lam 1 m, along dip only. Hand Z2 at
+    the profile step D = 0.1 m on 2-point cell means: (A / sqrt 2) (2 sin(pi D / lam) / D) cos(pi h / lam)
+    = 0.0863; measured within 5 % (median filter and cell binning, own steps U87/U88). JRC from that Z2;
+    Barton a = 2 A over L_dip (5 %)."""
+    A_, lam = 0.02, 1.0
+    pts = rect_grid(step=0.05)
+    v = (pts - pts[0]) @ strike_dip_vectors(DIP, DIPDIR)[1]
+    pts = pts + (A_ * np.sin(2 * np.pi * v / lam))[:, None] * info_of()["normal"]
+    r = facet_metrics(pts, DIP, DIPDIR, *mesh_points(pts))
+    D, h = 0.1, 0.05
+    z2 = A_ / np.sqrt(2) * 2 * np.sin(np.pi * D / lam) / D * np.cos(np.pi * h / lam)
+    assert r["z2_dip"] == pytest.approx(z2, rel=0.05)
+    assert r["jrc_z2_dip"] == pytest.approx(jrc_tse_cruden(r["z2_dip"]))
+    assert r["jrc_barton_al"] == pytest.approx(jrc_barton_amplitude(2 * A_, r["L_dip_m"]), rel=0.05)
