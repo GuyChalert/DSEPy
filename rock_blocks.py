@@ -33,6 +33,9 @@ EPS_R = 1e-4  # sliver radius (m), own choice (to confirm, U40 of DESIGN_E3)
 REL_TOL = 1e-9  # one tolerance scale x piece size (DESIGN_E3 section 8)
 MAX_PLANES, MAX_PIECES = 60, 20000  # caps per window, own choice (to confirm, U40 of DESIGN_E3)
 MAX_MESH_POINTS = 1000  # ground mesh points per window (~2 000 triangles), own choice (DESIGN_E3 8, to confirm U62)
+# s34, user answer U62 "if topo doesn't close increase mesh points number": a window whose mesh cut leaves blocks open
+# at the mesh footprint is re-run with 2x the mesh points, at most MESH_RETRIES times (8 000 points), own choice (U81)
+MESH_RETRIES = 3
 WINDOW_BUDGET_S = 120.0  # wall time per window (s), own choice (to confirm, U73): over it the window is split like over a cap
 F_MIN = 0.95  # min facet coverage of a shared face to separate two pieces, own choice (to confirm, U39 of DESIGN_E3)
 
@@ -646,7 +649,7 @@ def split_window(win, P):
 
 def find_blocks(points, disc, mode="plane", W=None, H_max=None, max_spacing=None, max_planes=MAX_PLANES,
                 max_pieces=MAX_PIECES, f_min=F_MIN, max_mesh_points=MAX_MESH_POINTS, W_max=None, progress=None,
-                window_budget_s=WINDOW_BUDGET_S):
+                window_budget_s=WINDOW_BUDGET_S, mesh_retries=MESH_RETRIES):
     """Closed blocks of a slope cloud, multi-scale (DESIGN_E3 2.1-2.4, 2.1b) -> (blocks, log).
 
     Passes k = 0, 1, ...: windows of side W_k = 2^k W and depth H_k = 2^k H_max (start W, H_max default
@@ -668,6 +671,11 @@ def find_blocks(points, disc, mode="plane", W=None, H_max=None, max_spacing=None
     cap (split / covered by the previous scale) and flagged over_budget in its log entry, with a warning; the
     budget makes the result depend on the machine speed only for such windows. Sub-windows already queued (the
     3 x 3 children of two neighbour windows overlap) are not run twice.
+    s34 (U62): in mode "mesh" a window with blocks open at the mesh footprint is re-run with 2x the mesh points
+    (up to mesh_retries times or all its points) before their second pass; it stops when a retry does not lower
+    the number of open blocks (then the open edge is the cloud's border, not a mesh gap) and keeps the try with
+    fewer. mesh_tries in its log entry lists (mesh points, blocks open at the footprint) per try. A retry over a
+    cap / the budget keeps the previous try (mesh_retry_failed).
     """
     if mode not in ("plane", "mesh"):
         raise ValueError(f"mode must be 'plane' or 'mesh', not {mode!r}")
@@ -692,7 +700,7 @@ def find_blocks(points, disc, mode="plane", W=None, H_max=None, max_spacing=None
             drops0 = dict(SOLVER_DROPS)
             deadline = None if window_budget_s is None else time.perf_counter() + window_budget_s
             blocks = _window_blocks(win, P, tree, mode, Hk * 2 * win["half"] / Wk, disc, max_planes, max_pieces,
-                                    f_min, max_mesh_points, entry, deadline)
+                                    f_min, max_mesh_points, entry, deadline, mesh_retries)
             if entry.get("over_cap") == "over the time budget":
                 entry["over_cap"] = f"over the time budget of {window_budget_s:g} s"
                 entry["over_budget"] = True
@@ -754,15 +762,41 @@ def find_blocks(points, disc, mode="plane", W=None, H_max=None, max_spacing=None
     return blocks, log
 
 
-def _window_blocks(win, P, tree, mode, H, disc, max_planes, max_pieces, f_min, max_mesh_points, entry, deadline=None):
+def _window_blocks(win, P, tree, mode, H, disc, max_planes, max_pieces, f_min, max_mesh_points, entry, deadline=None,
+                   mesh_retries=0):
     """Closed blocks of one window (plane or mesh ground, DESIGN_E3 2.1-2.4, second pass 2.2), or None if the
-    window is empty or over a cap (reason in entry: skipped / over_cap)."""
+    window is empty or over a cap (reason in entry: skipped / over_cap). Mode "mesh": retries with 2x the mesh
+    points while blocks stay open at the mesh footprint (U62, s34; see find_blocks)."""
     Q = P[win["idx"]]
-    ground = best_fit_plane(Q)
-    window_plane = ground
+    if mode == "plane":
+        return _window_try(win, P, tree, mode, H, disc, max_planes, max_pieces, f_min, Q, entry, deadline)
+    prev, tries = None, entry.setdefault("mesh_tries", [])
+    for r in range(mesh_retries + 1):
+        Qm = Q[::-(-len(Q) // (max_mesh_points * 2 ** r))]
+        blocks = _window_try(win, P, tree, mode, H, disc, max_planes, max_pieces, f_min, Qm, entry, deadline)
+        if blocks is None:
+            if prev is None:
+                return None
+            entry["mesh_retry_failed"] = entry.pop("over_cap", entry.pop("skipped", "?"))
+            entry.update(prev[1])
+            return prev[0]
+        tries.append((len(Qm), entry["n_open_mesh"]))
+        if prev is not None and entry["n_open_mesh"] >= prev[1]["n_open_mesh"]:
+            if entry["n_open_mesh"] > prev[1]["n_open_mesh"]:
+                entry.update(prev[1])
+                blocks = prev[0]
+            return blocks  # more points did not help: the open edge is the cloud's own border (own choice, U81)
+        if not entry["n_open_mesh"] or len(Qm) == len(Q) or r == mesh_retries:
+            return blocks
+        LOG.info("window %d: %d blocks open at the mesh footprint with %d mesh points, retry with up to %d", entry["window"],
+                 entry["n_open_mesh"], len(Qm), max_mesh_points * 2 ** (r + 1))
+        prev = blocks, {key: entry[key] for key in ("n_blocks", "n_second_pass", "n_open_mesh")}
+
+
+def _window_try(win, P, tree, mode, H, disc, max_planes, max_pieces, f_min, Q, entry, deadline):
+    """One try of _window_blocks: Q = the ground points (all of the window's, or the mesh subsample)."""
+    ground = window_plane = best_fit_plane(Q)
     if mode == "mesh":
-        Q = Q[::-(-len(Q) // max_mesh_points)]
-        ground = window_plane = best_fit_plane(Q)
         V, T = mesh_points(Q)
         w = (V - ground[0]) @ ground[1]
         frame = (ground[0], np.array([*_plane_basis(ground[1]), ground[1]]))
@@ -790,16 +824,17 @@ def _fuse_window(pieces, P, tree, mode, disc, f_min, entry, deadline, V, T, fram
             for q in cut_by_ground_mesh(p, V, T, frame):
                 q["parent"] = i
                 pieces.append(q)
-    blocks, second = [], 0
+    blocks, second, n_open = [], 0, 0
     for b in fuse_pieces(pieces, disc, f_min, deadline):
         if not b["open"]:
             blocks.append(b)
         elif mode == "mesh" and not any(f["label"] == BOX for f in b["faces"]):
+            n_open += 1
             closed = _close_open(b, [parents[i] for i in sorted({p["parent"] for p in b["pieces"]})],
                                  P, tree, window_plane, disc, f_min)
             second += len(closed)
             blocks += closed
-    entry.update(n_blocks=len(blocks), n_second_pass=second)
+    entry.update(n_blocks=len(blocks), n_second_pass=second, **({"n_open_mesh": n_open} if mode == "mesh" else {}))
     return blocks
 
 

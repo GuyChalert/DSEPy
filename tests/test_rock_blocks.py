@@ -6,7 +6,7 @@ scipy ConvexHull.volume; polygon areas 1e-12.
 
 import numpy as np
 import pytest
-from scipy.spatial import ConvexHull
+from scipy.spatial import ConvexHull, cKDTree
 
 from facet_export import _plane_basis
 from facet_export import best_fit_plane
@@ -446,3 +446,18 @@ def test_window_time_budget_splits_logs_and_runs_shared_children_once(caplog):
     assert 9 < sum(e["side"] == 4.0 for e in win) <= 49
     with pytest.raises(rock_blocks.BudgetError):
         piece_adjacency([convex_from_halfspaces(box_H((0, 0, 0), (1, 1, 1)), [BOX] * 6)], deadline=0)
+
+
+def test_mesh_retry_with_more_points_closes_the_window(caplog):
+    """s34, U62: a 6 m window of the slope case (326 points) meshed with at most 40 points (37 taken) leaves one
+    block open at the mesh footprint (a mesh gap); the retry with 2x the points (66) leaves none, then stops."""
+    pts, disc = slope_case((4.0, 3.0, 6.0))
+    win = next(w for w in make_windows(pts, 6.0) if len(w["idx"]) == 326)
+    run = lambda retries, e: rock_blocks._window_blocks(win, pts, cKDTree(pts), "mesh", 2.5, disc, 60, 20000,
+                                                        rock_blocks.F_MIN, 40, e, None, retries)
+    e0, e3 = dict(window=0), dict(window=0)
+    run(0, e0)
+    with caplog.at_level("INFO", logger="rock_blocks"):
+        run(3, e3)
+    assert e0["mesh_tries"] == [(37, 1)] and e0["n_open_mesh"] == 1
+    assert e3["mesh_tries"] == [(37, 1), (66, 0)] and e3["n_open_mesh"] == 0 and "retry with up to 80" in caplog.text
