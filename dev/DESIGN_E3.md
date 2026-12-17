@@ -1,13 +1,11 @@
 # DESIGN_E3 - kinematically unstable rock volumes (tab "Kinematics")
 
-Status: design note (SPEC §3 E3 step 2), written by session s14 before any code. Nothing here is a default
-until the user confirms the items marked **own choice (to confirm)** (questions U38-U41, section 9).
+Status: design note (SPEC §3 E3.2), s14, before code. Items marked **own choice (to confirm)** wait for U38-U41.
 Sources: **[V]** = page (or equation number) not checked in the original; check it before the number goes
 into a docstring. Books I could not open: Hoek & Bray 1981, Wyllie & Mah 2004, Goodman 1989, Goodman & Shi
 1985, Markland 1972, Goodman & Bray 1976, Hocking 1976, Warburton 1981. Their content below is the
 textbook statement, cross-checked where said against open pages (Rocscience Dips public help, Boon et al.
-preprint, Yagoda-Biran & Hatzor 2013). Cache: `%LOCALAPPDATA%\claude-dsepy-chain\src-cache\s14\notes.txt`.
-Clean room: Rocscience only through public help pages; no UI or code copied.
+preprint, Yagoda-Biran & Hatzor 2013). Cache: `src-cache\s14\notes.txt`. Clean room: Rocscience public help only.
 
 Conventions (DSEPy, `tests/synthetic.py`, `stereonet.f_vnorm2clar_v02`): x = East, y = North, z = Up,
 metres, degrees. A plane is `n·x + D = 0` with `n` the unit upward normal and `D = -n·centroid`
@@ -71,9 +69,7 @@ needs only half-space intersections.
   A block is accepted only from a window where it is not `open`, so a block larger than the overlap
   W/2 is lost: that is the real size limit, logged.
 
-Count estimate: a slab of area A and depth H cut by three sets of spacings s1, s2, s3 gives about
-A·H/(s1·s2·s3) pieces (plus partial ones on the boundary). W = 4 s and H = 2 s give about 32 pieces per
-window for three equal sets, so the caps only bite on dense or badly merged data.
+Count: about A·H/(s1·s2·s3) pieces per window (3 sets, spacings s_i); W = 4s, H = 2s → ~32. Caps bite only on dense data.
 
 ### 2.2 Local ground surface (per window, then per block)
 - **Plane mode** (default with infinite persistence): mean plane of the cloud points in the window
@@ -133,9 +129,8 @@ Cross-check in tests with `ConvexHull.volume`. Used: block volume, weight (E5), 
 
 ## 3. Kinematic tests
 
-Global inputs: friction φ per face (section 4), lateral limit `λ` (default 20°: Hoek & Bray 1981 ch. 7
-plane failure conditions [V page]; Wyllie & Mah 2004 ch. 2 kinematic analysis [V page]; Dips help uses a
-user value, its tutorial example 30°). Own choice (to confirm, U38): λ = 20° for planar and toppling.
+Inputs: φ per face (section 4); lateral limit λ = 20° (Hoek & Bray 1981 ch. 7 [V page]; Wyllie & Mah 2004
+ch. 2 [V page]; Dips: user value, tutorial 30°). Own choice (to confirm, U38): one λ for planar and toppling.
 
 ### 3.1 Markland-type tests on orientations (stereonet level; one per set / pair, per block slope face)
 With slope face (ψ_f, α_f), plane (ψ_p, α_p), friction φ:
@@ -153,7 +148,7 @@ With slope face (ψ_f, α_f), plane (ψ_p, α_p), friction φ:
   (Dips help "slip limit plane dip = slope dip - φ", after Goodman 1980).
 - **Direct toppling** (Hudson & Harrison 1997 [V page], as Dips): intersection of two sets plunging into
   the slope inside the face cone; flagged at stereonet level only, the block test (3.3) decides.
-These tests colour the stereogram and pre-flag a block whose faces come from the flagged sets.
+These colour the stereogram and pre-flag blocks of flagged sets; 3.2-3.3 decide (mechanisms combine).
 
 ### 3.2 Block mode analysis (polyhedral blocks: decides the mechanism)
 Resultant r = W·g (weight only in E3; E5 adds water, seismic, bolts). Contact faces i (joint faces) with
@@ -170,8 +165,7 @@ normals m_i into the block. Goodman & Shi 1985 mode analysis [V chapter, pages];
   single face: slides if |r - (r·m_i)m_i| > N_i tan φ_i with N_i = -r·m_i. Double face: solve the 3×3
   system `r + N_i m_i + N_j m_j - T s_ij = 0` for N_i, N_j, T (Hoek & Bray vector method [V]); slides if
   N_i, N_j > 0 and T > N_i tan φ_i + N_j tan φ_j. This is a FS = 1 test; E5 computes the FS itself.
-- Mechanism names: `planar` (single face), `wedge` (double face), `falling` (lifting), `stable`.
-  Blocks of more than 2 contact faces use the same rules (SPEC "wedges with more than 2 faces").
+- Names: `planar` (single face), `wedge` (double), `falling` (lifting), `stable`; any face count.
 
 ### 3.3 Toppling of a block (U7: Hoek & Bray block-on-incline chart)
 For a block resting on base face i (the single-face sliding face, or the face with the largest N):
@@ -185,7 +179,6 @@ For a block resting on base face i (the single-face sliding face, or the face wi
   about the down-slope base edge). For the rectangular block this is exactly b/h < tan ψ (P is
   (h/2) tan ψ down-dip of the base centre, the edge is b/2 away), so the chart is a special case;
   the test checks this equality on `synthetic.toppling_column`.
-- Mechanisms are combined: `toppling` and `sliding+toppling` join the list of 3.2.
 
 ## 4. Friction per facet / set
 - Mohr-Coulomb, c = 0 by default (SPEC E3.4). Resolution order per face: facet override > set override >
@@ -244,7 +237,7 @@ Tolerances: volume ≤ 1 % (SPEC E3.8) against the analytic value; orientation 0
    joints 80/090 and 80/270, a back joint, flat top): mode single-face on the base, mechanism `planar`,
    volume ≤ 1 %. Variant φ = 40° → stable.
 4. **2-plane wedge** (`synthetic.wedge` 60/135 + 60/225 with an added slope face 70/180 and flat crest,
-   new helper): mode double-face on (a, b), s along trend 180 plunge 50.77° (0.5°), Markland wedge true,
+   new helper): double-face on (a, b), s along trend 180 plunge 50.77° (0.5°), Markland wedge true,
    volume ≤ 1 % (analytic tetrahedron).
 5. **3-plane wedge** (`synthetic.key_block`: base 35/180 + sides 70/280, 70/080 + face 70/180): removable,
    volume 95 m³ ≤ 1 %; expected mode (single face on the base or double face) worked out by hand from
@@ -293,8 +286,7 @@ Tolerances: volume ≤ 1 % (SPEC E3.8) against the analytic value; orientation 0
 - Speed: pure numpy/scipy; Qhull per piece is fast, but mesh mode multiplies pieces by ground triangles
   (cap: ground triangles per window subsampled to ~2 000, own choice). Progress callback + cancel as in
   `stereonet` (`CalculationCancelledException`).
-- Sources: most page numbers are [V]; the code must not ship a criterion before its page is checked.
-- Frame: Ouray may not be north-oriented (U18); dip directions there are relative.
+- Sources: most pages are [V]: check before shipping a criterion. Ouray frame may not face north (U18).
 
 ## 9. U-questions
 - **U38** Defaults: global φ = 30° (c = 0) and one lateral limit λ = 20° for planar and toppling tests
