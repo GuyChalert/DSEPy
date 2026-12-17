@@ -427,3 +427,30 @@ def test_materials_default_table():
     assert len(m) == 8 and m[rf.DEFAULT_MATERIAL]["Rn"] == 0.35 and m["limestone face"]["Rt_sd"] == 0.116
     d = rf.draw_materials([dict(m["talus cover"], Rn_sd=1.0, phi_sd=200.0)], np.random.default_rng(1))
     assert 0 <= d["Rn"][0] <= 1 and 0 <= d["phi"][0] <= 89
+
+
+# ------------------------------------------------------------------ timing (DESIGN_E6 §6 target, own, U130)
+@pytest.mark.slow
+def test_timing_1m_triangles():
+    """1000 runs (10 sources x 100) on a 1 M-triangle synthetic slope (cliff z = 300 exp(-x/100) + bumps):
+    all runs end with a valid status; prints the timing (target < 60 s on this PC, not asserted)."""
+    import time
+    n = 707
+    g = np.linspace(0, 700, n + 1)
+    X, Y = np.meshgrid(g, g, indexing="ij")
+    Z = 300 * np.exp(-X / 100) + 2 * np.sin(X / 15) * np.cos(Y / 11) + np.random.default_rng(0).normal(0, 0.1, X.shape)
+    i = (np.arange(n)[:, None] * (n + 1) + np.arange(n)[None, :]).ravel()
+    T = np.vstack([np.column_stack([i, i + n + 1, i + n + 2]), np.column_stack([i, i + n + 2, i + 1])])
+    t0 = time.perf_counter()
+    mesh = rf.make_mesh(np.column_stack([X.ravel(), Y.ravel(), Z.ravel()]), T)
+    t1 = time.perf_counter()
+    src = rf.sources_from_blocks([dict(id=k, volume=1.0, centroid=[20 + 5 * k, 100 + 50 * k,
+                                                                    300 * np.exp(-0.2 - 0.05 * k)]) for k in range(10)])
+    runs = rf.simulate(src, mesh, [dict(rf.MATERIALS_DEFAULT["bedrock outcrop"], theta_r=3.0)], dict(runs=100), seed=1)
+    t2 = time.perf_counter()
+    rf.cell_stats(runs, mesh, 1.0)
+    t3 = time.perf_counter()
+    print(f"\n{len(T)} triangles: mesh {t1 - t0:.1f} s, 1000 runs {t2 - t1:.1f} s "
+          f"({sum(r['n_impacts'] for r in runs)} impacts, {sum(r['n_edges'] for r in runs)} edges), "
+          f"cell_stats {t3 - t2:.1f} s")
+    assert len(runs) == 1000 and {r["status"] for r in runs} <= {"stopped", "left_mesh", "max_steps"}
