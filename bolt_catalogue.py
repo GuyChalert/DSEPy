@@ -1,0 +1,94 @@
+"""Bolt catalogue for E7 (dev/DESIGN_E7.md 1; SPEC E7, user answers U30/U31). Pure Python, no pycc / tkinter.
+
+Shipped file data/bolt_catalogue.csv (sources: dev/DESIGN_E7_catalogue.md) + a user file that survives updates,
+%APPDATA%/DSE/bolt_catalogue_user.csv (same folder as settings.json, gui_config._settings_path).
+Same bar = same (type, maker, diameter_mm). Shipped duplicates: newest `date` wins (U31). User rows: non-empty
+cells override, new bars are added (U30). Prices: "user", "indicative" (shipped, with source and date, U30) or "none".
+"""
+
+import csv
+import math
+import os
+
+COLUMNS = ("type", "maker", "diameter_mm", "yield_kN", "ultimate_kN", "unit_price_per_m", "currency",
+           "source_url", "date", "notes")
+NUMERIC = ("diameter_mm", "yield_kN", "ultimate_kN", "unit_price_per_m")
+SHIPPED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "bolt_catalogue.csv")
+# Design load = factor x yield (U31). 0.7: installed working tension "approximately 70% of the capacity of the
+# bolt" (Hoek, Practical Rock Engineering 2007, "Rockbolts and cables" p. 3, PDF p. 290). Own choice, to confirm U171.
+LOAD_FACTOR = 0.7
+
+
+def user_path():
+    """User catalogue path (APPDATA/DSE, as gui_config._settings_path)."""
+    base = os.environ.get("APPDATA") or os.environ.get("LOCALAPPDATA") or ""
+    return os.path.join(base, "DSE", "bolt_catalogue_user.csv")
+
+
+def _num(s):
+    try:
+        return float(s)
+    except (TypeError, ValueError):
+        return math.nan
+
+
+def _key(r):
+    return (r["type"].strip(), r["maker"].strip(), round(_num(r["diameter_mm"]), 3))
+
+
+def _read(path):
+    with open(path, newline="", encoding="utf-8") as f:
+        return [{c: (r.get(c) or "").strip() for c in COLUMNS} for r in csv.DictReader(f)]
+
+
+def load_catalogue(shipped=SHIPPED, user=None):
+    """Merged catalogue -> list of dict (COLUMNS as text, NUMERIC as float (NaN if empty), price_status).
+    user None -> user_path(); a missing user file is fine."""
+    rows = {}
+    for r in _read(shipped):
+        k = _key(r)
+        if k not in rows or r["date"] > rows[k]["date"]:  # ISO dates compare as text (U31: newer sheet wins)
+            rows[k] = dict(r, price_status="indicative" if r["unit_price_per_m"] else "none")
+    user = user_path() if user is None else user
+    if user and os.path.exists(user):
+        for r in _read(user):
+            k = _key(r)
+            base = rows.get(k, dict.fromkeys(COLUMNS, ""))
+            new = dict(base, **{c: v for c, v in r.items() if v})
+            new["price_status"] = ("user" if r["unit_price_per_m"] else
+                                   base.get("price_status", "none") if new["unit_price_per_m"] else "none")
+            rows[k] = new
+    out = []
+    for r in rows.values():
+        out.append(dict(r, **{c: _num(r[c]) for c in NUMERIC}))
+    return out
+
+
+def save_user_rows(rows, path=None):
+    """Write user rows (dicts with COLUMNS keys; missing keys empty) to the user file, creating its folder."""
+    path = path or user_path()
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, COLUMNS, extrasaction="ignore")
+        w.writeheader()
+        for r in rows:
+            w.writerow({c: "" if isinstance(r.get(c), float) and math.isnan(r[c]) else r.get(c, "") for c in COLUMNS})
+
+
+def design_load(row, factor=LOAD_FACTOR):
+    """P_d = factor x yield (kN) (U31); NaN if the row has no yield."""
+    return factor * row["yield_kN"]
+
+
+def quote_request(maker, items, sender="", project=""):
+    """Plain-text quote request to one maker (U30). items: list of dict(type, diameter_mm, metres[, count]).
+    Pure function: the user sends it."""
+    lines = [f"To: {maker}", f"Subject: Request for quotation - rock bolts{' - ' + project if project else ''}", "",
+             "Dear Sir or Madam,", "", "Please quote the following rock bolts (unit price in EUR per metre, "
+             "excluding VAT):", ""]
+    for it in items:
+        n = f", {int(it['count'])} bolts" if it.get("count") else ""
+        lines.append(f"- {it['type']}, diameter {it['diameter_mm']:g} mm: {it['metres']:.1f} m{n}")
+    lines += ["", "Please also state couplers, nuts, plates and centralisers if needed, delivery time and cost, "
+              "minimum order, and how long the offer is valid.", "", "Kind regards,", sender]
+    return "\n".join(lines).rstrip() + "\n"
