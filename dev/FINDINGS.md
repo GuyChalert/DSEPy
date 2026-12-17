@@ -1,5 +1,11 @@
 # DSEPy-plus findings (newest § on top, simple words)
 
+## §34 Rockfall window (s58)
+- The Rockfall window follows the Kinematics window: sources are the non-stable blocks (ticked by default) plus typed points; one material for the whole ground; results go back into CloudCompare as a mesh, one polyline per run, stop points and 3 fields. A 1 m3 block at unit weight 27 kN/m3 weighs 2752 kg and has a radius of 0.62 m (the sphere used for the lumped mass).
+
+## §33 Rockfall in a steep gully (s57)
+- Rockfall: in a steep gully the simulated block used to fall "through" the ground. When it crossed into the opposite slope, its new direction pointed straight back out of the new triangle, and the code ignored an exit at time zero. Now the block leaves at once or slides along the gully bottom, with friction from both slopes.
+
 ## §32 CloudCompare CSF command line (s55)
 - CloudCompare's CSF command line: put the output format before the filter. The CSF ground filter runs as a separate CloudCompare.exe. The option that sets the saved file format (-C_EXPORT_FMT) only counts if it comes before -CSF; after it (as our design note had it) the ground file is still written in CloudCompare's own BIN format. We now use BIN on purpose: it keeps full coordinate precision and the "global shift" of big map coordinates; PLY loses centimetres on UTM numbers. The ground file is `<input name>_ground_points.bin`, next to the input.
 

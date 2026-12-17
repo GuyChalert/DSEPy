@@ -28,3 +28,12 @@
   4. Select a block, press Space: its code count in the summary drops by 1.
   5. Right-click > φ / c, set 45 for a set: the Key blocks tables update and the set shows φ45; Escape closes the window.
   6. Switch the language to fr: the new labels are translated after reopening the window.
+- **E6d Rockfall window** (s58)
+  1. Run Tools > Kinematics (rock blocks)... first.
+  2. Open Tools > Rockfall: the non-stable blocks are ticked.
+  3. Add a point source; Run; cancel half-way: the runs done so far are kept.
+  4. DB tree: the mesh, one polyline per run coloured by source, the stop cloud with its fields, the 3 Rockfall fields on the cloud.
+  5. Export CSV: rockfall_<id>.csv, rockfall_<id>_paths.csv, rockfall_params.json.
+  6. Tick CSF and run again (a second CloudCompare runs).
+  7. Switch the language: the menu label follows.
+  8. Agent walk `tests/walks/walk_e6d_rockfall.py` (pending, low RAM).

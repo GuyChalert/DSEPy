@@ -205,7 +205,7 @@ Optional step after facet generation.
 
 - **Answers 2026-12-17 (later):** U11/U58-U61 accepted: lumped mass + Pfeiffer & Bowen 3D with rotation (constant Rn/Rt option), rigid body later; no ground filter by default (CSF option), smoothing voxel max(0.5 m, block radius); defaults (v_slide 0.5, v_stop 0.1 m/s, caps, 100 runs per source, φ 30, roughness 0, scatter ±3σ) all editable in the tab and saved with the results; no drag, 1 m grid, start from rest at the nearest ground point, mass = γ 27 kN/m³ × volume.
 
-- Design done: dev/DESIGN_E6.md (s24). E6a numerics core DONE s46 (RocFall3 Verification 2 Table 2-5 to every printed digit). E6b DONE s52 (sliding, stop, scatter, simulate, cell_stats, sources, CSV; 1000 runs / 250 k triangles 14.7 s; 1 M timing not run, low RAM). E6c ground + pycc adapter DONE s55 (smoke in CloudCompare pending, low RAM).
+- Design done: dev/DESIGN_E6.md (s24). E6a numerics core DONE s46 (RocFall3 Verification 2 Table 2-5 to every printed digit). E6b DONE s52 (sliding, stop, scatter, simulate, cell_stats, sources, CSV; 1000 runs / 250 k triangles 14.7 s; 1 M timing not run, low RAM). E6c ground + pycc adapter DONE s55 (smoke in CloudCompare pending, low RAM). E6d GUI window DONE s58 (Tools > Rockfall; walk written, not run: low RAM). Review s57: steep-gully edge-exit fix (U141). Answers line: U139 -> U145 own choice: numeric ids, user sources = max id + 1. Speed target now 1000 runs / 250 k triangles < 60 s (met, 14.7 s; U130).
 - Model "on the same model as RocPro3D" (3D trajectories, rigid-body or lumped-mass with
   restitution) but the terrain is a **mesh**. **U-question U11**: lumped-mass (faster) or rigid-body
   (block shape and rotation matter) as the first model? Default: lumped-mass first, rigid-body as a
@@ -253,6 +253,16 @@ to confirm). Each package: design note → numerics + tests → GUI tab → smok
 CloudCompare → agent walk → docs.
 
 ## 5. Open questions (answer in an interactive session; they also go to the chain's `questions.md`)
+
+### Answers (user 2026-12-17 ~20:45)
+- **U105/U130**: SMALLER TARGETS. Drop the whole-cloud Ouray run and the 1 M-triangle rockfall timing test; the speed target is 1000 runs on 250 k triangles < 60 s (measured 14.7 s, met).
+- **U92**: merge near planes with an ANGLE TOLERANCE (normals within a user-editable angle, e.g. 5 deg) in the pre-merge.
+- **U107/U108/U110**: add the missing keys (active_cloud_changed in the 23 locales; es.json's 4 extra keys added to en); translate the Kinematics table mechanism/status words; plan a translation-quality pass of the upstream locales inside E8.
+- **U82**: DROP blocks below a user-editable minimum volume (e.g. 1e-4 m3), logged.
+- **U103**: keep the old block core (FAST_CORE=False) as the equality reference for one release, then delete it.
+- **U109/U112**: keep Kinematics as a Tools-menu window; add the slope-friction angle lambda (20/10 deg) as a setting with the stereogram (E3g).
+- **U96** (~20:55): as recommended: in E5 keep skipping the toe tipping force T_t with a warning when L1 is missing; in E7 compute T_t from the real bolt position (L1 = bolt height above the base of block 1). No default L1.
+- The other "OK?" questions (U81, U85-U91, U93-U95, U97-U102, U104, U106, U111, U113-U116, U121-U129, U131, U132) stay OPEN: the user reviews them on the phone.
 
 ### Answers (user 2026-12-17 ~14:50 / ~15:40)
 - **U73**, user words: "Do 1 as default but overriding is possible with any number and the no time budget option". So: 120 s per window + split by default; the user can set any budget value or choose "no time budget" (windows never split for time), in the GUI parameters and the headless API.
@@ -438,7 +448,7 @@ CloudCompare → agent walk → docs.
 - U79 (s32) toppling FS load split normal/along base, sign decides resisting/overturning? — **answered 2026-12-17**, see Answers (~14:50 / ~15:40)
 - U80 (s32) separate side friction for Goodman-Bray columns? — **answered 2026-12-17**, see Answers (~14:50 / ~15:40)
 - U81 (s34) Mesh retry 2x up to 3 times (8 000 points), stop when no improvement?
-- U82 (s34) 1.3e-10 m³ sliver block passed the sliver filter: drop below a minimum volume or flag?
+- U82 (s34) 1.3e-10 m³ sliver block passed the sliver filter: drop below a minimum volume or flag? [ANSWERED ~20:45, see Answers]
 - U85 (s35) Crack face minimum dip 70°?
 - U86 (s35) Crack within 45° of down-dip?
 - U87 (s35) 9-neighbour median filter; Barton a/L with L = L_dip?
@@ -446,27 +456,27 @@ CloudCompare → agent walk → docs.
 - U89 (s37) near planes chained, gap = min thickness merged?
 - U90 (s37) floor cap 120 retried once; 6 of 886 Ouray floor windows still over?
 - U91 (s37) parallel tol 1-|n·n| ≤ 1e-12?
-- U92 (s37) Ouray non-parallel set planes: angle-tolerance merge or re-run DSEPy with fix_orientation?
+- U92 (s37) Ouray non-parallel set planes: angle-tolerance merge or re-run DSEPy with fix_orientation? [ANSWERED ~20:45, see Answers]
 - U93 (s38) Goodman-Bray FS divides side and base friction by the same FS?
 - U94 (s38) Newton re-linearisation instead of 20 rounds 1e-3?
 - U95 (s38) toppling required force SLSQP fallback over all edges?
-- U96 (s38) default L1 for toe toppling or skip T_t?
+- U96 (s38) default L1 for toe toppling or skip T_t? [ANSWERED ~20:45, see Answers]
 - U97 (s39) NaN FS → 'unknown', which DXF layer?
 - U98 (s39) floor windows still over 120 planes skipped: raise caps without limit?
 - U99 (s39) Goodman-Bray μb·μs ≥ 1: warning enough?
 - U100 (s39) exclude two-joint wedges from auto crack?
 - U101 (s40) Perozzo CRS UTM 32N, north +Y?
 - U102 (s40) rely on Ouray CC-BY 4.0 Zenodo copy?
-- U103 (s42) keep the old block core as reference or delete after a release?
+- U103 (s42) keep the old block core as reference or delete after a release? [ANSWERED ~20:45, see Answers]
 - U104 (s42) equality tolerances 1e-9 rel + 1e-12 × coordinate vertex shift?
-- U105 (s42) whole-cloud Ouray needs 8 GB headroom (PC 5.5-5.8): allow 6 GB or another PC?
+- U105 (s42) whole-cloud Ouray needs 8 GB headroom (PC 5.5-5.8): allow 6 GB or another PC? [ANSWERED ~20:45, see Answers]
 - U106 (s42) keep 120 s window budget or lower (30 s)?
-- U107 (s43) translate upstream active_cloud_changed into 23 locales?
-- U108 (s43) es.json 4 extra keys: drop or add to en; plan a translation-quality pass?
+- U107 (s43) translate upstream active_cloud_changed into 23 locales? [ANSWERED ~20:45, see Answers]
+- U108 (s43) es.json 4 extra keys: drop or add to en; plan a translation-quality pass? [ANSWERED ~20:45, see Answers]
 - U109 (s45) Kinematics as Tools-menu window, not a 4th tab?
-- U110 (s45) mechanism/status words stay English?
+- U110 (s45) mechanism/status words stay English? [ANSWERED ~20:45, see Answers]
 - U111 (s45) non-removable "stable" without FS; tipping wedges FS "-"/"unknown" until E5 GUI?
-- U112 (s45) λ 20/10° in E3g with the stereogram?
+- U112 (s45) λ 20/10° in E3g with the stereogram? [ANSWERED ~20:45, see Answers]
 - U113 (s46) sign of tangential speeds after impact from tangential momentum?
 - U114 (s46) impact frame along the spin?
 - U115 (s46) hit-search tolerances?
@@ -480,7 +490,7 @@ CloudCompare → agent walk → docs.
 - U127 (s51) toppling/ambiguous = key block?
 - U128 (s51) key-block threshold FS < 1 with the E5 FS?
 - U129 (s52) takeoff at convex edge only above v_slide?
-- U130 (s52) speed target 1000 runs / 1 M triangles < 60 s?
+- U130 (s52) speed target 1000 runs / 1 M triangles < 60 s? [ANSWERED ~20:45, see Answers]
 - U131 (s52) start point on the surface?
 - U132 (s52) friction direction re-aimed every 0.25 s / edge, φ scatter 0, generator per run?
 - U133 (s54) set-level free face = whole-cloud best-fit plane, no typed dip/dipdir?
@@ -491,3 +501,9 @@ CloudCompare → agent walk → docs.
 - U138 (s55) rely on BIN global shift?
 - U139 (s55) numeric Source id for now?
 - U140 (s55) polylines without 0.25 s resampling?
+- U141 (s57) valley (concave edge) where both slopes press: slide along the edge line with two-plane friction mu(N_A+N_B), or stop there? (own choice: slide)
+- U142 (s57) test_7 cell-stats check lowered from "> 10" to ">= 2" cells (old count came only from the run through the ground): OK?
+- U145 (s58) numeric source ids, user source = max id + 1 (answers U139): OK?
+- U146 (s58) one material for the whole mesh (no zone field yet): OK?
+- U147 (s58) user sources typed as "x y z", not picked in CloudCompare: OK?
+- U148 (s58) Rockfall as a Tools window like Kinematics, not a workflow tab: OK?

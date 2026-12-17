@@ -6,6 +6,7 @@ All notable changes to DSEPy are documented in this file.
 
 ### Added
 
+- Tools > Rockfall: lumped-mass rockfall trajectories on a ground mesh of the cloud (sources from Kinematics blocks or typed points), stop points, energy / bounce height / passage count per cell, CSV export.
 - Kinematics window: "Key blocks..." shows key-block theory (Goodman & Shi) for the joint sets (joint-pyramid table under the cloud's free face) and a per-JP-code summary of the rock blocks; the block table gets JP code and key-block class columns.
 - Rockfall (in progress): ground mesh from the cloud (optional CSF ground filter through CloudCompare, voxel smoothing) and CloudCompare outputs (ground mesh, trajectory polylines, stop points, passage / energy / bounce-height fields).
 - Key-block check of the found rock blocks: joint-pyramid code and key-block class per block, summary per code (numerics; GUI to come).
@@ -26,6 +27,7 @@ All notable changes to DSEPy are documented in this file.
 - Stability (E5): rock unit weight default 27 kN/m³; status 'marginal' between FS 1 and the target (default 1.5); Barton-Bandis joint strength per set (falls back to Mohr-Coulomb when an input is missing); single-block and Goodman-Bray multi-block toppling factors of safety; smallest bolt force to reach the target FS.
 - Block search: planes of a set closer than the minimum block thickness (default 0.01 m) are merged before the search (infinite persistence); the smallest windows get one retry with a plane cap of 120; the time budget per window can be any value or none.
 - Limit equilibrium: required support force now handles Barton-Bandis joints and toppling blocks; Goodman-Bray toppling takes a separate side friction and a toppling toe block.
+- Fixed: Rockfall: blocks no longer pass through the ground in steep gullies; they slide along the gully bottom.
 - Fixed: the required support force of a block lifting off its joints was reported as 0.
 - Fixed: a block with missing strength input (NaN FS) was classed as stable; it is now 'unknown'.
 - Goodman-Bray toppling warns when the FS falls outside the method's valid range (friction ≥ 45°).

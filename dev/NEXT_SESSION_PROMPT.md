@@ -32,17 +32,20 @@ Slow tests run again (fast core s42): full suite incl. slow ~6 min.
 - s54-s55: E4c key-block tables in the Kinematics window, E6c rockfall ground (CSF command, voxel, mesh) + pycc adapter. Merged a2dfb30; full suite incl. slow 282 passed (1 M-triangle rockfall timing deselected: low RAM).
 - s56: docs; hand-over to supervisor sup3.
 
+- s57-s58: review c57edda..a2dfb30 (1 rockfall fix: steep-gully edge exit), E6d Rockfall window (walk written, not run: low RAM). Merged 7d03e22; full suite 300 passed (1 deselected).
+- s59: docs; answers ~20:45 recorded.
+
 ## Queue
-Note: RAM on this PC has stayed below the floors all day (available 1.2-2.2 GB, headroom 4.8-6.4 GB): no CloudCompare walk or smoke has run since s7; GUI slices end with 'walk written, not run'.
-1. Review-and-fix over c57edda..a2dfb30 (s48 reviewed up to ad44f0a; this covers E4a-E4c, E6b-E6c).
-2. E6d Rockfall GUI tab + walk.
-3. E3g views (stereogram, 3D painting, volume plot) incl. key-block colours (U112 λ).
-4. RAM-gated runs, whenever the floor holds: agent walks E0/E1/E2/E3f/E4c, smoke_rockfall (6 GB tiny floor), whole-cloud Ouray (U105), rockfall 1 M timing.
+Note: RAM on this PC has stayed below the floors all day: no CloudCompare walk or smoke has run since s7; GUI slices end with 'walk written, not run'.
+1. (running s60) answers: U92 angle-tolerance pre-merge, U82 min block volume drop, U130 timing test -> 1000 runs on 250 k triangles < 60 s.
+2. (running s61) answers U107/U108/U110 locale keys + Kinematics table words; E3g stereogram with slope-friction angle λ setting (U112), then 3D painting + volume plot.
+3. Review-and-fix over 7d03e22..(after s60/s61 merge).
+4. RAM-gated agent walks E0/E1/E2/E3f/E4c/E6d + smoke_rockfall (6 GB tiny floor) whenever the floor holds. (Whole-cloud Ouray and 1 M-triangle timing DROPPED by U105/U130.)
 5. E5d GUI.
 6. trimesh/manifold3d swaps with equality tests (U2).
 7. E6e rigid body later.
-8. E7 (U30/U31 prices).
-9. E8 simplify + speed up all workflows (last).
+8. E7 (U30/U31 prices; U96: T_t from real bolt position L1, no default).
+9. E8 simplify + speed + upstream-locale translation-quality pass (U110) (last). Also U103: delete old block core FAST_CORE=False one release after.
 
 ## Still open
-- U81, U82, U85-U116, U121-U140 (U117-U120 unused). Next free U number: U141.
+- U81, U85-U91, U93-U95, U97-U102, U104, U106, U111, U113-U116, U121-U129, U131-U148 (U117-U120 unused). Next free U number: U149.
