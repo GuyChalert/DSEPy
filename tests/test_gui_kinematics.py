@@ -134,3 +134,12 @@ def test_free_face_is_cloud_plane():
     g = np.random.default_rng(0).uniform(-5, 5, (200, 2))
     d, a = gk.free_face(g[:, :1] * u + g[:, 1:] * v + (1.0, 2.0, 3.0))
     assert (d, a) == pytest.approx((40.0, 120.0), abs=1e-6)
+
+
+def test_table_words_translated(planar):
+    disc, blocks, b = planar
+    row = next(r for r in gk.compute_rows(blocks, disc, gk.parse_params(gk.DEFAULTS)) if r["id"] == b["id"])
+    kb = dict(code="01", cls="potential key block")
+    v = gk.table_values(row, False, disc, kb, word=lambda w: "<" + gk.word_key(w) + ">")
+    assert v[3] == "<kinematics.word_planar>" and v[5] == "<kinematics.word_unstable>"
+    assert v[-1] == "<kinematics.word_potential_key_block>" and gk.word_key("sliding+toppling") == "kinematics.word_sliding_toppling"
