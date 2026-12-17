@@ -1,0 +1,3 @@
+# Dev-only tools (dev .venv, never shipped, never in requirements.txt)
+pytest
+pywinauto  # agent walks, tests/walks/
