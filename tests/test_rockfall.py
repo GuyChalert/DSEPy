@@ -470,13 +470,14 @@ def test_materials_default_table():
     assert 0 <= d["Rn"][0] <= 1 and 0 <= d["phi"][0] <= 89
 
 
-# ------------------------------------------------------------------ timing (DESIGN_E6 §6 target, own, U130)
+# ------------------------------------------------------------------ timing (DESIGN_E6 §6, user target U130/U105, s60)
 @pytest.mark.slow
-def test_timing_1m_triangles():
-    """1000 runs (10 sources x 100) on a 1 M-triangle synthetic slope (cliff z = 300 exp(-x/100) + bumps):
-    all runs end with a valid status; prints the timing (target < 60 s on this PC, not asserted)."""
+def test_timing_250k_triangles():
+    """User target (U130/U105 answer, s60): 1000 runs (10 sources x 100) on a 250 k-triangle synthetic slope
+    (cliff z = 300 exp(-x/100) + bumps, 2 x 354^2 = 250 632 triangles) in < 60 s (14.7 s measured before);
+    all runs end with a valid status. Replaces the 1 M-triangle case."""
     import time
-    n = 707
+    n = 354
     g = np.linspace(0, 700, n + 1)
     X, Y = np.meshgrid(g, g, indexing="ij")
     Z = 300 * np.exp(-X / 100) + 2 * np.sin(X / 15) * np.cos(Y / 11) + np.random.default_rng(0).normal(0, 0.1, X.shape)
@@ -494,6 +495,7 @@ def test_timing_1m_triangles():
     print(f"\n{len(T)} triangles: mesh {t1 - t0:.1f} s, 1000 runs {t2 - t1:.1f} s "
           f"({sum(r['n_impacts'] for r in runs)} impacts, {sum(r['n_edges'] for r in runs)} edges), "
           f"cell_stats {t3 - t2:.1f} s")
+    assert t2 - t1 < 60.0, f"1000 runs took {t2 - t1:.1f} s"
     assert len(runs) == 1000 and {r["status"] for r in runs} <= {"stopped", "left_mesh", "max_steps"}
 
 
