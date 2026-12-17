@@ -567,6 +567,9 @@ def goodman_bray_fs(y, dx, psi_p, a1, a2, crest, phi, gamma=GAMMA_ROCK, T=0.0, d
             lo = mid
         if hi - lo < 1e-10:
             break
+    if hi * hi * ratio >= 1.0:  # eqs. 10 and 12 divide by 1 - mu_b mu_s: sign flips past 1, result not reliable
+        log.warning("goodman_bray_fs: required mu_b %.3f (mu_b mu_s %.3f >= 1), outside eqs. 10/12; FS unreliable",
+                    hi, hi * hi * ratio)
     return float(np.tan(np.radians(phi)) / hi)
 
 

@@ -165,3 +165,12 @@ def test_classify_nan_is_unknown(caplog):
         assert le.classify(float("nan")) == "unknown"
     assert "NaN" in caplog.text
     assert le.factor_of_safety(planar_prism(), le.loads(planar_prism())["A"], {0: (np.nan, 0.0)})["status"] == "unknown"
+
+
+def test_goodman_bray_fs_warns_past_mu_one(caplog):
+    """s39: eqs. 10/12 divide by 1 - mu_b mu_s; a 50 deg base needs mu_b > 1 here, so the FS is flagged."""
+    with caplog.at_level(logging.WARNING, logger="limit_equilibrium"):
+        le.goodman_bray_fs(phi=38.66, T=0.5, **GB)
+        assert "unreliable" not in caplog.text
+        le.goodman_bray_fs(phi=40.0, T=0.0, **dict(GB, psi_p=50.0))
+    assert "unreliable" in caplog.text
