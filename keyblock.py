@@ -24,9 +24,22 @@ Design (text also proposed for dev/DESIGN_E4.md):
    (D = driving force along the sliding direction s, N_i normal forces, from mode_analysis; Hoek & Bray vector
    method, SWedge theory manual 4.4). Lifting: FS = 0. Classes: "key block" (removable, mode, FS < 1),
    "potential key block" (removable, sliding mode, FS >= 1, held by friction), "stable" (removable without a
-   mode = safe even without friction, tapered, infinite). FS = 1 counts as stable: own choice (to confirm).
-6. Not here (E4b/E4c): key-block check of E3's real blocks, GUI tab, stereogram, concave excavations (rock =
-   union of half-spaces), rotation modes, cohesion and water pressure terms (E5 does them on real blocks).
+   mode or with no driving force D ~ 0 = safe even without friction, tapered, infinite). FS = 1 counts as
+   stable: own choice (to confirm).
+6. Not here (E4c): GUI tab, stereogram, concave excavations (rock = union of half-spaces), rotation modes, cohesion
+   and water pressure terms at set level (E5 does them on real blocks).
+7. E4b, key-block check of E3's real blocks (check_blocks, summary). Set orientation = mean upward normal of the
+   set's planes (disc set_ids). JP code of a block: one digit per set (sorted set ids): "0" / "1" = the side of
+   the set's planes the block lies on (m . n_set > 0 -> above, "0"), "x" = no face of that set. A set with faces
+   on both sides (a slab between two planes of the set, or the step of a non-persistent joint in a fused
+   non-convex block) takes the side of the larger face area and is listed in both_sides: own choice (to
+   confirm, U125; Goodman & Shi's code describes one corner). Set level for the block = analyse_jp on its
+   present sets with free face = the block's local slope face (E3 slope_face, rock below; U126). Block class
+   reuses the analyse_blocks row (removable, mechanism, mode) and, if given, the E5 FS (factor_of_safety FS
+   by block id): "not removable" (kinematics.removable false), "key block" (falling, sliding with FS < 1 or
+   E3's friction test, toppling, ambiguous), "potential key block" (sliding mode held by friction), "stable"
+   (no mode), "error" (U127, U128). agrees = same class as the set level ("not removable" = set type
+   tapered or infinite); a disagreement gets a note (finite persistence, both sides, curved ground, friction).
 Tolerances (1e-9 LP / rank): float64 round-off guards, own choice as kinematics (to confirm).
 """
 
@@ -36,6 +49,7 @@ import numpy as np
 from scipy.optimize import linprog
 
 from kinematics import PHI_DEFAULT, mode_analysis, plane_normal, removable
+from rock_blocks import dip_dipdir
 
 
 def _pointed(rows, tol=1e-9):
@@ -75,7 +89,8 @@ def analyse_jp(sets, code, free_faces, A=(0.0, 0.0, -1.0), tol=1e-9):
         res = float(np.sum(m["N"] * np.tan(phi)))
         fs = res / m["D"] if m["D"] > tol * np.linalg.norm(A) else np.inf
     label = {"lifting": "0", "none": "-"}.get(m["mode"], "".join(str(i + 1) for i in m["faces"]))
-    cls = "stable" if m["mode"] == "none" else ("key block" if fs < 1 else "potential key block")
+    # D ~ 0 (sliding direction horizontal within round-off): no driving force, held without friction -> stable
+    cls = "stable" if m["mode"] == "none" or fs == np.inf else ("key block" if fs < 1 else "potential key block")
     out.update(mode=m["mode"], label=label, faces=m["faces"], s=m["s"], N=m["N"], D=m["D"], fs=fs, cls=cls)
     return out
 
@@ -83,3 +98,88 @@ def analyse_jp(sets, code, free_faces, A=(0.0, 0.0, -1.0), tol=1e-9):
 def analyse_sets(sets, free_faces, A=(0.0, 0.0, -1.0), tol=1e-9):
     """All 2^n JPs of the joint sets (codes in binary order "00..0" first) -> list of analyse_jp dicts."""
     return [analyse_jp(sets, "".join(c), free_faces, A, tol) for c in itertools.product("01", repeat=len(sets))]
+
+
+# ---------------------------------------------------------------- E4b: E3 blocks (design item 7)
+
+def set_orientations(disc, set_props=None, phi=PHI_DEFAULT):
+    """{set id: (dip, dipdir, phi)}: mean upward normal of the set's planes (signs aligned to its first plane,
+    vertical planes have either horizontal sign); phi = set_props[set][0] or the global phi."""
+    N, sid = np.asarray(disc["normals"], float), np.asarray(disc["set_ids"], int)
+    out = {}
+    for s in sorted(set(sid.tolist())):
+        n = N[sid == s]
+        n = (n * np.sign(n @ n[0])[:, None]).sum(axis=0)
+        out[s] = (*dip_dipdir(n), float((set_props or {}).get(s, (phi,))[0]))
+    return out
+
+
+def block_code(block, disc, sets):
+    """JP code of a Block (design item 7) -> (code, both_sides set ids). sets: set_orientations dict."""
+    ids = list(sets)
+    area = np.zeros((len(ids), 2))  # face area above / below each set
+    for f in block["faces"]:
+        if f["label"] >= 0:
+            i = ids.index(int(disc["set_ids"][f["label"]]))
+            area[i, int(np.asarray(f["m"]) @ plane_normal(*sets[ids[i]][:2]) < 0)] += f["area"]
+    code = "".join("x" if not a.any() else str(int(a[1] > a[0])) for a in area)
+    return code, tuple(s for s, a in zip(ids, area) if a.all())
+
+
+def _block_class(row, fs):
+    if row["mechanism"] == "error":
+        return "error"
+    if not row["removable"]:
+        return "not removable"
+    if row["mode"] in ("single", "double") and fs is not None and row["mechanism"] in ("planar", "wedge", "stable"):
+        return "key block" if fs < 1 else "potential key block"
+    if row["mechanism"] != "stable":
+        return "key block"
+    return "potential key block" if row["mode"] in ("single", "double") else "stable"
+
+
+def check_blocks(blocks, rows, disc, fs=None, set_props=None, phi=PHI_DEFAULT, A=(0.0, 0.0, -1.0)):
+    """Key-block check of E3 blocks (design item 7). rows: kinematics.analyse_blocks(blocks, disc, ...) (same
+    order or ids); fs: optional {block id: E5 FS}. -> one dict per block: id, code, both_sides, volume, cls,
+    mechanism, mode, set_level (analyse_jp dict on the present sets, None without a slope face), agrees, note."""
+    sets = set_orientations(disc, set_props, phi)
+    by_id = {r["id"]: r for r in rows}
+    out = []
+    for b in blocks:
+        row = by_id[b["id"]]
+        code, both = block_code(b, disc, sets)
+        cls = _block_class(row, (fs or {}).get(b["id"]))
+        present = [s for s, c in zip(sets, code) if c != "x"]
+        face = row.get("slope_face") or b.get("slope_face")
+        sl = None if face is None or not present else analyse_jp(
+            [sets[s] for s in present], code.replace("x", ""), [tuple(face)[:2]], A)
+        set_cls = None if sl is None else ("not removable" if sl["type"] != "removable" else sl["cls"])
+        note = ""
+        if set_cls is not None and set_cls != cls and cls != "error":
+            if cls == "not removable" and both:
+                note = f"faces on both sides of set(s) {list(both)}: a slab or a step of a non-persistent joint"
+            elif cls == "not removable":
+                note = "the block's plane orientations differ from the set means"
+            elif set_cls == "not removable":
+                note = f"set level {sl['type']}: the real block is closed by finite joints / the local ground"
+            elif row["mechanism"] in ("toppling", "sliding+toppling"):
+                note = "toppling (not in set-level block theory)"
+            else:
+                note = "mode or friction differs (plane vs set-mean orientation, E3 facet / E5 strength vs set phi)"
+        out.append(dict(id=b["id"], code=code, both_sides=both, volume=float(b["volume"]), cls=cls,
+                        mechanism=row["mechanism"], mode=row["mode"], set_level=sl,
+                        agrees=set_cls is not None and set_cls == cls, note=note))
+    return out
+
+
+def summary(checked):
+    """Per-run table for the E4 GUI: one dict per JP code (sorted): code, n, volume (m3), counts {class: n},
+    n_agree."""
+    out = {}
+    for c in checked:
+        e = out.setdefault(c["code"], dict(code=c["code"], n=0, volume=0.0, counts={}, n_agree=0))
+        e["n"] += 1
+        e["volume"] += c["volume"]
+        e["counts"][c["cls"]] = e["counts"].get(c["cls"], 0) + 1
+        e["n_agree"] += bool(c["agrees"])
+    return [out[k] for k in sorted(out)]
