@@ -19,7 +19,17 @@ from tests.synthetic import FakeCloud, planar_block, slope_cut_cloud
 def test_parse_params_defaults():
     p = gk.parse_params(gk.DEFAULTS)
     assert p == dict(actual=False, mode="plane", phi=30.0, c=0.0, gamma=27.0, target=1.5, W=None, H_max=None,
-                     window_budget_s=120.0, min_block_thickness=0.01, fill=0.0)
+                     window_budget_s=120.0, min_block_thickness=0.01, fill=0.0, merge_angle_deg=5.0, min_volume=1e-4,
+                     paint=True, colour_by="mechanism")
+
+
+def test_parse_params_s63_fields():
+    """s63: pre-merge angle 0-90 deg (U92), minimum block volume >= 0 m3 (U82, 0 = keep all), paint options."""
+    p = gk.parse_params(dict(gk.DEFAULTS, merge_angle="12,5", min_volume="0", paint=False, colour_by="class"))
+    assert p["merge_angle_deg"] == 12.5 and p["min_volume"] == 0.0 and not p["paint"] and p["colour_by"] == "class"
+    for key, bad in (("merge_angle", "91"), ("merge_angle", "-1"), ("min_volume", "-1e-4"), ("min_volume", "x")):
+        with pytest.raises(ValueError, match=key):
+            gk.parse_params(dict(gk.DEFAULTS, **{key: bad}))
 
 
 def test_parse_params_options_and_errors():
@@ -74,14 +84,15 @@ def test_water_lowers_fs_and_field_labels(planar):
     dry = next(r for r in gk.compute_rows(blocks, disc, p) if r["id"] == b["id"])
     wet = next(r for r in gk.compute_rows(blocks, disc, dict(p, fill=0.5)) if r["id"] == b["id"])
     assert 0 < wet["FS"] < dry["FS"]  # water pushes the block off its base (U44 fill ratio)
-    assert set(dict(gk.ENTRIES)) == set(gk.DEFAULTS) - {"persistence", "ground", "no_budget"}
+    assert set(dict(gk.ENTRIES)) == set(gk.DEFAULTS) - {"persistence", "ground", "no_budget", "paint", "colour_by"}
     import json
     from pathlib import Path
     en = json.loads((Path(gk.__file__).parent / "locales" / "en.json").read_text(encoding="utf-8"))["messages"]
     used = [k for _, k in gk.ENTRIES] + [f"kinematics.col_{c}" for c in gk.COLUMNS] + [
         f"keyblocks.col_{c}" for c in gk.JP_COLUMNS + gk.SUMMARY_COLUMNS if c not in ("jp", "fs", "volume")] + [
         "kinematics.key_blocks", "keyblocks.title", "keyblocks.set_level", "keyblocks.summary", "keyblocks.sets",
-        "keyblocks.empty"]
+        "keyblocks.empty", "kinematics.small_dropped", "kinematics.paint", "kinematics.colour_by",
+        "kinematics.colour_mechanism", "kinematics.colour_class", "kinematics.painted"]
     assert all(k in en for k in used)
 
 
