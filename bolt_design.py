@@ -15,7 +15,7 @@ from scipy.optimize import brentq
 
 import bolt_catalogue as bc
 import limit_equilibrium as le
-from rock_blocks import GROUND, polygon_area
+from rock_blocks import GROUND, MERGE_ANGLE_DEG, polygon_area
 
 log = logging.getLogger(__name__)
 
@@ -74,19 +74,62 @@ def ray_exit(faces, head, u):
     return best
 
 
-def face_grid(face, s):
-    """Square grid of spacing s on a face, centred on its vertex mean, axes strike / dip -> (k, 3) points inside;
-    the centre alone if no node falls inside (small face)."""
-    P, m = face["polygon"], face["m"]
-    c = P.mean(axis=0)
+def free_face_groups(faces, angle_deg=MERGE_ANGLE_DEG):
+    """Free faces grouped into roughly flat patches (U179): seeds in falling area, a face joins a seed's group if its
+    normal is within angle_deg of the seed's (no drift along a curved ground) and it shares a vertex with a member.
+    angle_deg = rock_blocks.MERGE_ANGLE_DEG (U92, 5 deg), the same "same plane" angle as the plane merge.
+    -> list of groups (largest face first in each), in seed order."""
+    left = sorted(faces, key=lambda f: -polygon_area(f["polygon"]))  # stable: ties keep the input order
+    cos_tol = np.cos(np.radians(angle_deg)) - 1e-12
+    key = lambda f: {tuple(v) for v in np.round(f["polygon"], 6)}  # shared mesh vertices are exact copies; 1 um
+    groups = []
+    while left:
+        group, left = [left[0]], left[1:]
+        verts, grown = key(group[0]), True
+        while grown:
+            grown, rest = False, []
+            for f in left:
+                if f["m"] @ group[0]["m"] >= cos_tol and not verts.isdisjoint(key(f)):
+                    group.append(f)
+                    verts |= key(f)
+                    grown = True
+                else:
+                    rest.append(f)
+            left = rest
+        groups.append(group)
+    return groups
+
+
+def face_grid(faces, s):
+    """Square grid of spacing s over a face or a group of faces (free_face_groups), centred on the vertex mean of a
+    single face or the area-weighted centre of a group (a triangulated face gives the same grid), axes strike / dip of the
+    largest (first) face -> (k, 3) points, each on one face of the group (projected onto its plane for a group); the vertex mean of the first face alone if no node falls inside (small face)."""
+    faces = [faces] if isinstance(faces, dict) else faces
+    P, m = np.vstack([f["polygon"] for f in faces]), faces[0]["m"]
+    if len(faces) == 1:
+        c = P.mean(axis=0)
+    else:
+        w = np.array([polygon_area(f["polygon"]) for f in faces])
+        c = w @ np.array([f["polygon"].mean(axis=0) for f in faces]) / w.sum()  # exact centre for triangles
     e1 = np.cross([0.0, 0.0, 1.0], m)
     e1 = e1 / np.linalg.norm(e1) if np.linalg.norm(e1) > 1e-9 else np.array([1.0, 0.0, 0.0])
     e2 = np.cross(m, e1)
     k = int(np.ceil(np.abs(P - c).max() * 2 / s)) + 1
     g = np.arange(-k, k + 1) * s
-    pts = [c + a * e1 + b * e2 for a in g for b in g]
-    pts = [x for x in pts if _inside(P, m, x)]
-    return np.array(pts) if pts else c[None, :]
+    X = np.array([c + a * e1 + b * e2 for a in g for b in g])
+    if len(faces) == 1:  # exactly the pre-s76 single-face test
+        pts = [x for x in X if _inside(P, m, x)]
+    else:  # each node projected onto the first face of the group that holds it (vectorised _inside)
+        hit, pts = np.zeros(len(X), bool), np.zeros_like(X)
+        for f in faces:
+            Q, n, todo = f["polygon"], f["m"], np.flatnonzero(~hit)
+            xp = X[todo] - ((X[todo] - Q[0]) @ n)[:, None] * n
+            sg = np.cross(Q[None] - xp[:, None], np.roll(Q, -1, axis=0)[None] - xp[:, None]) @ n
+            tol = 1e-9 * (1.0 + np.abs(Q).max())
+            ok = np.all(sg >= -tol, axis=1) | np.all(sg <= tol, axis=1)
+            hit[todo[ok]], pts[todo[ok]] = True, xp[ok]
+        pts = list(pts[hit])
+    return np.array(pts) if pts else faces[0]["polygon"].mean(axis=0)[None, :]
 
 
 def drill_direction(trend, plunge, limits=(0.0, 60.0)):
@@ -157,8 +200,9 @@ def design_option(block, row, fs_of, cat_row, bolt):
     if not free:
         opt["note"] = "no free face the bolt line enters"
         return opt
-    # shortcut: largest entered free face only; upgrade if blocks with split free faces need bolts on several
-    face = max(free, key=lambda f: polygon_area(f["polygon"]))
+    # largest flat patch of entered free faces (U179: a ground mesh splits one free face into triangles)
+    # shortcut: one patch only; upgrade if blocks with several distinct free faces need bolts on more than one
+    face = max(free_face_groups(free), key=lambda grp: sum(polygon_area(f["polygon"]) for f in grp))
     for s in np.linspace(bolt["s_max"], bolt["s_min"], 21):
         heads, through = [], []
         for h in face_grid(face, s):
