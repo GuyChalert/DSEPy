@@ -799,6 +799,20 @@
     "kinematics.cancelled": "Kinematics cancelled.",
     "kinematics.error": "Kinematics failed: {error}",
     "kinematics.done": "Kinematics: {count} block(s), {unstable} unstable, {marginal} marginal.",
+    "kinematics.col_jp": "JP code",
+    "kinematics.col_kb": "Key block",
+    "kinematics.key_blocks": "Key blocks...",
+    "keyblocks.title": "Key blocks (block theory)",
+    "keyblocks.set_level": "Set level: joint pyramids (free face = cloud plane)",
+    "keyblocks.summary": "Blocks by JP code (ignored blocks left out)",
+    "keyblocks.sets": "Sets (code digits in this order): {sets}    Free face: {face}",
+    "keyblocks.empty": "Run the kinematics first.",
+    "keyblocks.col_type": "Type",
+    "keyblocks.col_mode": "Mode",
+    "keyblocks.col_class": "Class",
+    "keyblocks.col_n": "Blocks",
+    "keyblocks.col_classes": "Classes",
+    "keyblocks.col_agree": "Same as set level",
     "tip.tools.kinematics": "Finds the rock blocks cut by the discontinuity planes and the ground, their failure mechanism and factor of safety."
   }
 }

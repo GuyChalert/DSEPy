@@ -797,6 +797,20 @@
     "kinematics.cancelled": "Kinematyka anulowana.",
     "kinematics.error": "Kinematyka nie powiodła się: {error}",
     "kinematics.done": "Kinematyka: bloki {count}, niestabilne {unstable}, graniczne {marginal}.",
+    "kinematics.col_jp": "Kod JP",
+    "kinematics.col_kb": "Blok kluczowy",
+    "kinematics.key_blocks": "Bloki kluczowe...",
+    "keyblocks.title": "Bloki kluczowe (teoria bloków)",
+    "keyblocks.set_level": "Poziom systemów: piramidy spękań (powierzchnia swobodna = płaszczyzna chmury)",
+    "keyblocks.summary": "Bloki wg kodu JP (bez pominiętych bloków)",
+    "keyblocks.sets": "Systemy (cyfry kodu w tej kolejności): {sets}    Powierzchnia swobodna: {face}",
+    "keyblocks.empty": "Najpierw uruchom kinematykę.",
+    "keyblocks.col_type": "Typ",
+    "keyblocks.col_mode": "Tryb",
+    "keyblocks.col_class": "Klasa",
+    "keyblocks.col_n": "Bloki",
+    "keyblocks.col_classes": "Klasy",
+    "keyblocks.col_agree": "Jak poziom systemów",
     "tip.tools.kinematics": "Znajduje bloki skalne wycięte przez płaszczyzny nieciągłości i teren, ich mechanizm zniszczenia i współczynnik bezpieczeństwa."
   }
 }

@@ -797,6 +797,20 @@
     "kinematics.cancelled": "Cinematică anulată.",
     "kinematics.error": "Cinematica a eșuat: {error}",
     "kinematics.done": "Cinematică: {count} bloc(uri), {unstable} instabil(e), {marginal} marginal(e).",
+    "kinematics.col_jp": "Cod JP",
+    "kinematics.col_kb": "Bloc cheie",
+    "kinematics.key_blocks": "Blocuri cheie...",
+    "keyblocks.title": "Blocuri cheie (teoria blocurilor)",
+    "keyblocks.set_level": "Nivel familii: piramide de discontinuități (față liberă = planul norului)",
+    "keyblocks.summary": "Blocuri după cod JP (blocurile ignorate excluse)",
+    "keyblocks.sets": "Familii (cifrele codului în această ordine): {sets}    Față liberă: {face}",
+    "keyblocks.empty": "Rulați mai întâi cinematica.",
+    "keyblocks.col_type": "Tip",
+    "keyblocks.col_mode": "Mod",
+    "keyblocks.col_class": "Clasă",
+    "keyblocks.col_n": "Blocuri",
+    "keyblocks.col_classes": "Clase",
+    "keyblocks.col_agree": "La fel ca nivelul familiilor",
     "tip.tools.kinematics": "Găsește blocurile de rocă tăiate de planurile de discontinuitate și de teren, mecanismul lor de cedare și factorul de siguranță."
   }
 }

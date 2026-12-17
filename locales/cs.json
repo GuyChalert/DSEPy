@@ -797,6 +797,20 @@
     "kinematics.cancelled": "Kinematika zrušena.",
     "kinematics.error": "Kinematika selhala: {error}",
     "kinematics.done": "Kinematika: bloků {count}, nestabilních {unstable}, hraničních {marginal}.",
+    "kinematics.col_jp": "Kód JP",
+    "kinematics.col_kb": "Klíčový blok",
+    "kinematics.key_blocks": "Klíčové bloky...",
+    "keyblocks.title": "Klíčové bloky (teorie bloků)",
+    "keyblocks.set_level": "Úroveň systémů: pyramidy puklin (volná plocha = rovina mračna)",
+    "keyblocks.summary": "Bloky podle kódu JP (bez ignorovaných bloků)",
+    "keyblocks.sets": "Systémy (číslice kódu v tomto pořadí): {sets}    Volná plocha: {face}",
+    "keyblocks.empty": "Nejprve spusťte kinematiku.",
+    "keyblocks.col_type": "Typ",
+    "keyblocks.col_mode": "Režim",
+    "keyblocks.col_class": "Třída",
+    "keyblocks.col_n": "Bloky",
+    "keyblocks.col_classes": "Třídy",
+    "keyblocks.col_agree": "Stejné jako úroveň systémů",
     "tip.tools.kinematics": "Najde skalní bloky oddělené plochami nespojitosti a terénem, jejich mechanismus porušení a stupeň bezpečnosti."
   }
 }

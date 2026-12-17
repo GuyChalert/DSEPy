@@ -797,6 +797,20 @@
     "kinematics.cancelled": "운동학 해석이 취소되었습니다.",
     "kinematics.error": "운동학 해석 실패: {error}",
     "kinematics.done": "운동학 해석: 암괴 {count}개, 불안정 {unstable}, 한계 {marginal}.",
+    "kinematics.col_jp": "JP 코드",
+    "kinematics.col_kb": "키 블록",
+    "kinematics.key_blocks": "키 블록...",
+    "keyblocks.title": "키 블록 (블록 이론)",
+    "keyblocks.set_level": "절리군 수준: 절리 피라미드 (자유면 = 점군 평면)",
+    "keyblocks.summary": "JP 코드별 블록 (무시한 블록 제외)",
+    "keyblocks.sets": "절리군 (코드 자릿수 순서): {sets}    자유면: {face}",
+    "keyblocks.empty": "먼저 운동학을 실행하십시오.",
+    "keyblocks.col_type": "유형",
+    "keyblocks.col_mode": "모드",
+    "keyblocks.col_class": "등급",
+    "keyblocks.col_n": "블록",
+    "keyblocks.col_classes": "등급",
+    "keyblocks.col_agree": "절리군 수준과 같음",
     "tip.tools.kinematics": "불연속면과 지표면으로 잘린 암괴와 그 파괴 메커니즘 및 안전율을 찾습니다."
   }
 }

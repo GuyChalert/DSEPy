@@ -797,6 +797,20 @@
     "kinematics.cancelled": "Kinematikk avbrutt.",
     "kinematics.error": "Kinematikk mislyktes: {error}",
     "kinematics.done": "Kinematikk: {count} blokk(er), {unstable} ustabile, {marginal} marginale.",
+    "kinematics.col_jp": "JP-kode",
+    "kinematics.col_kb": "Nøkkelblokk",
+    "kinematics.key_blocks": "Nøkkelblokker...",
+    "keyblocks.title": "Nøkkelblokker (blokkteori)",
+    "keyblocks.set_level": "Settnivå: sprekkepyramider (fri flate = skyens plan)",
+    "keyblocks.summary": "Blokker per JP-kode (ignorerte blokker utelatt)",
+    "keyblocks.sets": "Sett (kodens sifre i denne rekkefølgen): {sets}    Fri flate: {face}",
+    "keyblocks.empty": "Kjør kinematikken først.",
+    "keyblocks.col_type": "Type",
+    "keyblocks.col_mode": "Modus",
+    "keyblocks.col_class": "Klasse",
+    "keyblocks.col_n": "Blokker",
+    "keyblocks.col_classes": "Klasser",
+    "keyblocks.col_agree": "Samme som settnivå",
     "tip.tools.kinematics": "Finner bergblokkene som kuttes av sprekkeplanene og terrenget, bruddmekanismen og sikkerhetsfaktoren deres."
   }
 }

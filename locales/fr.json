@@ -797,6 +797,20 @@
     "kinematics.cancelled": "Cinématique annulée.",
     "kinematics.error": "Échec de la cinématique : {error}",
     "kinematics.done": "Cinématique : {count} bloc(s), {unstable} instable(s), {marginal} limite(s).",
+    "kinematics.col_jp": "Code JP",
+    "kinematics.col_kb": "Bloc clé",
+    "kinematics.key_blocks": "Blocs clés...",
+    "keyblocks.title": "Blocs clés (théorie des blocs)",
+    "keyblocks.set_level": "Niveau familles : pyramides de joints (face libre = plan du nuage)",
+    "keyblocks.summary": "Blocs par code JP (blocs ignorés exclus)",
+    "keyblocks.sets": "Familles (chiffres du code dans cet ordre) : {sets}    Face libre : {face}",
+    "keyblocks.empty": "Lancez d'abord la cinématique.",
+    "keyblocks.col_type": "Type",
+    "keyblocks.col_mode": "Mode",
+    "keyblocks.col_class": "Classe",
+    "keyblocks.col_n": "Blocs",
+    "keyblocks.col_classes": "Classes",
+    "keyblocks.col_agree": "Comme le niveau familles",
     "tip.tools.kinematics": "Trouve les blocs rocheux découpés par les plans de discontinuité et le terrain, leur mécanisme de rupture et leur coefficient de sécurité."
   }
 }

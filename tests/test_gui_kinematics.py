@@ -4,6 +4,8 @@ Worked example: planar block (tests/synthetic.planar_block, base dip 35 deg, dry
 FS = tan(phi) / tan(psi_p) (Hoek & Bray planar FS with c = 0, no water; [PRE] eq. 1 p. 5 of
 limit_equilibrium). phi 30 -> 0.8245 unstable; set override phi 40 -> 1.1983 marginal (target 1.5).
 Tolerance 1e-6 relative (exact geometry, noise 0).
+E4c: Goodman 1995 Table 1 (Geotechnique 45(3) p. 396, Fig. 24 / 26): only JP 110 removable, slides on set 3,
+FS = tan(phi3) / tan(20 deg) (dry, c = 0), phi3 = 20 -> 1.0000 (tolerance: 2 decimals as shown).
 """
 import numpy as np
 import pytest
@@ -76,7 +78,10 @@ def test_water_lowers_fs_and_field_labels(planar):
     import json
     from pathlib import Path
     en = json.loads((Path(gk.__file__).parent / "locales" / "en.json").read_text(encoding="utf-8"))["messages"]
-    used = [k for _, k in gk.ENTRIES] + [f"kinematics.col_{c}" for c in gk.COLUMNS]
+    used = [k for _, k in gk.ENTRIES] + [f"kinematics.col_{c}" for c in gk.COLUMNS] + [
+        f"keyblocks.col_{c}" for c in gk.JP_COLUMNS + gk.SUMMARY_COLUMNS if c not in ("jp", "fs", "volume")] + [
+        "kinematics.key_blocks", "keyblocks.title", "keyblocks.set_level", "keyblocks.summary", "keyblocks.sets",
+        "keyblocks.empty"]
     assert all(k in en for k in used)
 
 
@@ -94,3 +99,38 @@ def test_previous_run_other_cloud_dropped():
     assert gk.previous_run(res, 1) == (res, raw)
     assert gk.previous_run(res, 2) == (None, raw)
     assert gk.previous_run(None, 2) == (None, gk.DEFAULTS)
+
+
+def test_key_blocks_on_stored_run(planar):
+    """E4c: the planar block (FS 0.82 < 1) is a key block; JP table has 2^n codes; summary counts it."""
+    disc, blocks, b = planar
+    p = gk.parse_params(gk.DEFAULTS)
+    rows = gk.compute_rows(blocks, disc, p)
+    kb = gk.key_blocks(blocks, rows, disc, p, face=(35.0, 180.0))
+    n = len(kb["sets"])
+    assert len(kb["jps"]) == 2 ** n and kb["jps"][0]["code"] == "0" * n
+    c = kb["checked"][b["id"]]
+    assert c["cls"] == "key block" and len(c["code"]) == n
+    row = next(r for r in rows if r["id"] == b["id"])
+    assert gk.table_values(row, False, disc, c)[-2:] == (c["code"], "key block")
+    assert gk.table_values(row, False, disc)[-2:] == ("", "")
+    assert gk.key_blocks(blocks, rows, disc, p)["jps"] == []  # no free face: no set-level table
+
+
+def test_jp_and_summary_values_goodman():
+    from keyblock import analyse_sets
+    sets = [(50.0, 220.0, 30.0), (40.0, 170.0, 25.0), (20.0, 70.0, 20.0)]
+    rows = {r[0]: r for r in map(gk.jp_values, analyse_sets(sets, [(48.0, 35.0)]))}
+    assert rows["110"] == ("110", "removable", "3", "1.00", "potential key block")
+    assert rows["000"] == ("000", "infinite", "", "-", "stable")
+    e = dict(code="110", n=3, volume=1.23456, counts={"stable": 1, "key block": 2}, n_agree=2)
+    assert gk.summary_values(e) == ("110", 3, "1.235", "key block 2, stable 1", "2/3")
+
+
+def test_free_face_is_cloud_plane():
+    from kinematics import plane_normal
+    n = plane_normal(40.0, 120.0)
+    u = np.cross(n, (0, 0, 1.0)); u /= np.linalg.norm(u); v = np.cross(n, u)
+    g = np.random.default_rng(0).uniform(-5, 5, (200, 2))
+    d, a = gk.free_face(g[:, :1] * u + g[:, 1:] * v + (1.0, 2.0, 3.0))
+    assert (d, a) == pytest.approx((40.0, 120.0), abs=1e-6)

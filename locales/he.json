@@ -797,6 +797,20 @@
     "kinematics.cancelled": "הקינמטיקה בוטלה.",
     "kinematics.error": "הקינמטיקה נכשלה: {error}",
     "kinematics.done": "קינמטיקה: {count} גושים, {unstable} לא יציבים, {marginal} גבוליים.",
+    "kinematics.col_jp": "קוד JP",
+    "kinematics.col_kb": "גוש מפתח",
+    "kinematics.key_blocks": "גושי מפתח...",
+    "keyblocks.title": "גושי מפתח (תורת הגושים)",
+    "keyblocks.set_level": "רמת מערכות: פירמידות סדקים (פנים חופשיות = מישור הענן)",
+    "keyblocks.summary": "גושים לפי קוד JP (ללא גושים שהתעלמו מהם)",
+    "keyblocks.sets": "מערכות (ספרות הקוד בסדר זה): {sets}    פנים חופשיות: {face}",
+    "keyblocks.empty": "הפעל קודם את הקינמטיקה.",
+    "keyblocks.col_type": "סוג",
+    "keyblocks.col_mode": "מצב",
+    "keyblocks.col_class": "מחלקה",
+    "keyblocks.col_n": "גושים",
+    "keyblocks.col_classes": "מחלקות",
+    "keyblocks.col_agree": "כמו רמת המערכות",
     "tip.tools.kinematics": "מוצא את גושי הסלע שנחתכים על ידי מישורי האי-רציפות ופני הקרקע, את מנגנון הכשל שלהם ואת מקדם הביטחון."
   }
 }

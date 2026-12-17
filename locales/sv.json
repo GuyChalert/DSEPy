@@ -797,6 +797,20 @@
     "kinematics.cancelled": "Kinematik avbruten.",
     "kinematics.error": "Kinematik misslyckades: {error}",
     "kinematics.done": "Kinematik: {count} block, {unstable} instabila, {marginal} marginella.",
+    "kinematics.col_jp": "JP-kod",
+    "kinematics.col_kb": "Nyckelblock",
+    "kinematics.key_blocks": "Nyckelblock...",
+    "keyblocks.title": "Nyckelblock (blockteori)",
+    "keyblocks.set_level": "Gruppnivå: sprickpyramider (fri yta = molnets plan)",
+    "keyblocks.summary": "Block per JP-kod (ignorerade block utelämnade)",
+    "keyblocks.sets": "Grupper (kodens siffror i denna ordning): {sets}    Fri yta: {face}",
+    "keyblocks.empty": "Kör kinematiken först.",
+    "keyblocks.col_type": "Typ",
+    "keyblocks.col_mode": "Läge",
+    "keyblocks.col_class": "Klass",
+    "keyblocks.col_n": "Block",
+    "keyblocks.col_classes": "Klasser",
+    "keyblocks.col_agree": "Samma som gruppnivå",
     "tip.tools.kinematics": "Hittar bergblocken som skärs av sprickplanen och markytan, deras brottmekanism och säkerhetsfaktor."
   }
 }
