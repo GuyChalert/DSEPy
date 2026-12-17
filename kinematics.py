@@ -21,6 +21,7 @@ Sources actually seen (s22; [V] = not seen in the original):
   of lifting / one face / two faces, "chapter 9 of Goodman and Shi (1985)".
 Markland 1972, Hocking 1976 (IJRMMS 13:225-226), Hoek & Bray 1981, Goodman & Bray 1976, Goodman & Shi 1985
 originals: [V], content taken through the pages above.
+Numerical tolerances (tol 1e-9, parallel-plane 1e-12): own choice, float64 round-off guards (to confirm).
 """
 
 import numpy as np
@@ -149,7 +150,9 @@ def removable(block, tol=1e-9):
         return True
     res = linprog([0, 0, 0, -1], A_ub=np.hstack([-M, np.ones((len(M), 1))]), b_ub=np.zeros(len(M)),
                   bounds=[(-1, 1)] * 3 + [(None, 1)], method="highs")
-    return bool(res.status == 0 and -res.fun > tol)
+    if res.status != 0:  # s = 0, t = 0 is feasible and t <= 1: a failure is numerical, never "not removable"
+        raise RuntimeError(f"removability LP failed: {res.message}")
+    return bool(-res.fun > tol)
 
 
 def _unit(v):

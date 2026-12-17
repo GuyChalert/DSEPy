@@ -170,3 +170,11 @@ def test_friction_resolution():
     assert k.friction({"label": 1}, None, disc, sets) == (25.0, 5.0)
     assert k.friction({"label": 2}, None, disc, sets) == (k.PHI_DEFAULT, 10.0)
     assert k.friction({"label": GROUND}) == (k.PHI_DEFAULT, 0.0)
+
+
+def test_removable_raises_on_lp_failure(monkeypatch):
+    """s23: a solver failure must not read as "not removable" (tapered / stable)."""
+    blk = fuse_pieces([convex_from_halfspaces(_tet_halfspaces(np.eye(4, 3)), np.array([0, 1, 2, GROUND]))], {})[0]
+    monkeypatch.setattr(k, "linprog", lambda *a, **kw: type("R", (), {"status": 4, "message": "numerical"})())
+    with pytest.raises(RuntimeError):
+        k.removable(blk)
