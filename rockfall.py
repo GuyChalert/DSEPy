@@ -390,6 +390,20 @@ def slide(p, v, tri, mesh, mu, v_stop=0.1, dt_max=0.25):
     v = v - (v @ n) * n
     gn = GRAV @ n                                                    # < 0
     gt = GRAV - gn * n
+    EM, line = mesh["EM"][tri], -1
+    # Valley trap (s57, U141): on a concave edge with v not entering tri and gravity pressing on both planes, the
+    # projected v would leave at t = 0 (root skipped) and slide through the ground. Slide along the edge line
+    # instead: g along the line, normal reaction N_A + N_B (two-plane wedge, as kinematics double-plane sliding).
+    on, tv = np.abs(EM @ p - mesh["EC"][tri]) <= 1e-9 * (1.0 + np.abs(p).max()), 1e-9 * (1.0 + np.linalg.norm(v))
+    for e in np.flatnonzero(on & (EM @ v <= tv) & (mesh["adj"][tri] >= 0)):
+        nb, ed = mesh["N"][mesh["adj"][tri, e]], np.cross(n, EM[e])
+        if nb @ EM[e] <= 1e-9:                                       # not a concave edge (coplanar or convex)
+            continue
+        gl = (GRAV @ ed) * ed
+        R = np.linalg.lstsq(np.column_stack([n, nb]), gl - GRAV, rcond=None)[0]
+        if R.min() > 0:
+            v, gt, gn, line = (v @ ed) * ed, gl, -R.sum(), e
+            break
     s, sg = float(np.linalg.norm(v)), float(np.linalg.norm(gt))
     if s <= v_stop and sg <= -mu * gn:
         return p, np.zeros(3), 0.0, "stop", tri
@@ -398,8 +412,11 @@ def slide(p, v, tri, mesh, mu, v_stop=0.1, dt_max=0.25):
     ad = a @ d
     t_zero = -s / ad if ad < 0 else np.inf
     t_best, e_best = min(t_zero, dt_max), -1
-    EM = mesh["EM"][tri]
     qa, qb, qc = 0.5 * (EM @ a), EM @ v, EM @ p - mesh["EC"][tri]   # h_e(t) = qc + qb t + qa t2 (>= 0 inside)
+    if line >= 0:
+        qa[line] = qb[line] = 0.0                                    # moving along that edge, never through it
+    for e in np.flatnonzero(on & ((qb < -tv) | ((np.abs(qb) <= tv) & (qa < 0)))):
+        return p, v, 0.0, "edge", int(mesh["adj"][tri, e])           # on an edge, leaving now (t = 0 root skipped)
     for e in range(3):                                               # exit time through each edge
         if abs(qa[e]) < 1e-15:
             roots = (-qc[e] / qb[e],) if qb[e] != 0 else ()
