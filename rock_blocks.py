@@ -45,7 +45,11 @@ WINDOW_BUDGET_S = 120.0  # wall time per window (s), own choice (to confirm, U73
 # Default = DSEPy spacing tool "Minimum spacing" (stereonet.calculate_spacing minimum_spacing=0.01, main_gui
 # "gui.spacing_minimum"); user-editable.
 MIN_BLOCK_THICKNESS = 0.01
-PARALLEL_TOL = 1e-12  # 1 - |n1.n2| of "same set normal" planes (~1.4e-6 rad), float64 round-off guard, own choice (U91)
+# s60 (U92 answer): planes of one set whose normals are within this angle (deg) are merge candidates; user-editable.
+# Replaces the s37 exact-parallel test (PARALLEL_TOL 1e-12, U91), which merged only planes with the set normal.
+MERGE_ANGLE_DEG = 5.0
+# s60 (U82 answer): blocks smaller than this (m3) are dropped at the end of find_blocks, logged; user-editable.
+MIN_BLOCK_VOLUME = 1e-4
 # s37 (U76): last-resort plane cap of a window at the minimum size (W/8), retried once and logged, own choice (U90)
 FLOOR_MAX_PLANES = 120
 F_MIN = 0.95  # min facet coverage of a shared face to separate two pieces, own choice (to confirm, U39 of DESIGN_E3)
@@ -683,35 +687,40 @@ def planes_from_groups(groups, polygons=None):
                 phi_deg=np.full(N, np.nan), c_kpa=np.full(N, np.nan))
 
 
-def merge_near_planes(groups, min_thickness=MIN_BLOCK_THICKNESS, parallel_tol=PARALLEL_TOL):
-    """Global pre-merge of near parallel planes, infinite persistence only (s37, user answer U76) -> (groups, log).
+def merge_near_planes(groups, min_thickness=MIN_BLOCK_THICKNESS, angle_tol_deg=MERGE_ANGLE_DEG):
+    """Global pre-merge of near planes, infinite persistence only (s37 U76, s60 U92) -> (groups, log).
 
-    DSEPy fixes each set's planes to the set normal (compute_cluster_planes, fix_orientation=True), so planes
-    of one set differ only by D. Only planes of one set (family_id) whose normals are parallel (1 - |n1.n2| <=
-    parallel_tol, sign aligned, D flipped with it) are compared by D: a plane of another orientation (e.g. a DSE
-    output without fixed orientation, as the 2014 Ouray file, s37) is never merged. Per parallel class, planes
-    sorted by D are chained while the gap to the next one is <= min_thickness (single linkage, own choice U89:
-    every gap left is then > min_thickness, the spacing tool's own filter "spacing > minimum_spacing",
-    stereonet.analyze_normal_spacing). A chain of 2+ becomes one group: D = point-weighted mean D, normal of
-    its largest member (the set normal, unchanged), points / global_indices / cluster_ids concatenated (kept for
-    later metrics). Lone planes are returned unchanged. plane_id renumbered 1.. by D within each set (as
-    stereonet._cluster_plane_groups). log = dict(before, after, max_span (m, widest merged chain)), LOG.info.
+    Only planes of one set (family_id) are compared. A plane joins the first class (in input order) whose
+    reference normal is within angle_tol_deg of its own (|n.ref| >= cos(angle_tol), sign aligned; user answer
+    U92, default 5 deg; greedy first-fit classes, own choice U149). Its offset along the class reference is
+    d = -ref.c, c = mean of its points (origin without points) projected on the plane; for planes with
+    the set normal (DSEPy fix_orientation=True) d is the aligned D, as in s37. Per class,
+    planes sorted by d are chained while the gap to the next one is <= min_thickness (single linkage, own
+    choice U89: every gap left is then > min_thickness, the spacing tool's own filter "spacing >
+    minimum_spacing", stereonet.analyze_normal_spacing). A chain of 2+ becomes one group: normal of its largest
+    member, D = -n.c with c = point-weighted mean of the members' c (the point-weighted mean D for parallel
+    planes), points / global_indices / cluster_ids concatenated (kept for later metrics). Lone planes are
+    returned unchanged. plane_id renumbered 1.. by D within each set (as stereonet._cluster_plane_groups).
+    log = dict(before, after, max_span (m, widest merged chain), angle_tol_deg), LOG.info.
     """
-    out, span = [], 0.0
+    out, span, cos_tol = [], 0.0, np.cos(np.radians(angle_tol_deg)) - 1e-12  # 1e-12: float64 round-off guard (U91)
     for f in sorted({g["family_id"] for g in groups}):
         classes = []  # [reference normal, [(group, D aligned with it)]]
         for g in groups:
             if g["family_id"] != f:
                 continue
-            n = np.asarray(g["normal"], float) / np.linalg.norm(g["normal"])
-            c = next((c for c in classes if 1.0 - abs(n @ c[0]) <= parallel_tol), None)
+            nr = np.asarray(g["normal"], float)
+            n = nr / np.linalg.norm(nr)
+            c = next((c for c in classes if abs(n @ c[0]) >= cos_tol), None)
             if c is None:
                 classes.append(c := [n, []])
-            c[1].append((g, g["D"] / np.linalg.norm(g["normal"]) * np.sign(n @ c[0])))
+            m = np.mean(g["points"], axis=0) if len(g.get("points", ())) else np.zeros(3)
+            foot = m - (nr @ m + g["D"]) * nr / (nr @ nr)  # points' mean projected on the plane
+            c[1].append((g, float(-c[0] @ foot), foot))
         fam = []
         for ref, members in classes:
             members.sort(key=lambda m: m[1])
-            D = np.array([d for _, d in members])
+            D = np.array([m[1] for m in members])
             for chain in np.split(np.arange(len(D)), np.flatnonzero(np.diff(D) > min_thickness) + 1):
                 ms = [members[i][0] for i in chain]
                 if len(ms) == 1:
@@ -719,9 +728,8 @@ def merge_near_planes(groups, min_thickness=MIN_BLOCK_THICKNESS, parallel_tol=PA
                     continue
                 w = np.array([max(len(g.get("points", ())), 1) for g in ms], float)
                 big = ms[int(np.argmax(w))]
-                nb = np.asarray(big["normal"], float)
-                s = np.sign(nb @ ref) * np.linalg.norm(nb)
-                g = dict(big, D=float(s * (w @ D[chain]) / w.sum()))
+                foot = w @ np.array([members[i][2] for i in chain]) / w.sum()
+                g = dict(big, D=float(-np.asarray(big["normal"], float) @ foot))
                 span = max(span, float(np.ptp(D[chain])))
                 for key in ("points", "global_indices"):
                     if all(key in m for m in ms):
@@ -731,9 +739,9 @@ def merge_near_planes(groups, min_thickness=MIN_BLOCK_THICKNESS, parallel_tol=PA
                 fam.append(g)
         fam.sort(key=lambda g: g["D"])
         out += [dict(g, plane_id=i) for i, g in enumerate(fam, start=1)]
-    log = dict(before=len(groups), after=len(out), max_span=span)
-    LOG.info("pre-merge of parallel planes closer than %g m: %d -> %d planes (widest chain %g m)", min_thickness,
-             len(groups), len(out), span)
+    log = dict(before=len(groups), after=len(out), max_span=span, angle_tol_deg=angle_tol_deg)
+    LOG.info("pre-merge of planes within %g deg and closer than %g m: %d -> %d planes (widest chain %g m)",
+             angle_tol_deg, min_thickness, len(groups), len(out), span)
     return out, log
 
 
@@ -792,7 +800,8 @@ def split_window(win, P):
 
 def find_blocks(points, disc, mode="plane", W=None, H_max=None, max_spacing=None, max_planes=MAX_PLANES,
                 max_pieces=MAX_PIECES, f_min=F_MIN, max_mesh_points=MAX_MESH_POINTS, W_max=None, progress=None,
-                window_budget_s=WINDOW_BUDGET_S, mesh_retries=MESH_RETRIES, floor_max_planes=FLOOR_MAX_PLANES):
+                window_budget_s=WINDOW_BUDGET_S, mesh_retries=MESH_RETRIES, floor_max_planes=FLOOR_MAX_PLANES,
+                min_volume=MIN_BLOCK_VOLUME):
     """Closed blocks of a slope cloud, multi-scale (DESIGN_E3 2.1-2.4, 2.1b) -> (blocks, log).
 
     Passes k = 0, 1, ...: windows of side W_k = 2^k W and depth H_k = 2^k H_max (start W, H_max default
@@ -823,6 +832,8 @@ def find_blocks(points, disc, mode="plane", W=None, H_max=None, max_spacing=None
     s37 (U76): a window at the minimum size (W/8) over the plane cap is retried once with floor_max_planes
     (last resort, warning, its first reason kept in floor_retry); only if that fails too is it skipped.
     Infinite persistence: merge near planes first (merge_near_planes, kinematics_cc.disc_from_cloud).
+    s60 (U82): blocks with volume < min_volume (m3, default MIN_BLOCK_VOLUME 1e-4; None or 0 = keep all) are
+    dropped after the last pass; a last log dict(small_dropped=count, small_volume=total m3, min_volume), LOG.info.
     """
     if mode not in ("plane", "mesh"):
         raise ValueError(f"mode must be 'plane' or 'mesh', not {mode!r}")
@@ -912,9 +923,21 @@ def find_blocks(points, disc, mode="plane", W=None, H_max=None, max_spacing=None
         if Wk >= extent or (W_max is not None and 2 * Wk > W_max) or fitted == 0:
             break
     blocks = [b for _, b in best.values()]
+    blocks, small = drop_small_blocks(blocks, min_volume)
+    log.append(small)
     for i, b in enumerate(blocks):
         b["id"] = i
     return blocks, log
+
+
+def drop_small_blocks(blocks, min_volume=MIN_BLOCK_VOLUME):
+    """Blocks with volume >= min_volume (m3; None or 0 = all kept; s60, user answer U82, default 1e-4)
+    -> (kept, dict(small_dropped=count, small_volume=total m3 dropped, min_volume)), LOG.info when any is dropped."""
+    small = [b["volume"] for b in blocks if min_volume and b["volume"] < min_volume]
+    if small:
+        blocks = [b for b in blocks if b["volume"] >= min_volume]
+        LOG.info("%d blocks below %g m3 dropped (total %g m3)", len(small), min_volume, sum(small))
+    return blocks, dict(small_dropped=len(small), small_volume=float(sum(small)), min_volume=min_volume)
 
 
 def _window_blocks(win, P, tree, mode, H, disc, max_planes, max_pieces, f_min, max_mesh_points, entry, deadline=None,

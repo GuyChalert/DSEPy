@@ -508,9 +508,52 @@ def test_merge_near_planes_chain_weighted_d_normals_unchanged():
     assert all(np.allclose(o["normal"], [0, 0, 1]) for o in (a, b))
     gap, _ = rock_blocks.merge_near_planes([_group(1, 0.0, 1), _group(1, 0.0101, 1)], 0.01)
     assert len(gap) == 2  # only gaps <= min thickness merge (spacing tool: spacing > minimum kept)
-    tilt = (0.0, np.sin(1e-3), np.cos(1e-3))  # not the set normal (DSE output without fixed orientation): kept apart
-    sep, _ = rock_blocks.merge_near_planes([_group(1, 0.0, 1), _group(1, 0.001, 1, tilt)], 0.01)
-    assert len(sep) == 2 and np.allclose(sep[1]["normal"], tilt) and sep[1]["D"] == 0.001
+
+
+def test_merge_near_planes_angle_tolerance_u92(caplog):
+    """U92: planes of one set 4 deg apart merge at the default 5 deg, 6 deg apart do not, at any offset gap.
+    A (z normal, 2 points at the origin, D 0) and B (tilted a deg about x, 1 point at the origin, D -0.005):
+    offsets along A's normal 0 and -0.005 cos(a) (gap <= 0.01). Merged: A's normal (more points),
+    D = -(2 * 0 + 1 * 0.005 cos a) / 3. Exact to 1e-12. Another set at 4 deg is never merged."""
+    def pair(a_deg, f2=1):
+        nb = (0.0, np.sin(np.radians(a_deg)), np.cos(np.radians(a_deg)))
+        return [_group(1, 0.0, 2, cid=0), _group(f2, -0.005, 1, nb, cid=0)]
+    assert rock_blocks.MERGE_ANGLE_DEG == 5.0
+    with caplog.at_level("INFO", logger="rock_blocks"):
+        out, log = rock_blocks.merge_near_planes(pair(4), 0.01)
+    assert log["after"] == 1 and log["angle_tol_deg"] == 5.0 and "within 5 deg" in caplog.text
+    assert np.allclose(out[0]["normal"], [0, 0, 1]) and abs(out[0]["D"] + 0.005 * np.cos(np.radians(4)) / 3) < 1e-12
+    assert len(out[0]["points"]) == 3
+    assert len(rock_blocks.merge_near_planes(pair(6), 0.01)[0]) == 2
+    assert len(rock_blocks.merge_near_planes(pair(6), 0.01, angle_tol_deg=7)[0]) == 1  # user-editable
+    assert len(rock_blocks.merge_near_planes(pair(4, f2=2), 0.01)[0]) == 2  # other set
+    far = pair(4)
+    far[1]["D"] = -0.02  # offset gap 0.02 cos 4 deg > 0.01: kept apart
+    assert len(rock_blocks.merge_near_planes(far, 0.01)[0]) == 2
+
+
+def test_drop_small_blocks_u82(caplog):
+    """U82: a 5e-5 m3 block is dropped at the default 1e-4 m3 and logged (count, total volume); 1e-4 is kept."""
+    bs = [dict(volume=5e-5), dict(volume=1e-4), dict(volume=2.0), dict(volume=3e-5)]
+    with caplog.at_level("INFO", logger="rock_blocks"):
+        kept, log = rock_blocks.drop_small_blocks(bs)
+    assert [b["volume"] for b in kept] == [1e-4, 2.0]
+    assert log["small_dropped"] == 2 and abs(log["small_volume"] - 8e-5) < 1e-18 and log["min_volume"] == 1e-4
+    assert "2 blocks below 0.0001 m3 dropped (total 8e-05 m3)" in caplog.text
+    assert rock_blocks.drop_small_blocks(bs, None)[0] == bs and rock_blocks.drop_small_blocks(bs, 0)[1]["small_dropped"] == 0
+
+
+def test_find_blocks_min_volume_drops_and_logs():
+    """U82 in find_blocks: min_volume between the smallest and largest block drops exactly the smaller ones."""
+    pts, disc = slope_case((4.0, 3.0, 6.0))
+    allb, log0 = find_blocks(pts, disc, W=16.0, H_max=2.5, min_volume=0)
+    v = sorted(b["volume"] for b in allb)
+    assert log0[-1]["small_dropped"] == 0 and len(v) >= 2
+    cut = (v[0] + v[-1]) / 2
+    kept, log = find_blocks(pts, disc, W=16.0, H_max=2.5, min_volume=cut)
+    small = [x for x in v if x < cut]
+    assert len(kept) == len(v) - len(small) and log[-1]["small_dropped"] == len(small)
+    assert abs(log[-1]["small_volume"] - sum(small)) < 1e-9 and [b["id"] for b in kept] == list(range(len(kept)))
 
 
 def test_budget_none_never_splits_any_value_accepted():
