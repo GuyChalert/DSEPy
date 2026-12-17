@@ -14,6 +14,7 @@ float64 round-off guards (to confirm).
 """
 
 import logging
+import time
 
 import numpy as np
 from scipy.optimize import linprog
@@ -32,11 +33,21 @@ EPS_R = 1e-4  # sliver radius (m), own choice (to confirm, U40 of DESIGN_E3)
 REL_TOL = 1e-9  # one tolerance scale x piece size (DESIGN_E3 section 8)
 MAX_PLANES, MAX_PIECES = 60, 20000  # caps per window, own choice (to confirm, U40 of DESIGN_E3)
 MAX_MESH_POINTS = 1000  # ground mesh points per window (~2 000 triangles), own choice (DESIGN_E3 8, to confirm U62)
+WINDOW_BUDGET_S = 120.0  # wall time per window (s), own choice (to confirm, U73): over it the window is split like over a cap
 F_MIN = 0.95  # min facet coverage of a shared face to separate two pieces, own choice (to confirm, U39 of DESIGN_E3)
 
 
 class CapError(RuntimeError):
     """A window exceeds a cap: it is skipped and logged, never truncated (DESIGN_E3 2.1)."""
+
+
+class BudgetError(CapError):
+    """A window ran past its time budget (s31): handled like a cap (split / covered by the previous scale), logged."""
+
+
+def _check(deadline):
+    if deadline is not None and time.perf_counter() > deadline:
+        raise BudgetError("over the time budget")
 
 
 def halfspaces_from_planes(normals, offsets, sides):
@@ -266,10 +277,10 @@ def planes_cutting(piece, disc):
     return np.flatnonzero((s.min(axis=0) < -tol) & (s.max(axis=0) > tol))
 
 
-def subdivide(domain_piece, disc, idx, max_pieces=MAX_PIECES):
+def subdivide(domain_piece, disc, idx, max_pieces=MAX_PIECES, deadline=None):
     """Sequential subdivision (Warburton 1985, C&G 11(6):707-712; DESIGN_E3 2.1): cut every convex
     piece by each plane idx in turn (label = plane index); pieces a plane misses are kept whole.
-    Raises CapError above max_pieces.
+    Raises CapError above max_pieces, BudgetError after `deadline` (time.perf_counter() value, None = none).
     """
     pieces, tol = [domain_piece], _scale(domain_piece)
     for i in idx:
@@ -280,6 +291,7 @@ def subdivide(domain_piece, disc, idx, max_pieces=MAX_PIECES):
             if s.min() >= -tol or s.max() <= tol:
                 out.append(p)
             else:
+                _check(deadline)
                 out += [q for q in clip_mesh_by_plane(p, n, D, int(i)) if q is not None]
         if len(out) > max_pieces:
             raise CapError(f"more than {max_pieces} pieces")
@@ -343,7 +355,7 @@ def pieces_in_windows(points, disc, W=None, H_max=None, max_spacing=None,
     return [p for _, p in best.values()], log
 
 
-def _window_pieces(win, ground, H_max, disc, max_planes, max_pieces, entry):
+def _window_pieces(win, ground, H_max, disc, max_planes, max_pieces, entry, deadline=None):
     """Subdivided convex pieces of one window domain, or None if the window is skipped (reason in entry)."""
     dom = convex_from_halfspaces(*domain_halfspaces(win, ground, H_max))
     if dom is None:
@@ -354,7 +366,7 @@ def _window_pieces(win, ground, H_max, disc, max_planes, max_pieces, entry):
         entry["skipped"] = f"{len(idx)} planes > {max_planes}"
         return None
     try:
-        pieces = subdivide(dom, disc, idx, max_pieces)
+        pieces = subdivide(dom, disc, idx, max_pieces, deadline)
     except CapError as e:
         entry["skipped"] = str(e)
         return None
@@ -385,13 +397,15 @@ def facet_polygons(groups):
     return out
 
 
-def piece_adjacency(pieces):
+def piece_adjacency(pieces, deadline=None):
     """Shared faces of convex pieces (DESIGN_E3 2.4 step 2) -> list of (p, i, q, j, shared (k, 3)), p < q.
 
     Face i of piece p and face j of piece q are on the same plane with opposite outward normals
     (unit rows [n, d / L] equal and opposite within 1e-9, L = coordinate scale) and their polygons
     overlap by more than 1e-9 of the smaller face (edge contacts are not neighbours).
-    Shared face = clip_polygon of the two faces.
+    Shared face = clip_polygon of the two faces. s31: candidate faces whose bounding boxes are apart by more
+    than 1e-9 x L (3D, then 2D in the plane) cannot overlap and are not clipped (same result; the all-pairs clipping per plane was
+    quadratic: 125 000 clips, 54 s for 665 Ouray pieces).
     """
     ids, rows, polys = [], [], []
     for p, pc in enumerate(pieces):
@@ -403,14 +417,27 @@ def piece_adjacency(pieces):
     if not rows:
         return []
     R = np.array(rows)
-    R[:, 3] /= max(1.0, max(np.abs(pc["vertices"]).max() for pc in pieces))
+    L = max(1.0, max(np.abs(pc["vertices"]).max() for pc in pieces))
+    R[:, 3] /= L
+    lo, hi = np.array([q.min(axis=0) for q in polys]), np.array([q.max(axis=0) for q in polys])
+    owner, tol = np.array([p for p, _ in ids]), 1e-9 * L
+    area = [polygon_area(q) for q in polys]
     out = []
     for a, near in enumerate(cKDTree(R).query_ball_point(-R, 1e-9)):
+        _check(deadline)
+        near = np.array(near, int)
+        near = near[(owner[near] > owner[a]) & np.all(lo[near] <= hi[a] + tol, axis=1)
+                    & np.all(hi[near] >= lo[a] - tol, axis=1)]
+        if len(near):
+            uv = np.array(_plane_basis(R[a, :3])).T  # 2D boxes in the common plane: tighter than 3D boxes
+            qa = polys[a] @ uv
+            la, ha = qa.min(axis=0) - tol, qa.max(axis=0) + tol
         for b in near:
             (p, i), (q, j) = ids[a], ids[b]
-            if p < q:
+            qb = polys[b] @ uv
+            if p < q and np.all(qb.min(axis=0) <= ha) and np.all(qb.max(axis=0) >= la):
                 s = clip_polygon(polys[a], polys[b], R[a, :3])
-                if polygon_area(s) > 1e-9 * min(polygon_area(polys[a]), polygon_area(polys[b])):
+                if polygon_area(s) > 1e-9 * min(area[a], area[b]):
                     out.append((p, i, q, j, s))
     return out
 
@@ -435,7 +462,7 @@ def _difference(poly, hole, normal):
     return out
 
 
-def fuse_pieces(pieces, disc, f_min=F_MIN):
+def fuse_pieces(pieces, disc, f_min=F_MIN, deadline=None):
     """Blocks from convex pieces: glue neighbours across rock bridges (DESIGN_E3 2.4 steps 2-4) -> list[Block].
 
     Clustering of sub-blocks across fictitious joints (Warburton 1985, C&G 11(6):707-712; Yu et al.
@@ -457,7 +484,7 @@ def fuse_pieces(pieces, disc, f_min=F_MIN):
             x = parent[x]
         return x
 
-    adj = piece_adjacency(pieces)
+    adj = piece_adjacency(pieces, deadline)
     for p, i, q, j, s in adj:
         lab = pieces[p]["faces"][i]["label"]
         facet = None if lab < 0 or polygons is None else polygons[lab]
@@ -618,7 +645,8 @@ def split_window(win, P):
 
 
 def find_blocks(points, disc, mode="plane", W=None, H_max=None, max_spacing=None, max_planes=MAX_PLANES,
-                max_pieces=MAX_PIECES, f_min=F_MIN, max_mesh_points=MAX_MESH_POINTS, W_max=None, progress=None):
+                max_pieces=MAX_PIECES, f_min=F_MIN, max_mesh_points=MAX_MESH_POINTS, W_max=None, progress=None,
+                window_budget_s=WINDOW_BUDGET_S):
     """Closed blocks of a slope cloud, multi-scale (DESIGN_E3 2.1-2.4, 2.1b) -> (blocks, log).
 
     Passes k = 0, 1, ...: windows of side W_k = 2^k W and depth H_k = 2^k H_max (start W, H_max default
@@ -636,6 +664,10 @@ def find_blocks(points, disc, mode="plane", W=None, H_max=None, max_spacing=None
     window (scale, side, n_points, n_planes, n_pieces, n_blocks, n_second_pass, over_cap, split, skipped,
     dropped_solver) and, after each pass, one summary dict (pass_index, side, windows, fitted, overlap_dropped).
     progress(percent, text) returning False raises stereonet.CalculationCancelledException.
+    s31: a window still running after window_budget_s seconds (None = no limit) is handled like a window over a
+    cap (split / covered by the previous scale) and flagged over_budget in its log entry, with a warning; the
+    budget makes the result depend on the machine speed only for such windows. Sub-windows already queued (the
+    3 x 3 children of two neighbour windows overlap) are not run twice.
     """
     if mode not in ("plane", "mesh"):
         raise ValueError(f"mode must be 'plane' or 'mesh', not {mode!r}")
@@ -644,7 +676,7 @@ def find_blocks(points, disc, mode="plane", W=None, H_max=None, max_spacing=None
     W, H_max = W or W0, H_max or H0
     c, n = best_fit_plane(P)
     extent = np.ptp((P - c) @ np.array(_plane_basis(n)).T, axis=0).max()
-    tree, best, log = cKDTree(P), {}, []
+    tree, best, log, seen = cKDTree(P), {}, [], set()
     for k in range(64):
         Wk, Hk = W * 2 ** k, H_max * 2 ** k
         queue, fitted, before = make_windows(P, Wk), 0, set(best)
@@ -658,8 +690,14 @@ def find_blocks(points, disc, mode="plane", W=None, H_max=None, max_spacing=None
             entry = dict(window=len(log), scale=k, side=2 * win["half"], n_points=len(win["idx"]))
             log.append(entry)
             drops0 = dict(SOLVER_DROPS)
+            deadline = None if window_budget_s is None else time.perf_counter() + window_budget_s
             blocks = _window_blocks(win, P, tree, mode, Hk * 2 * win["half"] / Wk, disc, max_planes, max_pieces,
-                                    f_min, max_mesh_points, entry)
+                                    f_min, max_mesh_points, entry, deadline)
+            if entry.get("over_cap") == "over the time budget":
+                entry["over_cap"] = f"over the time budget of {window_budget_s:g} s"
+                entry["over_budget"] = True
+                LOG.warning("window %d (side %g m): over the time budget of %g s", entry["window"],
+                            2 * win["half"], window_budget_s)
             d = {key: v - drops0[key] for key, v in SOLVER_DROPS.items() if v > drops0[key]}
             if d:
                 entry["dropped_solver"] = d
@@ -671,7 +709,12 @@ def find_blocks(points, disc, mode="plane", W=None, H_max=None, max_spacing=None
                 if k > 0:
                     entry["split"] = "covered by the previous scale"
                 elif win["half"] >= W / 8 * (1 - 1e-9):  # children side (= this half side) >= W/8
-                    subs = split_window(win, P)
+                    subs = []
+                    for s in split_window(win, P):  # neighbour windows share children: run each once
+                        key = tuple(np.round(np.append(s["centre"], s["half"]) / (1e-6 * W)).astype(int))
+                        if key not in seen:
+                            seen.add(key)
+                            subs.append(s)
                     entry["split"] = len(subs)
                     queue += subs
                     total += len(subs)
@@ -711,7 +754,7 @@ def find_blocks(points, disc, mode="plane", W=None, H_max=None, max_spacing=None
     return blocks, log
 
 
-def _window_blocks(win, P, tree, mode, H, disc, max_planes, max_pieces, f_min, max_mesh_points, entry):
+def _window_blocks(win, P, tree, mode, H, disc, max_planes, max_pieces, f_min, max_mesh_points, entry, deadline=None):
     """Closed blocks of one window (plane or mesh ground, DESIGN_E3 2.1-2.4, second pass 2.2), or None if the
     window is empty or over a cap (reason in entry: skipped / over_cap)."""
     Q = P[win["idx"]]
@@ -724,20 +767,31 @@ def _window_blocks(win, P, tree, mode, H, disc, max_planes, max_pieces, f_min, m
         w = (V - ground[0]) @ ground[1]
         frame = (ground[0], np.array([*_plane_basis(ground[1]), ground[1]]))
         ground, H = (ground[0] + w.max() * ground[1], ground[1]), H + np.ptp(w)
-    pieces = _window_pieces(win, ground, H, disc, max_planes, max_pieces, entry)
+    pieces = _window_pieces(win, ground, H, disc, max_planes, max_pieces, entry, deadline)
     if pieces is None:
         if entry.get("skipped") != "empty domain":
             entry["over_cap"] = entry.pop("skipped")
         return None
+    try:
+        return _fuse_window(pieces, P, tree, mode, disc, f_min, entry, deadline,
+                            *((V, T, frame, window_plane) if mode == "mesh" else (None, None, None, window_plane)))
+    except BudgetError as e:
+        entry["over_cap"] = str(e)
+        return None
+
+
+def _fuse_window(pieces, P, tree, mode, disc, f_min, entry, deadline, V, T, frame, window_plane):
+    """Mesh cut (mode "mesh"), fuse_pieces and second pass of one window's pieces -> closed blocks."""
     if mode == "mesh":
         parents = pieces
         pieces = []
         for i, p in enumerate(parents):
+            _check(deadline)
             for q in cut_by_ground_mesh(p, V, T, frame):
                 q["parent"] = i
                 pieces.append(q)
     blocks, second = [], 0
-    for b in fuse_pieces(pieces, disc, f_min):
+    for b in fuse_pieces(pieces, disc, f_min, deadline):
         if not b["open"]:
             blocks.append(b)
         elif mode == "mesh" and not any(f["label"] == BOX for f in b["faces"]):

@@ -429,3 +429,20 @@ def test_solver_failures_are_counted_and_logged(monkeypatch, caplog):
     with caplog.at_level("WARNING", logger="rock_blocks"):
         _, log = find_blocks(pts, disc, W=16.0, H_max=2.5)
     assert log[0]["dropped_solver"]["qhull"] >= 1 and "solver failures" in caplog.text
+
+
+def test_window_time_budget_splits_logs_and_runs_shared_children_once(caplog):
+    """s31: budget 0 s -> every window runs out of time; it is split like a window over a cap, flagged
+    over_budget and warned; at the floor (side W/8) it is logged skipped. Children shared by neighbour windows
+    run once (at most 7 x 7 windows of 4 m, not 9 x 9)."""
+    pts, disc = slope_case((4.0, 3.0, 6.0))
+    with caplog.at_level("WARNING", logger="rock_blocks"):
+        blocks, log = find_blocks(pts, disc, W=16.0, H_max=2.5, window_budget_s=0)
+    win = [e for e in log if "window" in e]
+    assert blocks == [] and "time budget" in caplog.text
+    assert all(e.get("over_budget") and "time budget of 0 s" in e["over_cap"] for e in win if "over_cap" in e)
+    assert {e.get("skipped") for e in win if e["side"] == 2.0} == {"over caps at the minimum size"}
+    assert all(isinstance(e.get("split"), int) for e in win if e["side"] > 2.0)
+    assert 9 < sum(e["side"] == 4.0 for e in win) <= 49
+    with pytest.raises(rock_blocks.BudgetError):
+        piece_adjacency([convex_from_halfspaces(box_H((0, 0, 0), (1, 1, 1)), [BOX] * 6)], deadline=0)
