@@ -178,7 +178,7 @@ Optional step after facet generation.
 
 ### E5. Mechanical stability (limit equilibrium)
 
-- Design done: dev/DESIGN_E5.md (s18); E5a solver core done (s20). E5b (s26) done. E5c (s32) done: γ 27, target 1.5 + marginal, Barton-Bandis + fallback + caps, toppling by moments, Goodman-Bray multi-block (U46), required force closed form, U51 bolt term, U50 helper. Water: crack face auto + override (U64/U65) DONE s35. E5d numerics DONE (s38; GUI left).
+- Design done: dev/DESIGN_E5.md (s18); E5a solver core done (s20). E5b (s26) done. E5c (s32) done: γ 27, target 1.5 + marginal, Barton-Bandis + fallback + caps, toppling by moments, Goodman-Bray multi-block (U46), required force closed form, U51 bolt term, U50 helper. Water: crack face auto + override (U64/U65) DONE s35. E5d numerics DONE (s38). E5d pipeline + GUI DONE s67 (CSV, DXF, scalar fields; window moved into Kinematics per U47 in s69; U165/U166 open).
 - For every kinematically unstable, non-ignored volume from E3/E4: factor of safety by vector
   limit equilibrium (Newtonian statics on the rigid block), as in the theory manuals of
   RocPlane (planar), Swedge (wedge, Hoek & Bray vector method), RocTopple (Goodman-Bray toppling),
@@ -520,3 +520,6 @@ CloudCompare → agent walk → docs.
 - U160 (s63) repaint after recompute?
 - U161 (s64) keep trimesh/manifold3d optional in requirements or drop?
 - U162 (s64) manifold3d Mesh64 for future non-convex booleans?
+- (U163, U164 unused: given to s66/s67, no question needed.)
+- U165 (s67) 'E5 FS' scalar field caps FS inf at 100. OK?
+- U166 (s67) Goodman-Bray multi-block toppling + T_t stay a helper (no ordered columns from E3); sliding+toppling force = governing mechanism only; no Barton-Bandis GUI input yet. OK for v1?

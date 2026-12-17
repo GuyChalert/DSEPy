@@ -36,6 +36,10 @@ All notable changes to DSEPy are documented in this file.
 - Limit equilibrium: required support force now handles Barton-Bandis joints and toppling blocks; Goodman-Bray toppling takes a separate side friction and a toppling toe block.
 - Fixed: Rockfall: blocks no longer pass through the ground in steep gullies; they slide along the gully bottom.
 - Fixed: the required support force of a block lifting off its joints was reported as 0.
+- Stability (limit equilibrium): factor of safety, status and required force per rock block from the Kinematics run, with seismic and water loads; CSV and DXF export (layer per status) and FS / force scalar fields.
+- Fixed: Rockfall window no longer fails to open when a kept user source has the id of a new Kinematics block.
+- Fixed: Rockfall results stay in the table and CSV export if writing to CloudCompare fails.
+- Fixed: stereogram no longer fails on blocks without a joint face; a block with unknown volume is no longer silently removed by the minimum-volume filter.
 - Fixed: a block with missing strength input (NaN FS) was classed as stable; it is now 'unknown'.
 - Goodman-Bray toppling warns when the FS falls outside the method's valid range (friction ≥ 45°).
 - Rock blocks (mesh ground): a window whose ground mesh leaves blocks open is retried with more mesh points (up to 8x) before the open blocks are closed with a local plane.

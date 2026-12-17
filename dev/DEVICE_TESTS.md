@@ -44,3 +44,8 @@
 - **E3g 3D painting** (s63)
   1. Run Kinematics twice with Paint in 3D ticked (Mechanism, then Key-block class).
   2. The DB tree must have exactly one 'Kinematics blocks - <cloud>' group, and the cloud one of each of the 3 fields (Block id, Mechanism, Key-block class).
+- **E5d Stability** (s67; window moves into Kinematics in s69)
+  1. Run Kinematics, then Stability: Compute FS shows the table and the 'E5 FS' field on the cloud.
+  2. Set kh 0.1 (trend empty), Compute: FS drops and the log gives counts.
+  3. Export CSV + DXF... with only 'unstable' ticked: stability.csv has only unstable rows; stability.dxf opens in a CAD viewer with layer E5_UNSTABLE only.
+  4. Agent walk `tests/walks/walk_e5d_stability.py` (written, not run, low RAM).
