@@ -1,5 +1,26 @@
 # DSEPy-plus findings (newest § on top, simple words)
 
+## §4 Open outcrop point clouds for testing (U3, s3)
+- Big files stay outside the repo in `%LOCALAPPDATA%\claude-dsepy-chain\data\`. They are untrusted data: never run anything from them.
+
+| Dataset | Link | Licence | Source | Size / format | Points | DSE or ground truth |
+|---|---|---|---|---|---|---|
+| Ouray rock cut, Colorado (downloaded, `data\ouray\`) | https://doi.org/10.5281/zenodo.11386933 | CC BY 4.0 (Zenodo, re-shared by a third party, U17) | Wu, X. (2024) Zenodo "Case study in Ouray (Colorado, USA)"; original Lato, Kemeny, Harrap & Bevan (2013) Computers & Geosciences 50:106-114 | 172.6 MB RAR, ASCII txt inside | 1,515,722 (x y z intensity, no normals, ILRIS-3D, ~2 cm) | Yes: DSE output inside (cluster.txt with set, cluster, n, A B C D; per-set files). Compared in Riquelme et al. 2014 (C&G 68:38-52) and Wu et al. 2021 (Remote Sensing 13(15):2894, Tables 1-2). |
+| Mittagong, NSW (not downloaded: Cloudflare check, U19) | https://doi.org/10.17632/dmtmt96g4t.1 | CC BY 4.0 | Singh, S. (2020) Mendeley Data | LAS 59 MB filtered / 484 MB raw, clustered CSV, Groundtruth.csv | ? | field compass ground truth + several algorithms |
+| Riquelme lab granite blocks (not downloaded, 1.7 GB .ptx) | https://doi.org/10.5281/zenodo.6772960 | CC BY 4.0 | Riquelme, A. (2022) Zenodo | .ptx | ? | persistence test cloud |
+
+- Ouray set means from cluster.txt (normals up, weighted by points; dip direction/dip): 251/36, 178/70, 132/72, 092/56, 294/66. They are in the scanner frame; north not checked (U18).
+- `tests/synthetic.py` makes known-answer clouds: slope + 3 sets 70/180 s=2 m, 45/090 s=1.5 m, 80/300 s=3 m; wedge 60/135 + 60/225 -> trend 180, plunge 50.77 deg; toppling column with b/h < tan(psi) flag; key block of 4 planes, volume ~95 m3. Conventions checked against `stereonet.f_vnorm2clar_v02`.
+- Citations still missing a page: Hoek & Bray 1981 toppling criterion, apparent-dip formula (add before E3 uses them).
+
+## §3 CloudCompare Python runtime facts (s2, 2026-12-17)
+- Python 3.13.14 (uv build). pip refuses `--user` alone ("externally managed"); use `python.exe -m pip install --user --break-system-packages -r requirements.txt` (writes only to %APPDATA%\Python\Python313, no admin; own choice, U14). Installed: numpy 2.4.6 (bundled), scipy 1.18.1, matplotlib 3.11.2, Pillow 13.0.0, scikit-learn 1.10.0. That user folder is shared with any other Python 3.13 on the PC (the system Python 3.13 now sees them too).
+- Run a script from the command line: `CloudCompare.exe -SILENT -AUTO_SAVE OFF -O cloud.ply -PYTHON_SCRIPT script.py`. CloudCompare exits when the script ends. `sys.argv` holds only the script path, so pass inputs through env vars. Inside, `pycc.GetCmdLineInstance().clouds()[0].pc` is the cloud loaded with -O (also `meshes()`, `saveCloud`, `saveMeshes`, `importFile`, `exportEntity`). In the GUI use `pycc.GetInstance()`.
+- Cloud: `points()`, `normals()` (numpy arrays), `setNormals`, `hasNormals`, `computeNormalsWithOctree/Grids`, `orientNormalsWithMST/FM`; colours `colors()`, `setColors`, `setColor`, `setPointColor`; scalar fields `addScalarField(name)` -> index, `getScalarField(i).asArray()[:] = values`, then `computeMinAndMax()`.
+- Mesh: `ccMesh` has `addTriangle`, `setAssociatedCloud`; cccorelib has `Delaunay2dMesh`. Add to the tree: `pycc.GetInstance().addToDB(obj)`. Save: `pycc.FileIOFilter.SaveToFile(obj, path, pycc.FileIOFilter.SaveParameters())`; load: `LoadFromFile`.
+- qMeshBoolean, qCSF, qFacets, qM3C2 are NOT in pycc/cccorelib. qCSF and qM3C2 have command-line keywords (reachable only by running CloudCompare.exe as a subprocess); qFacets probably too (unchecked). qMeshBoolean: GUI only. `plugins-python\pym3c2` is built for Python 3.12 and does not load in 3.13.
+- Test bench: `tests/smoke/run_smoke.py` (headless, one smoke script per package; first run passed: 200 points, mean_z matches within 1e-4, scalar field added, .bin saved), `tests/walks/cc_walk.py` (GUI walk via pywinauto: start CloudCompare with the cloud, click the Python plugin's "Show REPL", paste the README launch line for main_gui.py; dev .venv only, `requirements-dev.txt`). The walk refuses to type while a screensaver / lock screen is active. Baseline walk not run yet: the screensaver was on for 50 min (U15).
+
 ## §2 CloudCompare 2.14.0 is installed (user, 2026-12-17)
 - Folder `C:\Program Files\CloudCompare`. Its Python: `plugins\Python\python.exe` = Python 3.13.14 (same minor
   version as our `.venv`). At first only numpy 2.4.6 + pybind11 are in it: E0 installs `requirements.txt` with

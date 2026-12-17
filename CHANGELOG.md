@@ -4,6 +4,10 @@ All notable changes to DSEPy are documented in this file.
 
 ## [Unreleased] - 1.0.4beta
 
+### Added
+
+- Test bench: headless CloudCompare smoke driver (`tests/smoke`), GUI walk helper (`tests/walks`), known-answer synthetic clouds (`tests/synthetic.py`); `requirements-dev.txt`.
+
 ### Fixed
 
 - Detect CloudCompare `pycc` point-cloud colour APIs at runtime. Facets with a
