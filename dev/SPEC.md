@@ -531,4 +531,4 @@ CloudCompare → agent walk → docs.
 - U171 (s70) Bolt design load 0.7 x yield, rows without yield not used (see dev/DESIGN_E7.md). OK?
 - U172 (s70) Bond strength / safety-factor defaults (Littlejohn & Bruce 1975 / BS 8081 / FHWA-IF-99-015 Table 6 not reachable); own choice, see DESIGN_E7.md. OK?
 - U173 (s70) Drilling limits and bolt spacing defaults (s_min 1 m, s_max 3 m), see DESIGN_E7.md. OK?
-- U174 (s70) Fourth E7a open choice, see dev/DESIGN_E7.md / s70 report.
+- U174 (s70) No per-block Goodman-Bray column from E3 yet (U166), so bolt_design.toe_bolts is only a helper. When should column toppling be wired into the Support tab?
