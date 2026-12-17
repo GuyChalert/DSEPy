@@ -105,7 +105,9 @@ def stereogram_data(res, lam=kinematics.LAMBDA_DEFAULT, lam_t=kinematics.LAMBDA_
         if b["id"] in res.get("ignored", ()):
             continue
         cls = checked.get(b["id"], {}).get("cls", "unknown")
-        normals.setdefault(cls, []).extend(f["m"] for f in kinematics.contact_faces(b))
+        m = [f["m"] for f in kinematics.contact_faces(b)]
+        if m:  # no joint face -> nothing to plot (an empty class would break f_vnorm2clar_v02)
+            normals.setdefault(cls, []).extend(m)
     blocks = {}
     for cls, m in normals.items():
         dipdir, dip = stereonet.f_vnorm2clar_v02(np.asarray(m, float))

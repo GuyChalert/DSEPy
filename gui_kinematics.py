@@ -305,9 +305,9 @@ class _KinematicsMixin:
     def _paint_kinematics(self, cloud):
         """E3g: fields + block meshes of the stored run in CloudCompare; a failure only logs (the table stays)."""
         import kinematics_cc
-        import pycc  # type: ignore
         res = self.kinematics_result
         try:
+            import pycc  # type: ignore
             group = kinematics_cc.paint(pycc, cloud, res["blocks"], res["rows"], (res.get("kb") or {}).get("checked"),
                                         res["params"]["colour_by"])
             self.log(self.tr("kinematics.painted", group=group.getName(), count=len(res["blocks"])))
