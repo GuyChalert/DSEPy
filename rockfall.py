@@ -63,42 +63,54 @@ def build_grid(V, T, cell=None):
 
 
 def _walk(grid, pxy, vxy, t_end):
-    """Yield (triangle ids, t0, t1) for the grid cells crossed by pxy + vxy t, 0 <= t <= t_end, in time order."""
+    """Grid cells crossed by pxy + vxy t, 0 <= t <= t_end, in time order: (cell ids, t0, t1) arrays.
+
+    Amanatides & Woo 1987 DDA in 2D (page not seen), vectorised: all x- and y-line crossing times at once,
+    merged by a stable sort (x first on ties, as the scalar walk of E6a). Cell id = ix * ny + iy.
+    """
     o, c, (nx, ny) = grid["origin"], grid["cell"], grid["shape"]
-    start, order = grid["start"], grid["order"]
+    none = (np.zeros(0, int), np.zeros(0), np.zeros(0))
     hi = o + c * np.array([nx, ny])
     t0 = 0.0
     for a in range(2):                                               # slab clip of the line to the grid box
         if vxy[a] == 0.0:
             if not o[a] <= pxy[a] <= hi[a]:
-                return
+                return none
         else:
             ta, tb = sorted(((o[a] - pxy[a]) / vxy[a], (hi[a] - pxy[a]) / vxy[a]))
             t0, t_end = max(t0, ta), min(t_end, tb)
     if t0 > t_end:
-        return
+        return none
     q = (pxy + vxy * t0 - o) / c
-    ix, iy = (int(min(max(np.floor(q[k]), 0), (nx, ny)[k] - 1)) for k in range(2))
-    step, t_next, dt = [0, 0], [np.inf, np.inf], [np.inf, np.inf]
-    for a, i in ((0, ix), (1, iy)):
+    i0 = [int(min(max(np.floor(q[k]), 0), (nx, ny)[k] - 1)) for k in range(2)]
+    times, axis, step = [], [], [0, 0]
+    for a in range(2):
         if vxy[a] != 0.0:
             step[a] = 1 if vxy[a] > 0 else -1
-            t_next[a] = (o[a] + (i + (step[a] > 0)) * c - pxy[a]) / vxy[a]
-            dt[a] = c / abs(vxy[a])
-    while True:
-        t1 = min(t_next[0], t_next[1], t_end)
-        k = ix * ny + iy
-        yield order[start[k]:start[k + 1]], t0, t1
-        if t1 >= t_end:
-            return
-        a = 0 if t_next[0] <= t_next[1] else 1
-        if a == 0:
-            ix += step[0]
-        else:
-            iy += step[1]
-        if not (0 <= ix < nx and 0 <= iy < ny):
-            return
-        t0, t_next[a] = t1, t_next[a] + dt[a]
+            tn = (o[a] + (i0[a] + (step[a] > 0)) * c - pxy[a]) / vxy[a]
+            dt = c / abs(vxy[a])
+            k = max(0, int(np.ceil((t_end - tn) / dt))) if tn < t_end else 0
+            tt = tn + dt * np.arange(k)
+            times.append(tt[tt < t_end])
+            axis.append(np.full(len(times[-1]), a))
+    times = np.concatenate(times) if times else np.zeros(0)
+    axis = np.concatenate(axis) if axis else np.zeros(0, int)
+    srt = np.argsort(times, kind="stable")
+    times, axis = times[srt], axis[srt]
+    ix = i0[0] + step[0] * np.concatenate([[0], np.cumsum(axis == 0)])
+    iy = i0[1] + step[1] * np.concatenate([[0], np.cumsum(axis == 1)])
+    out = np.flatnonzero((ix < 0) | (ix >= nx) | (iy < 0) | (iy >= ny))
+    n = out[0] if len(out) else len(ix)
+    tb = np.concatenate([[t0], times, [t_end]])
+    return ix[:n] * ny + iy[:n], tb[:n], tb[1:n + 1]
+
+
+def _gather(grid, cells, t0, t1):
+    """Candidate triangles of the cells (CSR gather, no Python loop) with each one's cell time window."""
+    start, order = grid["start"], grid["order"]
+    cnt = start[cells + 1] - start[cells]
+    first = np.repeat(start[cells] - np.cumsum(cnt) + cnt, cnt)
+    return order[first + np.arange(cnt.sum())], np.repeat(t0, cnt), np.repeat(t1, cnt)
 
 
 def _inside(P, A, B, C, tol=BARY_TOL):
@@ -138,24 +150,30 @@ def first_hit_parabola(p0, v0, V, T, N, d, grid, skip=-1):
     # time when z reaches zmin - 1 (larger root of the vertical motion)
     c = p0[2] - (grid["zmin"] - 1.0)
     t_end = (v0[2] + np.sqrt(max(v0[2] ** 2 + 2 * G * c, 0.0))) / G if c > 0 else 0.0
-    for tris, t0, t1 in _walk(grid, p0[:2], v0[:2], t_end):
+    cells, c0, c1 = _walk(grid, p0[:2], v0[:2], t_end)
+    j, chunk = 0, 8
+    while j < len(cells):                                            # chunks of cells, doubling (shortcut: speed)
+        tris, t0, t1 = _gather(grid, cells[j:j + chunk], c0[j:j + chunk], c1[j:j + chunk])
+        j, chunk = j + chunk, 2 * chunk
         if len(tris) == 0:
             continue
         r = _parabola_roots(p0, v0, N[tris], d[tris])
         lo = np.where(tris == skip, SKIP_T, EPS_T)[:, None]
-        slack = 1e-9 * (1.0 + t1)
-        valid = (r > lo) & (r >= t0 - slack) & (r <= t1 + slack)    # NaN compares False
+        slack = (1e-9 * (1.0 + t1))[:, None]
+        valid = (r > lo) & (r >= t0[:, None] - slack) & (r <= t1[:, None] + slack)    # NaN compares False
         if not valid.any():
             continue
+        k = np.flatnonzero(valid.any(axis=1))
+        tris, r, valid = tris[k], r[k], valid[k]
         rr = np.where(valid, r, 0.0)
         Tk = T[tris]
-        for j in range(2):
-            P = p0 + rr[:, j:j + 1] * v0 + 0.5 * rr[:, j:j + 1] ** 2 * GRAV
-            valid[:, j] &= _inside(P, V[Tk[:, 0]], V[Tk[:, 1]], V[Tk[:, 2]])
+        for jj in range(2):
+            P = p0 + rr[:, jj:jj + 1] * v0 + 0.5 * rr[:, jj:jj + 1] ** 2 * GRAV
+            valid[:, jj] &= _inside(P, V[Tk[:, 0]], V[Tk[:, 1]], V[Tk[:, 2]])
         if valid.any():
             r = np.where(valid, r, np.inf)
-            i, j = np.unravel_index(np.argmin(r), r.shape)
-            return float(r[i, j]), int(tris[i])
+            i, jj = np.unravel_index(np.argmin(r), r.shape)
+            return float(r[i, jj]), int(tris[i])
     return None
 
 
@@ -179,7 +197,7 @@ def ray_mesh_hits(origins, dirs, V, T, grid, t_max=np.inf):
     """First hit of each ray origins[i] + t dirs[i], 0 <= t <= t_max: t (k,) (inf = none), tri (k,) (-1 = none).
 
     Möller & Trumbore 1997 (page not seen) per grid cell along the ray's xy path. t is in units of |dirs|.
-    shortcut: Python loop over rays (numpy per cell); batch the rays when E6b timing needs it.
+    shortcut: Python loop over rays (numpy per cell); vertical rays in bulk use _height_above.
     """
     O = np.atleast_2d(np.asarray(origins, float))
     D = np.atleast_2d(np.asarray(dirs, float))
@@ -193,7 +211,9 @@ def ray_mesh_hits(origins, dirs, V, T, grid, t_max=np.inf):
         t_end = min(t_max, tz)
         if not np.isfinite(t_end) and u[0] == u[1] == 0:
             continue
-        for tris, t0, t1 in _walk(grid, o[:2], u[:2], t_end):
+        cells, c0, c1 = _walk(grid, o[:2], u[:2], t_end)
+        for k, t0, t1 in zip(cells, c0, c1):
+            tris = grid["order"][grid["start"][k]:grid["start"][k + 1]]
             if len(tris) == 0:
                 continue
             Tk = T[tris]
@@ -298,3 +318,378 @@ def simulate_flight(p0, v0, w0, V, T, N, d, grid, Rn, Rt, r, M, I=None, law="pb1
             status = "slide"
             break
     return dict(path=np.array(rows), events=events, status=status, tri=tri)
+
+
+# ====================================================================== E6b: sliding, randomness, outputs
+# Defaults (DESIGN_E6 §2.5-2.7, own choices to confirm U60; [RF3-LM] gives no thresholds). Saved with results.
+PARAMS_DEFAULT = dict(law="pb1989", runs=100, v_slide=0.5, v_stop=0.1, max_impacts=500, max_edges=2000,
+                      t_max=600.0, dt_slide=0.25, jitter=True)
+# Rn, Rt (sd) from RocFall 2D help "Coefficient of Restitution Table" (web, read 2026-12-17), which quotes Hoek
+# (unpublished notes), Pfeiffer & Bowen 1989 and Robotham et al. 1995; sd 0.04 of the Hoek rows applied by us.
+# phi 30 deg = [RF3-V] p. 15; phi_sd 0 and theta_r 0 deg (roughness tilt off) are own defaults (U60).
+MATERIALS_DEFAULT = {name: dict(Rn=rn, Rn_sd=rns, Rt=rt, Rt_sd=rts, phi=30.0, phi_sd=0.0, theta_r=0.0)
+                     for name, rn, rns, rt, rts in [
+                         ("clean hard bedrock", 0.53, 0.04, 0.99, 0.04),
+                         ("bedrock outcrop", 0.35, 0.04, 0.85, 0.04),
+                         ("talus cover", 0.32, 0.04, 0.82, 0.04),
+                         ("talus with vegetation", 0.32, 0.04, 0.80, 0.04),
+                         ("soft soil, some vegetation", 0.30, 0.04, 0.80, 0.04),
+                         ("asphalt road", 0.40, 0.04, 0.90, 0.04),
+                         ("limestone face", 0.315, 0.064, 0.712, 0.116),
+                         ("vegetated limestone scree", 0.251, 0.029, 0.489, 0.141)]}
+DEFAULT_MATERIAL = "bedrock outcrop"                                 # DESIGN_E6 §2.7
+
+
+def edge_adjacency(T):
+    """(m,3) neighbour triangle across edge e (e = vertices (e, e+1 mod 3)), -1 = border (sorted edge keys).
+
+    shortcut: a non-manifold edge (3+ triangles) links only consecutive pairs; fine for 2.5D ground meshes.
+    """
+    T = np.asarray(T, int)
+    m = len(T)
+    a, b = T, np.roll(T, -1, axis=1)
+    key = np.minimum(a, b).astype(np.int64) * (int(T.max()) + 1) + np.maximum(a, b)
+    key = key.ravel()
+    srt = np.argsort(key, kind="stable")
+    same = np.flatnonzero(key[srt][1:] == key[srt][:-1])
+    adj = np.full(3 * m, -1)
+    adj[srt[same]] = srt[same + 1] // 3
+    adj[srt[same + 1]] = srt[same] // 3
+    return adj.reshape(m, 3)
+
+
+def make_mesh(V, T, mat=None, cell=None):
+    """Mesh dict for the simulation: V, T, N, d, grid, adj, mat (per-triangle material index, default 0),
+    EM (m,3,3) in-plane unit normal of edge e pointing into the triangle and EC (m,3) = EM.(edge start), so
+    EM.p - EC >= 0 inside (precomputed: per-step np.cross was half the sliding time)."""
+    V, T = np.asarray(V, float), np.asarray(T, int)
+    N, d = triangle_normals(V, T)
+    P = V[T]
+    EM = np.cross(N[:, None, :], np.roll(P, -1, axis=1) - P)
+    EM /= np.linalg.norm(EM, axis=2, keepdims=True)
+    flip = np.einsum("kej,kej->ke", EM, np.roll(P, -2, axis=1) - P) < 0
+    EM[flip] *= -1
+    return dict(V=V, T=T, N=N, d=d, grid=build_grid(V, T, cell), adj=edge_adjacency(T), EM=EM,
+                EC=np.einsum("kej,kej->ke", EM, P),
+                mat=np.zeros(len(T), int) if mat is None else np.asarray(mat, int))
+
+
+def slide(p, v, tri, mesh, mu, v_stop=0.1, dt_max=0.25):
+    """One sliding step on triangle `tri` ([RF3-LM] §3 p. 6, "pseudo-sliding": spin unchanged).
+
+    Friction ([RF3-LM] eqs. 3.1-3.3): F = -mu N v_hat, mu = tan(phi), N = M g cos(beta); with gravity in the
+    plane (eqs. 3.4-3.6) a = g_t - mu |g.n| d, d = v_hat at the step start (from rest: d = downslope).
+    Motion eqs. 3.7-3.8: p(t) = p + v t + 1/2 a t2, v(t) = v + a t (a constant on one triangle).
+    The step ends at the first of: an edge (closed-form quadratic per edge), the speed along d reaching 0
+    (friction then flips; that part of v is removed), dt_max (friction direction re-aimed; own choice 0.25 s,
+    U60). Stop: |v| <= v_stop and tan(beta) <= mu (DESIGN_E6 §2.5, own rule U60).
+    Returns (p, v, t, event, next_tri): event "stop" / "slide" (still on tri) / "edge" (next_tri, -1 = border).
+    """
+    n = mesh["N"][tri]
+    p = p - (n @ p + mesh["d"][tri]) * n                             # stay on the plane
+    v = v - (v @ n) * n
+    gn = GRAV @ n                                                    # < 0
+    gt = GRAV - gn * n
+    s, sg = float(np.linalg.norm(v)), float(np.linalg.norm(gt))
+    if s <= v_stop and sg <= -mu * gn:
+        return p, np.zeros(3), 0.0, "stop", tri
+    d = v / s if s > 0 else gt / sg
+    a = gt + mu * gn * d                                             # [RF3-LM] eqs. 3.3-3.6 per unit mass
+    ad = a @ d
+    t_zero = -s / ad if ad < 0 else np.inf
+    t_best, e_best = min(t_zero, dt_max), -1
+    EM = mesh["EM"][tri]
+    qa, qb, qc = 0.5 * (EM @ a), EM @ v, EM @ p - mesh["EC"][tri]   # h_e(t) = qc + qb t + qa t2 (>= 0 inside)
+    for e in range(3):                                               # exit time through each edge
+        if abs(qa[e]) < 1e-15:
+            roots = (-qc[e] / qb[e],) if qb[e] != 0 else ()
+        else:
+            disc = qb[e] * qb[e] - 4 * qa[e] * qc[e]
+            if disc < 0:
+                continue
+            sq = disc ** 0.5
+            roots = ((-qb[e] - sq) / (2 * qa[e]), (-qb[e] + sq) / (2 * qa[e]))
+        for t in roots:
+            if 1e-12 < t < t_best and qb[e] + 2 * qa[e] * t < 0:     # leaving through this edge
+                t_best, e_best = t, e
+    t = t_best
+    p, v = p + v * t + 0.5 * a * t * t, v + a * t                    # [RF3-LM] eqs. 3.7-3.8
+    if e_best >= 0:
+        return p, v, t, "edge", int(mesh["adj"][tri, e_best])
+    if t == t_zero:
+        v = v - (v @ d) * d
+    return p, v, t, "slide", tri
+
+
+def tilt_normal(n, v, theta_r_deg, rng, tries=10):
+    """Slope roughness: n tilted by |N(0, theta_r)| about a uniform azimuth, redrawn while v.n' >= 0 (max 10
+    tries, then n). RocFall 2D / CRSP slope-roughness idea (page not seen), DESIGN_E6 §2.6, own rule U60.
+    theta_r = 0 returns n and draws nothing."""
+    if theta_r_deg <= 0:
+        return n
+    a = np.array([1.0, 0, 0]) if abs(n[0]) < 0.9 else np.array([0, 1.0, 0])
+    e1 = np.cross(n, a)
+    e1 /= np.linalg.norm(e1)
+    e2 = np.cross(n, e1)
+    for _ in range(tries):
+        th, az = np.radians(abs(rng.normal(0.0, theta_r_deg))), rng.uniform(0, 2 * np.pi)
+        n2 = np.cos(th) * n + np.sin(th) * (np.cos(az) * e1 + np.sin(az) * e2)
+        if v @ n2 < 0:
+            return n2
+    return n
+
+
+def _truncnorm(rng, mean, sd, lo, hi):
+    """Normal draw truncated at +-3 sd (redraw), then clipped to [lo, hi] ([VOL] §4.3.4 p. 2628; DESIGN_E6 §2.6)."""
+    z = rng.standard_normal()
+    while abs(z) > 3:
+        z = rng.standard_normal()
+    return float(np.clip(mean + sd * z, lo, hi))
+
+
+def draw_materials(materials, rng):
+    """Per-run Rn, Rt, mu, theta_r arrays (one entry per material), drawn once per run (DESIGN_E6 §2.6)."""
+    out = np.array([[_truncnorm(rng, m["Rn"], m["Rn_sd"], 0, 1), _truncnorm(rng, m["Rt"], m["Rt_sd"], 0, 1),
+                     _truncnorm(rng, m["phi"], m["phi_sd"], 0, 89), m["theta_r"]] for m in materials])
+    return dict(Rn=out[:, 0], Rt=out[:, 1], phi=out[:, 2], mu=np.tan(np.radians(out[:, 2])), theta_r=out[:, 3])
+
+
+def start_point(c, mesh, k=8):
+    """Ground point nearest to c (U61): among the k triangles with the nearest centroids, the foot of the
+    perpendicular from c when it falls inside the triangle (shortest), else the nearest centroid. -> (p, tri)."""
+    from scipy.spatial import cKDTree
+    if "ctree" not in mesh:
+        mesh["ctree"] = cKDTree(mesh["V"][mesh["T"]].mean(axis=1))
+    c = np.asarray(c, float)
+    _, idx = mesh["ctree"].query(c, k=min(k, len(mesh["T"])))
+    idx = np.atleast_1d(idx)
+    N, P = mesh["N"][idx], mesh["V"][mesh["T"][idx]]
+    dist = N @ c + mesh["d"][idx]
+    Q = c - dist[:, None] * N
+    ok = _inside(Q, P[:, 0], P[:, 1], P[:, 2])
+    if ok.any():
+        j = np.flatnonzero(ok)[np.argmin(np.abs(dist[ok]))]
+        return Q[j], int(idx[j])
+    return P[0].mean(axis=0), int(idx[0])
+
+
+def simulate_run(p0, tri0, src, mesh, mats, params, rng, v0=(0, 0, 0), w0=(0, 0, 0)):
+    """One lumped-mass run: slide from p0 on tri0 (start from rest, U61), flights, impacts, sliding, stop.
+
+    Flight [RF3-LM] eqs. 1.1-1.2 p. 4 (first_hit_parabola); impact eq. 2.1a / 2.1b (`impact`) on the normal
+    tilted by `tilt_normal`; outgoing v.n < v_slide -> slide with v projected on the plane (DESIGN_E6 §2.5);
+    a graze (v.n >= 0) slides too. Edge crossing while sliding: v.n_next > v_slide -> takeoff (flight),
+    else v projected on the next plane (normal part lost; own choice U129: the design said "takeoff" on
+    every convex edge, which makes a tiny impact at every mesh edge of a smooth convex slope).
+    path columns: t, x, y, z, vx, vy, vz, wx, wy, wz, KE (incl. rotation), PE (J); events per row:
+    start / flight (samples every min(0.25 s, grid cell / v_xy)) / impact / rebound / slide / takeoff / stop.
+    """
+    M, r, I = src["M"], src["r"], src["I"]
+    V, T, N, d, grid, adj, matid = (mesh[k] for k in ("V", "T", "N", "d", "grid", "adj", "mat"))
+    p, v, w = np.array(p0, float), np.array(v0, float), np.array(w0, float)
+    tri, state, t_tot, rows, events = int(tri0), "slide", 0.0, [], []
+    n_imp = n_edge = 0
+
+    def rec(ev):
+        rows.append([t_tot, *p, *v, *w, *energy(p[2], v, w, M, I)])
+        events.append(ev)
+
+    rec("start")
+    status = "max_steps"
+    while t_tot < params["t_max"]:
+        k = matid[tri]
+        if state == "flight":
+            hit = first_hit_parabola(p, v, V, T, N, d, grid, skip=tri)
+            if hit is None:
+                status = "left_mesh"
+                break
+            t, tri = hit
+            vxy = np.hypot(v[0], v[1])
+            dts = min(0.25, grid["cell"] / vxy) if vxy > 0 else 0.25
+            p1, v1, t1 = p, v, t_tot
+            for ts in np.arange(dts, t, dts)[:400]:
+                p, v, t_tot = p1 + v1 * ts + 0.5 * ts * ts * GRAV, v1 + GRAV * ts, t1 + ts
+                rec("flight")
+            p, v, t_tot = p1 + v1 * t + 0.5 * t * t * GRAV, v1 + GRAV * t, t1 + t   # [RF3-LM] eqs. 1.1-1.2
+            rec("impact")
+            n, k = N[tri], matid[tri]
+            if v @ n < 0:
+                v, w = impact(v, w, tilt_normal(n, v, mats["theta_r"][k], rng), mats["Rn"][k], mats["Rt"][k],
+                              r, M, I, params["law"])
+                rec("rebound")
+                n_imp += 1
+                if n_imp >= params["max_impacts"]:
+                    break
+                if v @ n >= params["v_slide"]:
+                    continue
+            v, state = v - (v @ n) * n, "slide"
+            continue
+        p, v, t, ev, nxt = slide(p, v, tri, mesh, mats["mu"][k], params["v_stop"], params["dt_slide"])
+        t_tot += t
+        if ev == "stop":
+            rec("stop")
+            status = "stopped"
+            break
+        rec("slide")
+        if ev == "edge":
+            if nxt < 0:
+                status = "left_mesh"
+                break
+            n_edge += 1
+            if n_edge >= params["max_edges"]:
+                break
+            vn = v @ N[nxt]
+            if vn > params["v_slide"]:
+                state = "flight"
+                rec("takeoff")
+            else:
+                v, tri = v - vn * N[nxt], nxt
+    return dict(path=np.array(rows), events=events, status=status, n_impacts=n_imp, n_edges=n_edge)
+
+
+def _height_above(P, mesh):
+    """Vertical distance (m) from points P (k,3) down to the first triangle below (NaN = none); vectorised
+    Möller-Trumbore over the candidates of each point's grid cell (vertical ray = one cell)."""
+    grid = mesh["grid"]
+    nx, ny = grid["shape"]
+    q = np.floor((P[:, :2] - grid["origin"]) / grid["cell"]).astype(int)
+    inside = (q[:, 0] >= 0) & (q[:, 0] < nx) & (q[:, 1] >= 0) & (q[:, 1] < ny)
+    h = np.full(len(P), np.inf)
+    idx = np.flatnonzero(inside)
+    tris, pid, _ = _gather(grid, q[idx, 0] * ny + q[idx, 1], idx, idx)
+    if len(tris):
+        Tk = mesh["T"][tris]
+        V = mesh["V"]
+        t = _ray_tris(P[pid], np.array([0.0, 0, -1]), V[Tk[:, 0]], V[Tk[:, 1]], V[Tk[:, 2]])
+        np.minimum.at(h, pid.astype(int), t)
+    h[~np.isfinite(h)] = np.nan
+    return h
+
+
+def sources_from_blocks(blocks, rows=None, gamma=27.0, include=()):
+    """Rockfall sources from E3 blocks (dicts with id, volume m3, centroid) and their Kinematics / E5 rows.
+
+    Kept: blocks whose row is not ignored and has a mechanism other than stable / error, or an E5 status
+    unstable / marginal, plus ids in `include` (user ticks); rows=None keeps all (DESIGN_E6 §4).
+    M = gamma / g * Vol (gamma 27 kN/m3, U44/U61, U116 to confirm; g 9.81), r = (3 Vol / 4 pi)^(1/3),
+    I = 2/5 M r2 ([RF3-LM] p. 6). Returns dicts id, kind ("E3" / "E5" / block's own kind), p0, vol, M, r, I.
+    """
+    by_id = {rw["id"]: rw for rw in rows} if rows is not None else None
+    out = []
+    for b in blocks:
+        rw = by_id.get(b["id"], {}) if by_id is not None else None
+        keep = rw is None or b["id"] in include or (not rw.get("ignore") and (
+            rw.get("mechanism") not in (None, "stable", "error") or rw.get("status") in ("unstable", "marginal")))
+        if not keep:
+            continue
+        vol = float(b["volume"])
+        M = gamma * 1000.0 / G * vol
+        r = (3 * vol / (4 * np.pi)) ** (1 / 3)
+        kind = b.get("kind") or ("E5" if rw and rw.get("status") else "E3")
+        out.append(dict(id=b["id"], kind=kind, p0=np.asarray(b["centroid"], float), vol=vol, M=M, r=r,
+                        I=0.4 * M * r * r))
+    return out
+
+
+def simulate(sources, mesh, materials=None, params=None, seed=0, progress=None):
+    """All runs of all sources. Each run has its own generator default_rng([seed, source index, run]), so any
+    run is repeatable alone (same path to the last bit). Start: ground point nearest the source centroid
+    (U61), jittered by U(0, r) in the slope plane (DESIGN_E6 §2.6), from rest. progress(pct, text) returning
+    False cancels (runs done so far are returned). Returns one dict per run (see run_summary)."""
+    params = {**PARAMS_DEFAULT, **(params or {})}
+    materials = materials or [MATERIALS_DEFAULT[DEFAULT_MATERIAL]]
+    runs, total = [], len(sources) * params["runs"]
+    for i, src in enumerate(sources):
+        p_c, tri_c = start_point(src["p0"], mesh)
+        for k in range(params["runs"]):
+            rng = np.random.default_rng([seed, i, k])
+            mats = draw_materials(materials, rng)
+            p, tri = p_c, tri_c
+            if params["jitter"]:
+                n = mesh["N"][tri]
+                u = rng.normal(size=3)
+                u -= (u @ n) * n
+                p, tri = start_point(p_c + rng.uniform(0, src["r"]) * u / np.linalg.norm(u), mesh)
+            out = simulate_run(p, tri, src, mesh, mats, params, rng)
+            m0 = mesh["mat"][tri]
+            out.update(source_id=src["id"], kind=src.get("kind", "user"), run=k, seed=seed, Rn=mats["Rn"][m0],
+                       Rt=mats["Rt"][m0], phi_deg=mats["phi"][m0], M=src["M"])
+            runs.append(run_summary(out, mesh))
+            if progress and progress(100.0 * len(runs) / total, f"run {len(runs)} / {total}") is False:
+                return runs
+    return runs
+
+
+def run_summary(out, mesh):
+    """Adds h (m above ground per path row, 0 off flight), stop xyz, runout_m (xy start -> end), t_end_s,
+    max_E_kJ, max_h_m, max_v_ms to a run dict."""
+    P, ev = out["path"], np.array(out["events"])
+    fl = np.isin(ev, ("flight", "takeoff", "rebound"))
+    h = np.zeros(len(P))
+    if fl.any():
+        h[fl] = np.nan_to_num(_height_above(P[fl, 1:4], mesh))
+    out.update(h=h, stop=P[-1, 1:4].copy(), runout_m=float(np.hypot(*(P[-1, 1:3] - P[0, 1:3]))),
+               t_end_s=float(P[-1, 0]), max_E_kJ=float(P[:, 10].max() / 1000), max_h_m=float(h.max()),
+               max_v_ms=float(np.linalg.norm(P[:, 4:7], axis=1).max()))
+    return out
+
+
+def cell_stats(runs, mesh, c_stat=1.0):
+    """Per xy cell of c_stat (1 m default, own choice U61) on the mesh footprint (STONE outputs, Guzzetti 2002,
+    abstract only): count = runs whose path enters the cell (once per run), E_max kJ (KE incl. rotation),
+    h_max m (height above ground). Paths are densified to c_stat / 2 steps, E and h linear in between.
+    Cell (i, j) holds origin + c_stat * ([i, j], [i+1, j+1])."""
+    origin = mesh["V"][:, :2].min(axis=0)
+    nx, ny = (np.floor((mesh["V"][:, :2].max(axis=0) - origin) / c_stat).astype(int) + 1)
+    count, E, H = np.zeros(nx * ny, int), np.zeros(nx * ny), np.zeros(nx * ny)
+    for rn in runs:
+        P = rn["path"]
+        X = np.column_stack([P[:, 1:3], P[:, 10] / 1000, rn["h"]])
+        seg = np.hypot(*np.diff(X[:, :2], axis=0).T)
+        k = np.maximum(1, np.ceil(seg / (0.5 * c_stat)).astype(int))
+        j = np.repeat(np.arange(len(seg)), k)
+        f = (np.arange(k.sum()) - np.repeat(np.cumsum(k) - k, k)) / np.repeat(k, k)
+        D = np.vstack([X[j] + f[:, None] * (X[j + 1] - X[j]), X[-1:]])
+        q = np.floor((D[:, :2] - origin) / c_stat).astype(int)
+        ok = (q[:, 0] >= 0) & (q[:, 0] < nx) & (q[:, 1] >= 0) & (q[:, 1] < ny)
+        cid = q[ok, 0] * ny + q[ok, 1]
+        count[np.unique(cid)] += 1
+        np.maximum.at(E, cid, D[ok, 2])
+        np.maximum.at(H, cid, D[ok, 3])
+    return dict(origin=origin, cell=float(c_stat), shape=(int(nx), int(ny)), count=count.reshape(nx, ny),
+                E_max=E.reshape(nx, ny), h_max=H.reshape(nx, ny))
+
+
+RUN_COLUMNS = ["source_id", "kind", "run", "seed", "Rn", "Rt", "phi_deg", "stop_x", "stop_y", "stop_z", "status",
+               "runout_m", "n_impacts", "t_end_s", "max_E_kJ", "max_h_m", "max_v_ms"]
+PATH_COLUMNS = ["run", "t", "x", "y", "z", "vx", "vy", "vz", "E_kJ", "event"]
+
+
+def write_rockfall_csv(out_dir, runs, params=None, materials=None):
+    """Per source: rockfall_<id>.csv (one row per run, RUN_COLUMNS, DESIGN_E6 §5) and rockfall_<id>_paths.csv
+    (PATH_COLUMNS, E = KE incl. rotation + PE); plus rockfall_params.json (params and materials used, U60).
+    Floats written with repr (round-trip exact). Returns the list of paths."""
+    import csv
+    import json
+    import os
+    paths = []
+    for sid in dict.fromkeys(rn["source_id"] for rn in runs):
+        sel = [rn for rn in runs if rn["source_id"] == sid]
+        p1 = os.path.join(out_dir, f"rockfall_{sid}.csv")
+        p2 = os.path.join(out_dir, f"rockfall_{sid}_paths.csv")
+        with open(p1, "w", newline="", encoding="utf-8") as f1, open(p2, "w", newline="", encoding="utf-8") as f2:
+            w1, w2 = csv.writer(f1), csv.writer(f2)
+            w1.writerow(RUN_COLUMNS)
+            w2.writerow(PATH_COLUMNS)
+            for rn in sel:
+                row = {**rn, "stop_x": rn["stop"][0], "stop_y": rn["stop"][1], "stop_z": rn["stop"][2]}
+                w1.writerow([repr(float(row[c])) if isinstance(row[c], (float, np.floating)) else row[c]
+                             for c in RUN_COLUMNS])
+                for P, ev in zip(rn["path"], rn["events"]):
+                    w2.writerow([rn["run"], *(repr(float(x)) for x in (*P[:7], (P[10] + P[11]) / 1000)), ev])
+        paths += [p1, p2]
+    p3 = os.path.join(out_dir, "rockfall_params.json")
+    with open(p3, "w", encoding="utf-8") as f:
+        json.dump(dict(params={**PARAMS_DEFAULT, **(params or {})},
+                       materials=materials or [MATERIALS_DEFAULT[DEFAULT_MATERIAL]]), f, indent=1)
+    return paths + [p3]
