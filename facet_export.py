@@ -17,7 +17,7 @@ import csv
 import os
 
 import numpy as np
-from scipy.spatial import ConvexHull, Delaunay, QhullError
+from scipy.spatial import ConvexHull, Delaunay, QhullError, cKDTree
 from scipy.spatial.distance import pdist
 
 # Edge trimming: a triangle is dropped when its longest edge > EDGE_K x point spacing, with spacing =
@@ -29,7 +29,17 @@ from scipy.spatial.distance import pdist
 # only 23-28 % of the area, so it is not used.
 EDGE_K = 3.0
 
+# Roughness columns (user answers U6/U23, dev/DESIGN_U8.md 3).
+MEDIAN_K = 9  # own choice (to confirm, U87): noise filter = median of the plane distances over each point's
+#               MEDIAN_K nearest points, the 3D analogue of the 3-5 sample median filter that removed range noise
+#               without smoothing the shape (Poropat 2008, SHIRMS, sect. 4.2, Tables 1-2, PDF pp. 9-11)
+PROFILE_STEP_K = 2.0  # own choice (to confirm, U88): Z2 profile step = PROFILE_STEP_K x median point spacing
+BARTON_K01, BARTON_K1 = 400.0, 450.0  # JRC ~ k a / L at L = 0.1 m and 1 m (Barton & Bandis 2017, ISRM book
+#   "Rock Mechanics and Engineering" vol. 1, Feng ed.; same chart: Barton 1982 in Hoek PRE "Shear strength of
+#   rock discontinuities" Fig. 6 p. 8, PDF p. 82, read on the page: JRC 0.5 at 10 m <-> a 10 mm, k ~ 500)
+
 CSV_COLUMNS = ["set", "facet", "n_points", "dip", "dip_dir", "area_m2", "roughness_std_m", "roughness_p2v_m",
+               "roughness_p2v_nc_m", "jrc_barton_al", "z2_dip", "jrc_z2_dip",
                "L_max_m", "L_strike_m", "L_dip_m", "cx", "cy", "cz", "file", "layer", "status"]
 
 
@@ -92,23 +102,79 @@ def strike_dip_vectors(dip, dip_dir):
     return strike, down
 
 
+def jrc_barton_amplitude(a, L):
+    """JRC by Barton's straight-edge amplitude / length route (Barton 1982 chart, Hoek PRE "Shear strength of
+    rock discontinuities" Fig. 6 p. 8): JRC = k(L) a / L, a = max amplitude, L = profile length (same unit).
+    k(L) = 450 (L / 1 m)^log10(450/400) through the printed k = 400 at 0.1 m and 450 at 1 m (BARTON_K01/K1);
+    chart lines are straight and parallel in log-log, so this power law is the chart itself.
+    shortcut: L clipped to the chart range 0.1-10 m for k, JRC not capped; a field profile beyond 10 m
+    needs a scale study."""
+    if not L > 0:
+        return float("nan")
+    k = BARTON_K1 * np.clip(L, 0.1, 10.0) ** np.log10(BARTON_K1 / BARTON_K01)
+    return float(k * a / L)
+
+
+def z2_profile(heights, dx):
+    """Z2 = sqrt( sum (y_i+1 - y_i)^2 / (M dx^2) ), RMS of the profile slopes at a fixed step dx
+    (Tse & Cruden 1979 via Poropat 2008 eq. 6-7 p. 2 and He et al. 2024 eq. 14). NaN-separated runs allowed."""
+    d = np.diff(np.asarray(heights, float), axis=-1).ravel() / dx
+    d = d[np.isfinite(d)]
+    return float(np.sqrt(np.mean(d ** 2))) if len(d) else float("nan")
+
+
+def jrc_tse_cruden(z2):
+    """JRC = 32.2 + 32.47 log10(Z2) (Tse & Cruden 1979, fitted on the 10 Barton profiles at 1.27 mm step on
+    2.5x enlarged profiles: Nikiema et al. 2024, EUROENGEO, Table 1 p. 3; Poropat 2008 eq. 6 p. 2).
+    Clipped at 0 (Z2 < 0.1 gives a negative value; a flat facet gives 0). Point-cloud steps are mm-cm, far
+    above the fit step; Z2 falls with the step (Yu & Vayssade 1991), so this JRC is a lower estimate."""
+    if not np.isfinite(z2):
+        return float("nan")
+    return float(max(0.0, 32.2 + 32.47 * np.log10(z2))) if z2 > 0 else 0.0
+
+
+def _roughness(points, dist, strike, down):
+    """Noise-corrected peak-to-valley and Z2 of the profiles along dip (dict of CSV columns)."""
+    k = min(MEDIAN_K, len(points))
+    nn, idx = cKDTree(points).query(points, k)
+    smooth = np.median(dist[idx], axis=1)
+    step = PROFILE_STEP_K * float(np.median(nn[:, 1])) if k > 1 else 0.0
+    z2 = float("nan")
+    if step > 0:
+        # grid cells step x step in (strike, dip); one profile per strike column, cell value = mean height
+        i = np.floor((points @ strike - (points @ strike).min()) / step).astype(int)
+        j = np.floor((points @ down - (points @ down).min()) / step).astype(int)
+        cell = i * (j.max() + 1) + j
+        n = np.bincount(cell, minlength=(i.max() + 1) * (j.max() + 1))
+        with np.errstate(invalid="ignore", divide="ignore"):
+            grid = np.bincount(cell, smooth, minlength=len(n)) / n
+        z2 = z2_profile(grid.reshape(i.max() + 1, j.max() + 1), step)
+    return {"roughness_p2v_nc_m": float(np.ptp(smooth)), "z2_dip": z2, "jrc_z2_dip": jrc_tse_cruden(z2)}
+
+
 def facet_metrics(points, dip, dip_dir, vertices, triangles):
     """E1 metrics of one facet (dict with the CSV column names, without set / facet / file).
 
     dip, dip_dir: DSEPy's values, copied (not recomputed). area_m2: sum of the mesh triangle areas.
     Roughness (own choice, to confirm, U6): std (ddof 0) and peak-to-valley of the point distances to
-    the facet's least-squares plane. L_strike / L_dip: extents of the points along the strike and
+    the facet's least-squares plane. U6/U23 adds: roughness_p2v_nc_m = peak-to-valley after the MEDIAN_K
+    median filter; jrc_barton_al = jrc_barton_amplitude(p2v_nc, L_dip) (own choice, to confirm U87: amplitude
+    over the dip length, the sliding direction); z2_dip / jrc_z2_dip = Z2 of the profiles along dip (grid step
+    PROFILE_STEP_K x spacing) and jrc_tse_cruden. L_strike / L_dip: extents of the points along the strike and
     down-dip directions of the DSEPy plane. L_max: max Feret length.
     """
     points = np.asarray(points, float)
     c, n = best_fit_plane(points)
     dist = (points - c) @ n
     s, d = strike_dip_vectors(dip, dip_dir)
+    rough = _roughness(points, dist, s, d)
+    L_dip = float(np.ptp(points @ d))
+    rough["jrc_barton_al"] = jrc_barton_amplitude(rough["roughness_p2v_nc_m"], L_dip)
     return {"n_points": len(points), "dip": float(dip), "dip_dir": float(dip_dir),
             "area_m2": float(triangle_areas(vertices, triangles).sum()),
-            "roughness_std_m": float(dist.std()), "roughness_p2v_m": float(np.ptp(dist)),
+            "roughness_std_m": float(dist.std()), "roughness_p2v_m": float(np.ptp(dist)), **rough,
             "L_max_m": max_feret(points), "L_strike_m": float(np.ptp(points @ s)),
-            "L_dip_m": float(np.ptp(points @ d)),
+            "L_dip_m": L_dip,
             "cx": float(c[0]), "cy": float(c[1]), "cz": float(c[2])}
 
 
@@ -130,6 +196,8 @@ def write_facet_dxf(path, items):
         doc.layers.add(layer)
         xd = []
         for key, val in xdata.items():
+            if not isinstance(val, str) and not np.isfinite(val):
+                continue  # NaN (e.g. Z2 of a facet too small for one profile step) is left out of XDATA
             xd += [(1000, f"{key}={val}")] if isinstance(val, str) else [(1000, key), (1040, float(val))]
         vertices = np.asarray(vertices, float)
         for i, t in enumerate(np.asarray(triangles, int)):
