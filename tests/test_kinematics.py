@@ -8,7 +8,7 @@ import pytest
 
 import kinematics as k
 from rock_blocks import GROUND, convex_from_halfspaces, fuse_pieces
-from tests.synthetic import key_block, planar_block, toppling_column, wedge_block
+from tests.synthetic import key_block, plane_normal, planar_block, toppling_column, wedge_block
 from tests.test_rock_blocks import block_from_generator
 
 
@@ -148,7 +148,8 @@ def test_markland_limits():
     assert k.markland_wedge((70, 180), a, b, pl - 0.1) and not k.markland_wedge((70, 180), a, b, pl + 0.1)
     assert k.markland_wedge((pl + 0.1, 180), a, b, 30) and not k.markland_wedge((pl - 0.1, 180), a, b, 30)
     assert k.flexural_toppling(f, (60.1, 0), 30) and not k.flexural_toppling(f, (59.9, 0), 30)  # slip limit
-    assert k.flexural_toppling(f, (70, 19.9), 30) and not k.flexural_toppling(f, (70, 20.1), 30)  # lateral
+    assert k.flexural_toppling(f, (70, 19.9), 30, 20) and not k.flexural_toppling(f, (70, 20.1), 30, 20)  # lateral
+    assert k.flexural_toppling(f, (70, 9.9), 30) and not k.flexural_toppling(f, (70, 10.1), 30)  # default 10 (U38)
     assert abs(k.apparent_dip(60, 180, 180) - 60) < 1e-12 and abs(k.apparent_dip(60, 180, 90)) < 1e-9
 
 
@@ -178,3 +179,57 @@ def test_removable_raises_on_lp_failure(monkeypatch):
     monkeypatch.setattr(k, "linprog", lambda *a, **kw: type("R", (), {"status": 4, "message": "numerical"})())
     with pytest.raises(RuntimeError):
         k.removable(blk)
+
+
+# ------------------------------------------------------------------ s29: wedge tipping (U53), defaults (U38, U44)
+def corner_box(b, h, w=1.0, theta=10.0):
+    """DESIGN_E3 3.4 hand example: base A dip 30/180 (label 0), face B perpendicular to A, its normal A's strike
+    turned theta about m_A (label 1); box 0 <= e1 <= w, 0 <= e2 <= b, 0 <= e3 <= h, e1 = m_B, e3 = m_A."""
+    mA = plane_normal(30.0, 180.0)
+    t = np.radians(theta)
+    e1 = np.cos(t) * np.array([1.0, 0, 0]) + np.sin(t) * np.cross(mA, [1.0, 0, 0])
+    e2 = np.cross(mA, e1)
+    H = [[*-mA, 0], [*-e1, 0], [*mA, -h], [*e1, -w], [*e2, -b], [*-e2, 0]]
+    return hs_block(H, [0, 1] + [GROUND] * 4)
+
+
+def test_wedge_tipping_hand_example():
+    """DESIGN_E3 3.4: double-face mode, N_A = 0.8660, N_B = 0.0868, D = 0.4924 per unit weight (1e-4);
+    tips iff b/h < 0.4924 / 0.8660 = 0.5686; slides iff phi < 27.33 deg."""
+    blk = corner_box(1.0, 2.0)
+    r = k.block_mechanism(blk, (0.0, 0.0, -1.0), default=(30.0, 0.0))
+    m = r["mode"]
+    assert m["mode"] == "double" and m["n_valid"] == 1
+    assert np.allclose(sorted(m["N"]), [0.0868241, 0.8660254], atol=1e-4) and abs(m["D"] - 0.4924039) < 1e-4
+    assert k.tipping_check(blk) and r["mechanism"] == "toppling"
+    assert k.block_mechanism(blk, default=(25.0, 0.0))["mechanism"] == "sliding+toppling"
+    blk = corner_box(1.2, 2.0)
+    assert not k.tipping_check(blk)
+    assert k.block_mechanism(blk, default=(30.0, 0.0))["mechanism"] == "stable"
+    assert k.block_mechanism(blk, default=(25.0, 0.0))["mechanism"] == "wedge"
+    assert k.tipping_check(corner_box(1.13, 2.0)) and not k.tipping_check(corner_box(1.145, 2.0))  # 0.5686 x 2 = 1.137
+
+
+def test_tipping_check_equals_toppling_check_on_one_base():
+    """3.4 on a single base face = the 3.3 weight-line rule (test 6 grid)."""
+    for b in (0.3, 0.9, 1.7, 3.1):
+        for psi in (12.0, 27.0, 41.0, 58.0):
+            blk = column(b=b, h=2.0, psi=psi)
+            base = k.contact_faces(blk)[0]
+            assert k.tipping_check(blk) == k.toppling_check(blk, base), (b, psi)
+
+
+def test_ambiguous_is_logged(caplog):
+    """theta = 0: B holds the down-dip line, single on A and double are both valid -> 'ambiguous' + log (U54)."""
+    with caplog.at_level("WARNING", logger="kinematics"):
+        assert k.block_mechanism(corner_box(1.2, 2.0, theta=0.0))["mechanism"] == "ambiguous"
+    assert "ambiguous" in caplog.text
+
+
+def test_defaults_u38_u44():
+    assert (k.PHI_DEFAULT, k.LAMBDA_DEFAULT, k.LAMBDA_TOPPLING, k.UNIT_WEIGHT) == (30.0, 20.0, 10.0, 27.0)
+    blk = corner_box(1.2, 2.0)
+    blk.update(id=7, sets=(0, 1), closed_by="second pass")
+    row = k.analyse_blocks([blk])[0]
+    assert abs(row["weight"] - 27.0 * 2.4) < 1e-9 and row["closed_by"] == "second pass"
+    assert abs(k.analyse_blocks([blk], unit_weight=25.0)[0]["weight"] - 60.0) < 1e-9

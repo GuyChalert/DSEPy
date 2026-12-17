@@ -13,6 +13,8 @@ Other numerical tolerances (1e-9 adjacency / coverage, 1e-12 dual and parallel t
 float64 round-off guards (to confirm).
 """
 
+import logging
+
 import numpy as np
 from scipy.optimize import linprog
 from scipy.spatial import ConvexHull, HalfspaceIntersection, QhullError, cKDTree
@@ -20,7 +22,12 @@ from scipy.spatial.distance import pdist
 
 from facet_export import _plane_basis, best_fit_plane, mesh_points
 
-GROUND, BOX = -1, -2
+GROUND, BOX, FOOTPRINT = -1, -2, -3  # FOOTPRINT: prism side of a mesh triangle (open edge of the mesh, s29)
+LOG = logging.getLogger(__name__)
+# Pieces dropped inside convex_from_halfspaces (U57): solver failures (chebyshev, qhull) and slivers.
+# find_blocks logs the change per window. shortcut: module-level counter, not thread-safe; pass a dict if
+# two block searches ever run at once.
+SOLVER_DROPS = dict(chebyshev=0, qhull=0, sliver=0)
 EPS_R = 1e-4  # sliver radius (m), own choice (to confirm, U40 of DESIGN_E3)
 REL_TOL = 1e-9  # one tolerance scale x piece size (DESIGN_E3 section 8)
 MAX_PLANES, MAX_PIECES = 60, 20000  # caps per window, own choice (to confirm, U40 of DESIGN_E3)
@@ -55,6 +62,7 @@ def chebyshev_centre(H):
     if res.status == 3:
         raise ValueError("unbounded half-space intersection (add BOX planes)")
     if res.status != 0:
+        SOLVER_DROPS["chebyshev"] += 1
         return None
     return res.x[:3], float(res.x[3])
 
@@ -72,12 +80,16 @@ def convex_from_halfspaces(H, labels=None, eps_r=EPS_R):
     H = np.asarray(H, float)
     labels = np.arange(len(H)) if labels is None else np.asarray(labels)
     cc = chebyshev_centre(H)
-    if cc is None or cc[1] < eps_r:
+    if cc is None:
+        return None
+    if cc[1] < eps_r:
+        SOLVER_DROPS["sliver"] += 1
         return None
     try:
         with np.errstate(divide="ignore", invalid="ignore"):  # open region: vertices at infinity, caught below
             hs = HalfspaceIntersection(H, cc[0])
     except QhullError:
+        SOLVER_DROPS["qhull"] += 1
         return None
     if np.any(hs.dual_equations[:, -1] > -1e-12):  # origin of the dual not strictly inside
         raise ValueError("unbounded half-space intersection (add BOX planes)")
@@ -294,6 +306,14 @@ def block_key(piece, disc):
     return tuple(sorted(key))
 
 
+def block_faces_key(block, disc):
+    """Identity of a Block across windows, scales and ground modes (U42 "match by faces"): sorted (plane, side)
+    of its exterior joint faces, side = sign(m . n_plane) (as block_key). s29: replaces the tuple of piece
+    keys, which differed between the mesh parts, the second-pass copy and the plane-mode copy of one block."""
+    n = np.asarray(disc["normals"], float)
+    return tuple(sorted({(f["label"], int(np.sign(f["m"] @ n[f["label"]]))) for f in block["faces"] if f["label"] >= 0}))
+
+
 def pieces_in_windows(points, disc, W=None, H_max=None, max_spacing=None,
                       max_planes=MAX_PLANES, max_pieces=MAX_PIECES):
     """Closed convex pieces of a plane-ground slope: windows -> domain -> subdivide -> drop open -> dedup.
@@ -425,7 +445,7 @@ def fuse_pieces(pieces, disc, f_min=F_MIN):
     Coverage < f_min (own choice 0.95, to confirm U39) -> same block (union-find).
     Block faces = piece faces minus the parts shared inside the block (convex fragments, outward CCW);
     volume and centroid = polyhedron_volume over these union faces (equal to the sum over the pieces,
-    checked in tests). open = an exterior face is BOX. sets = sorted disc["set_ids"] of the joint faces
+    checked in tests). open = an exterior face is BOX or FOOTPRINT. sets = sorted disc["set_ids"] of the joint faces
     (plane indices if no set_ids).
     """
     polygons, sids = disc.get("polygons"), disc.get("set_ids")
@@ -476,7 +496,7 @@ def fuse_pieces(pieces, disc, f_min=F_MIN):
                                              [range(a, b) for a, b in zip(sizes[:-1], sizes[1:])])
         joints = {f["label"] for f in faces if f["label"] >= 0}
         blocks.append(dict(id=k, pieces=[pieces[p] for p in members], faces=faces, volume=volume,
-                           centroid=centroid, open=any(f["label"] == BOX for f in faces),
+                           centroid=centroid, open=any(f["label"] in (BOX, FOOTPRINT) for f in faces),
                            sets=tuple(sorted({int(sids[j]) if sids is not None else j for j in joints}))))
     return blocks
 
@@ -487,9 +507,10 @@ def cut_by_ground_mesh(piece, vertices, triangles, frame):
     frame = (centre, axes rows u, v, n) of the mean plane (a window's centre and axes); the mesh
     (facet_export.mesh_points) is a height field w = g(u, v) over it. For each triangle whose (u, v)
     footprint box meets the piece's: piece ∩ triangular prism (3 side planes parallel to n, label
-    BOX) ∩ below the triangle plane (label GROUND). Half-space intersections only, so every part is
+    FOOTPRINT) ∩ below the triangle plane (label GROUND). Half-space intersections only, so every part is
     convex; fuse_pieces glues the parts of one piece back (BOX shared faces have coverage 0).
-    Parts outside the mesh footprint are dropped (their prism sides stay BOX faces: the block is open).
+    Parts outside the mesh footprint are dropped (their prism sides stay FOOTPRINT faces: the block is
+    open; find_blocks closes it in a second pass, DESIGN_E3 2.2, U49).
     Limit: no overhangs (height field). Triangles vertical in the frame are skipped.
     """
     c, ax = np.asarray(frame[0], float), np.asarray(frame[1], float)
@@ -516,7 +537,7 @@ def cut_by_ground_mesh(piece, vertices, triangles, frame):
             D = -m @ V[i]
             rows.append(halfspaces_from_planes(m, D, np.sign(m @ V[tri[(k + 2) % 3]] + D)))
         q = convex_from_halfspaces(np.vstack([piece["halfspaces"], *rows]),
-                                   np.append(piece["labels"], [GROUND, BOX, BOX, BOX]))
+                                   np.append(piece["labels"], [GROUND] + [FOOTPRINT] * 3))
         if q is not None:
             out.append(q)
     return out
@@ -550,76 +571,182 @@ def dip_dipdir(normal):
     return float(np.degrees(np.arccos(min(n[2], 1.0)))), float(np.degrees(np.arctan2(n[0], n[1])) % 360.0)
 
 
-def _slope_face(block, P, tree, fallback):
-    """Local slope face of a block (DESIGN_E3 2.2): best-fit plane of the cloud points within r_face =
-    0.5 x block max Feret length (own choice, U40) of its GROUND faces, >= 10 points, else `fallback`.
-    shortcut: distance taken to the area-weighted centre of the GROUND faces, not to the faces themselves;
-    upgrade if long thin ground faces give wrong local faces."""
-    g = [f for f in block["faces"] if f["free"]]
-    n = fallback
+def _local_plane(block, P, tree, fallback, label=GROUND):
+    """Best-fit plane (centroid, normal) of the cloud points within r = 0.5 x block max Feret length (own choice,
+    U40) of the area-weighted centre of the block faces with `label`; >= 10 points, else `fallback`.
+    shortcut: distance taken to that centre, not to the faces themselves; upgrade if long thin faces give
+    wrong local planes."""
+    g = [f for f in block["faces"] if f["label"] == label]
     if g:
         r = 0.5 * pdist(np.vstack([f["polygon"] for f in block["faces"]])).max()
         c = sum(f["area"] * f["polygon"].mean(axis=0) for f in g) / max(sum(f["area"] for f in g), 1e-300)
         idx = tree.query_ball_point(c, r)
         if len(idx) >= 10:
-            n = best_fit_plane(P[idx])[1]
-    return dip_dipdir(n)
+            return best_fit_plane(P[idx])
+    return fallback
+
+
+def _slope_face(block, P, tree, fallback):
+    """Local slope face (dip, dipdir) of a block (DESIGN_E3 2.2): _local_plane of its GROUND faces."""
+    return dip_dipdir(_local_plane(block, P, tree, fallback)[1])
+
+
+def _close_open(block, parents, P, tree, fallback, disc, f_min):
+    """Second pass (DESIGN_E3 2.2, U49): the parent pieces of a block open only at the mesh footprint, cut by
+    the local ground plane fitted near its FOOTPRINT faces -> closed blocks flagged closed_by "second pass".
+    shortcut: that plane replaces the mesh over the whole block top (U71); upgrade = keep the mesh parts."""
+    c, n = _local_plane(block, P, tree, fallback, FOOTPRINT)
+    cut = [clip_mesh_by_plane(p, n, -n @ c, GROUND)[0] for p in parents]
+    out = [b for b in fuse_pieces([q for q in cut if q is not None], disc, f_min) if not b["open"]]
+    for b in out:
+        b["closed_by"] = "second pass"
+    return out
+
+
+def split_window(win, P):
+    """3 x 3 sub-windows of side W/2 at steps of W/4 (overlap half their side) of a window over a cap
+    (DESIGN_E3 2.1b): same frame, points of the parent window only."""
+    c, ax, h = win["centre"], win["axes"], win["half"]
+    uv = (P[win["idx"]] - c) @ ax[:2].T
+    out = []
+    for du in (-h / 2, 0.0, h / 2):
+        for dv in (-h / 2, 0.0, h / 2):
+            idx = win["idx"][np.all(np.abs(uv - (du, dv)) <= h / 2, axis=1)]
+            if len(idx) >= 3:
+                out.append(dict(centre=c + du * ax[0] + dv * ax[1], axes=ax, half=h / 2, idx=idx))
+    return out
 
 
 def find_blocks(points, disc, mode="plane", W=None, H_max=None, max_spacing=None, max_planes=MAX_PLANES,
-                max_pieces=MAX_PIECES, f_min=F_MIN, max_mesh_points=MAX_MESH_POINTS, progress=None):
-    """Closed blocks of a slope cloud (DESIGN_E3 2.1-2.4) -> (blocks, log).
+                max_pieces=MAX_PIECES, f_min=F_MIN, max_mesh_points=MAX_MESH_POINTS, W_max=None, progress=None):
+    """Closed blocks of a slope cloud, multi-scale (DESIGN_E3 2.1-2.4, 2.1b) -> (blocks, log).
 
-    Per window (make_windows, W / H_max from default_sizes): rock domain below the local ground,
-    subdivide by the planes that cut it, in mode "mesh" cut every piece by the window's ground mesh
-    (facet_export.mesh_points of at most max_mesh_points points, cut_by_ground_mesh), fuse_pieces
-    (actual persistence when disc["polygons"] are set), drop open blocks. Mode "mesh": the domain top
-    is the mean plane raised to the highest mesh point and its depth is H_max below the lowest one
-    (own choice, to confirm U62). A block found in several windows (same set of piece keys) is kept
-    from the window whose centre is closest to its centroid. Each block gets id (0..), slope_face
-    (dip, dipdir; _slope_face) and window. log: pieces_in_windows entries + n_blocks per window.
+    Passes k = 0, 1, ...: windows of side W_k = 2^k W and depth H_k = 2^k H_max (start W, H_max default
+    half of default_sizes: 2 x and 1 x the max spacing, own choice U70). Per window: rock domain below the
+    local ground, subdivide by the planes that cut it, in mode "mesh" cut every piece by the window's ground
+    mesh (facet_export.mesh_points of at most max_mesh_points points, cut_by_ground_mesh; domain top = mean
+    plane raised to the highest mesh point, depth H_k below the lowest, own choice U62), fuse_pieces (actual
+    persistence when disc["polygons"] are set). Blocks open only at the mesh footprint get the second pass
+    (_close_open, U49); other open blocks are dropped. A window over a cap is split (split_window, pass 0,
+    down to side W/8) or covered by the previous pass (k >= 1), never skipped silently. Stop after the pass
+    with W_k >= cloud extent, before W_k > W_max, or after a pass where no window fitted under the caps.
+    Copies with the same faces (block_faces_key): regular before second pass, smaller window, then nearest window
+    centre; a bigger-scale block overlapping a kept smaller-scale one is dropped (overlap_dropped).
+    Each block gets id, slope_face (_slope_face), window, scale (window side), closed_by. log: one dict per
+    window (scale, side, n_points, n_planes, n_pieces, n_blocks, n_second_pass, over_cap, split, skipped,
+    dropped_solver) and, after each pass, one summary dict (pass_index, side, windows, fitted, overlap_dropped).
     progress(percent, text) returning False raises stereonet.CalculationCancelledException.
     """
     if mode not in ("plane", "mesh"):
         raise ValueError(f"mode must be 'plane' or 'mesh', not {mode!r}")
     P = np.asarray(points, float)
-    W0, H0 = default_sizes(max_spacing)
+    W0, H0 = (x / 2 for x in default_sizes(max_spacing))
     W, H_max = W or W0, H_max or H0
+    c, n = best_fit_plane(P)
+    extent = np.ptp((P - c) @ np.array(_plane_basis(n)).T, axis=0).max()
     tree, best, log = cKDTree(P), {}, []
-    windows = make_windows(P, W)
-    for k, win in enumerate(windows):
-        if progress is not None and progress(100.0 * k / len(windows), f"window {k + 1}/{len(windows)}") is False:
-            from stereonet import CalculationCancelledException  # lazy: stereonet pulls in matplotlib
-            raise CalculationCancelledException("cancelled")
-        Q = P[win["idx"]]
-        entry = dict(window=k, n_points=len(Q))
-        log.append(entry)
-        ground, h = best_fit_plane(Q), H_max
-        if mode == "mesh":
-            Q = Q[::-(-len(Q) // max_mesh_points)]
-            ground = best_fit_plane(Q)
-            V, T = mesh_points(Q)
-            w = (V - ground[0]) @ ground[1]
-            frame = (ground[0], np.array([*_plane_basis(ground[1]), ground[1]]))
-            ground, h = (ground[0] + w.max() * ground[1], ground[1]), H_max + np.ptp(w)
-        pieces = _window_pieces(win, ground, h, disc, max_planes, max_pieces, entry)
-        if pieces is None:
-            continue
-        if mode == "mesh":
-            pieces = [q for p in pieces for q in cut_by_ground_mesh(p, V, T, frame)]
-        blocks = [b for b in fuse_pieces(pieces, disc, f_min) if not b["open"]]
-        entry["n_blocks"] = len(blocks)
-        for b in blocks:
-            key = tuple(sorted({block_key(p, disc) for p in b["pieces"]}))
-            d = np.linalg.norm(b["centroid"] - win["centre"])
-            if key not in best or d < best[key][0]:
-                b["window"] = k
-                b["slope_face"] = _slope_face(b, P, tree, ground[1])
-                best[key] = (d, b)
+    for k in range(64):
+        Wk, Hk = W * 2 ** k, H_max * 2 ** k
+        queue, fitted, before = make_windows(P, Wk), 0, set(best)
+        total = len(queue)
+        while queue:
+            win = queue.pop()
+            if progress is not None and progress(100.0 * (1 - len(queue) / max(total, 1)),
+                                                 f"pass {k + 1}, side {Wk:g} m, {len(queue)} windows left") is False:
+                from stereonet import CalculationCancelledException  # lazy: stereonet pulls in matplotlib
+                raise CalculationCancelledException("cancelled")
+            entry = dict(window=len(log), scale=k, side=2 * win["half"], n_points=len(win["idx"]))
+            log.append(entry)
+            drops0 = dict(SOLVER_DROPS)
+            blocks = _window_blocks(win, P, tree, mode, Hk * 2 * win["half"] / Wk, disc, max_planes, max_pieces,
+                                    f_min, max_mesh_points, entry)
+            d = {key: v - drops0[key] for key, v in SOLVER_DROPS.items() if v > drops0[key]}
+            if d:
+                entry["dropped_solver"] = d
+                if d.keys() - {"sliver"}:
+                    LOG.warning("window %d: pieces dropped by solver failures %s", entry["window"], d)
+            if blocks is None:
+                if "over_cap" not in entry:
+                    continue
+                if k > 0:
+                    entry["split"] = "covered by the previous scale"
+                elif win["half"] >= W / 8 * (1 - 1e-9):  # children side (= this half side) >= W/8
+                    subs = split_window(win, P)
+                    entry["split"] = len(subs)
+                    queue += subs
+                    total += len(subs)
+                else:
+                    entry["skipped"] = "over caps at the minimum size"
+                    LOG.warning("window %d: over caps at the minimum size %g m", entry["window"], 2 * win["half"])
+                continue
+            fitted += 1
+            plane = best_fit_plane(P[win["idx"]]) if blocks else None
+            for b in blocks:
+                key = block_faces_key(b, disc)
+                rank = (b.get("closed_by") is not None, 2 * win["half"], np.linalg.norm(b["centroid"] - win["centre"]))
+                if key not in best or rank < best[key][0]:
+                    b.update(window=entry["window"], scale=2 * win["half"], closed_by=b.get("closed_by"),
+                             slope_face=_slope_face(b, P, tree, plane))
+                    best[key] = (rank, b)
+        new = [key for key in best if key not in before]
+        old = [best[key][1] for key in before]
+        dropped = 0
+        if old and new:
+            nb = [best[key][1] for key in new]
+            tmp = lambda bs: [dict(id=i, pieces=b["pieces"]) for i, b in enumerate(bs)]
+            hit = point_block_ids(np.array([b["centroid"] for b in nb]), tmp(old)) >= 0
+            for i in point_block_ids(np.array([b["centroid"] for b in old]), tmp(nb)):
+                if i >= 0:
+                    hit[i] = True
+            for key, h in zip(new, hit):
+                if h:
+                    del best[key]
+                    dropped += 1
+        log.append(dict(pass_index=k, side=Wk, windows=total, fitted=fitted, overlap_dropped=dropped))
+        if Wk >= extent or (W_max is not None and 2 * Wk > W_max) or fitted == 0:
+            break
     blocks = [b for _, b in best.values()]
     for i, b in enumerate(blocks):
         b["id"] = i
     return blocks, log
+
+
+def _window_blocks(win, P, tree, mode, H, disc, max_planes, max_pieces, f_min, max_mesh_points, entry):
+    """Closed blocks of one window (plane or mesh ground, DESIGN_E3 2.1-2.4, second pass 2.2), or None if the
+    window is empty or over a cap (reason in entry: skipped / over_cap)."""
+    Q = P[win["idx"]]
+    ground = best_fit_plane(Q)
+    window_plane = ground
+    if mode == "mesh":
+        Q = Q[::-(-len(Q) // max_mesh_points)]
+        ground = window_plane = best_fit_plane(Q)
+        V, T = mesh_points(Q)
+        w = (V - ground[0]) @ ground[1]
+        frame = (ground[0], np.array([*_plane_basis(ground[1]), ground[1]]))
+        ground, H = (ground[0] + w.max() * ground[1], ground[1]), H + np.ptp(w)
+    pieces = _window_pieces(win, ground, H, disc, max_planes, max_pieces, entry)
+    if pieces is None:
+        if entry.get("skipped") != "empty domain":
+            entry["over_cap"] = entry.pop("skipped")
+        return None
+    if mode == "mesh":
+        parents = pieces
+        pieces = []
+        for i, p in enumerate(parents):
+            for q in cut_by_ground_mesh(p, V, T, frame):
+                q["parent"] = i
+                pieces.append(q)
+    blocks, second = [], 0
+    for b in fuse_pieces(pieces, disc, f_min):
+        if not b["open"]:
+            blocks.append(b)
+        elif mode == "mesh" and not any(f["label"] == BOX for f in b["faces"]):
+            closed = _close_open(b, [parents[i] for i in sorted({p["parent"] for p in b["pieces"]})],
+                                 P, tree, window_plane, disc, f_min)
+            second += len(closed)
+            blocks += closed
+    entry.update(n_blocks=len(blocks), n_second_pass=second)
+    return blocks
 
 
 def point_block_ids(points, blocks, tol=1e-6):

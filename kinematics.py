@@ -31,8 +31,10 @@ from scipy.optimize import linprog
 
 LOG = logging.getLogger(__name__)
 
-PHI_DEFAULT = 30.0  # global friction angle (deg), c = 0; own choice (to confirm, U38 of DESIGN_E3)
-LAMBDA_DEFAULT = 20.0  # lateral limit (deg), [DipsP] default, [L4] slide 17; one value for planar and toppling (U38)
+PHI_DEFAULT = 30.0  # global friction angle (deg), c = 0; user answer U38 (2026-12-17)
+LAMBDA_DEFAULT = 20.0  # planar lateral limit (deg), [DipsP] default, [L4] slide 17; user answer U38
+LAMBDA_TOPPLING = 10.0  # flexural toppling lateral limit (deg), Goodman 1989 [V page]; user answer U38
+UNIT_WEIGHT = 27.0  # rock unit weight (kN/m3), user answer U44/U63 (2026-12-17), user-editable
 
 
 def plane_normal(dip, dipdir):
@@ -97,11 +99,11 @@ def hocking_single_plane(face, pa, pb):
     return None
 
 
-def flexural_toppling(face, plane, phi=PHI_DEFAULT, lam=LAMBDA_DEFAULT):
+def flexural_toppling(face, plane, phi=PHI_DEFAULT, lam=LAMBDA_TOPPLING):
     """Flexural toppling on `plane` dipping into the slope ([DipsT] after Goodman 1980; Goodman & Bray 1976 [V]).
 
-    |dipdir_p - (dipdir_f + 180)| <= lam (lateral limits mandatory, [DipsT]; Goodman uses 10 deg [V], U38
-    keeps one lam) and interlayer slip: the pole plunges below the slip limit plane of dip dip_f - phi, i.e.
+    |dipdir_p - (dipdir_f + 180)| <= lam (lateral limits mandatory, [DipsT]; default 10 deg as Goodman [V],
+    user answer U38) and interlayer slip: the pole plunges below the slip limit plane of dip dip_f - phi, i.e.
     (90 - dip_p) <= dip_f - phi.
     """
     return bool(_adiff(plane[1], face[1] + 180.0) <= lam and 90.0 - plane[0] <= face[0] - phi)
@@ -241,13 +243,46 @@ def toppling_check(block, base, g=(0.0, 0.0, -1.0)):
     return not any(_inside_convex(P, poly, m, tol) for poly in base["polygons"])
 
 
+def tipping_check(block, faces=None, g=(0.0, 0.0, -1.0)):
+    """Tipping of a block about a pivot line through two of its contact points (DESIGN_E3 3.4, user answer U53;
+    own statics, no textbook source). For every pair (p, q) of contact-polygon vertices, rotation about the
+    line p-q: admissible if no contact vertex x of face i moves into the rock, (a x (x - p)).m_i >= -tol (lifts
+    off or slides along its face), driven if the weight does positive work, (a x (G - p)).g > tol (sign of the
+    rotation chosen for that), and the base (contact face most facing up, largest -g.m_i) lifts off: some base
+    vertex has v.m > tol (a spin of the block on its base is sliding, not tipping). True if one pivot line
+    passes. tol = 1e-9 x block size.
+    Friction on sliding faces is not counted (kinematic, conservative, U72). On one base face it equals
+    toppling_check (test 6 grid)."""
+    faces = contact_faces(block) if faces is None else faces
+    X = np.vstack([p for f in faces for p in f["polygons"]])
+    M = np.vstack([np.tile(f["m"], (len(p), 1)) for f in faces for p in f["polygons"]])
+    G, g = np.asarray(block["centroid"], float), np.asarray(g, float)
+    base = np.repeat(np.arange(len(faces)) == np.argmin([f["m"] @ g for f in faces]),
+                     [sum(len(p) for p in f["polygons"]) for f in faces])
+    tol = 1e-9 * max(np.ptp(X, axis=0).max(), 1.0)
+    for i in range(len(X)):
+        for j in range(i + 1, len(X)):
+            a = X[j] - X[i]
+            if np.linalg.norm(a) <= tol:
+                continue
+            a = a / np.linalg.norm(a)
+            w = np.cross(a, G - X[i]) @ g
+            if abs(w) <= tol:
+                continue
+            a = a * np.sign(w)
+            v = np.einsum("ij,ij->i", np.cross(a, X - X[i]), M)
+            if np.all(v >= -tol) and v[base].max() > tol:
+                return True
+    return False
+
+
 def block_mechanism(block, r=None, disc=None, set_props=None, default=(PHI_DEFAULT, 0.0)):
     """Mechanism of a Block under resultant r (default its weight direction, (0, 0, -volume)): DESIGN_E3 3.2-3.3.
 
     Mode by mode_analysis on the merged joint faces; friction check with c = 0 (U41): single face slides if
     D > N tan phi, double face if D > N_i tan phi_i + N_j tan phi_j (FS = 1 test, E5 computes the FS).
-    Toppling (toppling_check) is tested on the single-face base only; double-face and held blocks are not
-    tested for toppling (own choice, to confirm U53).
+    Toppling: single-face blocks by toppling_check on the base; double-face (wedges) and held ("none") blocks
+    by tipping_check (user answer U53, DESIGN_E3 3.4). "ambiguous" (more than one valid mode) is logged (U54).
     -> dict(mechanism "falling"|"planar"|"wedge"|"toppling"|"sliding+toppling"|"stable"|"ambiguous",
     mode (mode_analysis dict), labels (contact labels), slides, topples).
     """
@@ -257,9 +292,14 @@ def block_mechanism(block, r=None, disc=None, set_props=None, default=(PHI_DEFAU
     phis = [friction(f, None, disc, set_props, default)[0] for f in faces]
     slides = mode["mode"] == "lifting" or (mode["mode"] in ("single", "double") and mode["D"] > sum(
         mode["N"][i] * np.tan(np.radians(phis[i])) for i in mode["faces"]))
-    topples = mode["mode"] == "single" and toppling_check(block, faces[mode["faces"][0]], _unit(r))
+    if mode["mode"] == "single":
+        topples = toppling_check(block, faces[mode["faces"][0]], _unit(r))
+    else:
+        topples = mode["mode"] in ("double", "none") and tipping_check(block, faces, _unit(r))
     if mode["n_valid"] > 1:
         mech = "ambiguous"
+        LOG.warning("block %s: %d valid modes (numerical edge), mechanism 'ambiguous'", block.get("id"),
+                    mode["n_valid"])
     elif mode["mode"] == "lifting":
         mech = "falling"
     elif topples:
@@ -274,19 +314,20 @@ def block_mechanism(block, r=None, disc=None, set_props=None, default=(PHI_DEFAU
 
 # ---------------------------------------------------------------- table rows (DESIGN_E3 5)
 
-def analyse_blocks(blocks, disc=None, unit_weight=26.0, set_props=None, default=(PHI_DEFAULT, 0.0)):
+def analyse_blocks(blocks, disc=None, unit_weight=UNIT_WEIGHT, set_props=None, default=(PHI_DEFAULT, 0.0)):
     """One row per Block (find_blocks) for the Kinematics table: dict(id, sets, volume (m3), weight (kN),
-    slope_face, removable, mechanism, mode, error).
+    slope_face, removable, mechanism, mode, error, closed_by ("second pass" for open blocks closed by
+    find_blocks' second pass, DESIGN_E3 2.2, U49; else None)).
 
-    unit_weight (kN/m3): 26.0 as in the DESIGN_E3 5 signature (typical rock, own choice, to confirm U63);
-    it only scales r = (0, 0, -weight), the mechanism does not depend on it. Not removable (tapered) ->
+    unit_weight (kN/m3): 27.0 (user answer U44/U63), user-editable; it only scales r = (0, 0, -weight), the mechanism does not depend on it. Not removable (tapered) ->
     mechanism "stable" (DESIGN_E3 2.6). A numerical failure of one block (removable's LP raises
     RuntimeError, a singular solve) is logged and gives mechanism "error" with the message; the others go on.
     """
     rows = []
     for b in blocks:
         row = dict(id=b["id"], sets=b["sets"], volume=float(b["volume"]), weight=unit_weight * float(b["volume"]),
-                   slope_face=b.get("slope_face"), removable=None, mechanism="error", mode=None, error=None)
+                   slope_face=b.get("slope_face"), removable=None, mechanism="error", mode=None, error=None,
+                   closed_by=b.get("closed_by"))
         try:
             row["removable"] = removable(b)
             if row["removable"]:
