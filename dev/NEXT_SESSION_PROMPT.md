@@ -3,13 +3,15 @@ START HERE: read `dev/SPEC.md` §0, §2 and §5, then the first entry of `dev/SE
 ## Last run
 - s2-s4 (2026-12-17): CC Python deps + headless smoke bench (`tests/smoke`) + walk helper (baseline walk not run, U15); `tests/synthetic.py` + Ouray data (U3).
 - s4 docs: FINDINGS §3-§4, U14-U19 in SPEC §5, U7 confirmed by the user.
-- s5-s8 (2026-12-17): E1 numerics `facet_export.py` + tests (real CC smoke failed on scipy, U22); `dev/DESIGN_U8.md` friction-from-roughness review (U23-U25); s8 docs.
+- s5-s8 (2026-12-17): E1 numerics `facet_export.py` + tests; `dev/DESIGN_U8.md` friction-from-roughness review (U23-U25); s8 docs.
+- s7-s11 (2026-12-17): U22 solved (CC isolated Python, `tests/smoke/_userpath.py`); E1 GUI hook (Tools > Export Facets) + walk written, not run; bolt catalogue `data/bolt_catalogue.csv` (E7, U30-U31).
+- s11 docs; merged in 5f9f7af, full suite 44 passed, 1 skipped.
 
 ## Queue
-1. scipy-in-CloudCompare fix (s7, running).
-2. E1 GUI hook + real CC smoke + walk.
-3. E0 baseline walk when the desktop is free (U15).
-4. E2, E3 (design note first), E5, E4, E6, E7 — order in SPEC §4.
+1. Review-and-fix over c247636..5f9f7af (s12, running).
+2. E2 persistence facets (FINDINGS note first) and E3 design slice (`dev/DESIGN_E3.md`).
+3. Walks E0/E1 when the desktop is free (U15, U26).
+4. E3 geometry, kinematics, GUI; E5, E4, E6, E7 — order in SPEC §4.
 
 ## Still open
-- U1, U2, U5, U6, U9, U10, U11, U14, U15, U17, U18, U19, U20-U25 open (U7 confirmed): see `dev/SPEC.md` §5. Next free U number: U26.
+- U1, U2, U5, U6, U9, U10, U11, U14, U15, U17, U18, U19, U20, U21, U23-U31 open (U7 confirmed, U22 solved): see `dev/SPEC.md` §5. Next free U number: U32.

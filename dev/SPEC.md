@@ -82,7 +82,7 @@ supervisor may build the parts that do not depend on it, with a choice marked "o
 
 ### E1. Facet export (cluster facets) — DXF + CSV
 
-**Status: numerics DONE (s5: facet_export.py, tests); GUI hook, real CloudCompare smoke (U22) and walk left. Trimming uses 3 × median Delaunay edge, not mean point spacing (U20).**
+**Status: numerics DONE (s5: facet_export.py, tests); walk left. GUI hook done (s9: gui_facet_export.py, Tools menu). Walk written, not run yet (U15, U26). Real CloudCompare smoke ok (s7). Trimming uses 3 × median Delaunay edge, not mean point spacing (U20).**
 
 - Input: the facets made by `create_cluster_facets` (`main_gui.py`) and their fitted planes
   (`self.cluster_planes_results`, `stereonet.compute_cluster_planes`).
@@ -217,6 +217,7 @@ Optional step after facet generation.
   are rarely public. OK to ship a catalogue with data-sheet values and leave prices for the user to fill
   (or quote from public price lists that the helper finds)? Which country and currency?
 - Output: per-volume table (bolts, total length, cost), CSV + DXF of bolt lines.
+- Catalogue research done (s10): data/bolt_catalogue.csv, dev/DESIGN_E7_catalogue.md; U30, U31.
 
 ## 4. Order of work
 
@@ -287,7 +288,13 @@ CloudCompare → agent walk → docs.
 - U19 Can the user download Mittagong (filtered LAS + Groundtruth.csv) by hand into `data\mittagong\`?
 - U20 Facet mesh trimming default: drop triangles with an edge > 3 × median Delaunay edge (no published default found). OK?
 - U21 DXF XDATA: repeated on every 3DFACE (file grows with faces), or only on the first face / one POINT?
-- U22 scipy is not found inside CloudCompare's embedded Python (user site-packages): fix by adding the user site to sys.path at DSEPy start (being tried in s7)?
+- U22 scipy is not found inside CloudCompare's embedded Python (user site-packages): fix by adding the user site to sys.path at DSEPy start (being tried in s7)? — **solved s7** (no user change needed).
 - U23 Roughness to JRC: accept Barton's a/L route with noise-corrected peak-to-valley (chart of Barton et al. 2023 or own fit), or also a profile route (Z2 / θ* on a re-gridded facet)?
 - U24 User inputs per set: φr (or φb + Schmidt), JCS, waviness i; keep Mohr-Coulomb when one is missing?
 - U25 σn from block weight per facet (with iteration for wedges): which caps on the roughness angle and on JCS/σn?
+- U26 Commit headroom here stays 7.2-7.9 GB, so every CloudCompare run waits 45 min for the 8 GB floor: lower the floor for tiny smoke/walk clouds (e.g. 6 GB)?
+- U27 Default facet export folder `~/DSEPy_facets`, or the cloud file's folder?
+- U28 "Export Facets" menu entry last in Tools (after Technical Report), or next to Persistence?
+- U29 Planar facet export: the facet shape from Settings (convex/disk/ellipse/rectangle), or always convex?
+- U30 Bolt prices: makers quote only; ship loads with prices empty/indicative and a helper that writes a quote request per maker?
+- U31 Bolt design load: safety factor applied to the yield value; newer data sheet wins when two differ?

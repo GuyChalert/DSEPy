@@ -1,5 +1,12 @@
 # DSEPy-plus findings (newest § on top, simple words)
 
+## §8 Bolt catalogue (s10)
+- `data/bolt_catalogue.csv`: 28 rows (SPEC columns + `notes`) from Minova, DSI/Sandvik and DSI Surrey data sheets. Only 5 rows have prices (3 rebar derived from a Swiss merchant list, 2 IndiaMART); makers quote only (U30, U31).
+- FX from ECB 2026-12-16 (EUR/CHF 0.9326, EUR/INR 98.5785). Details and sources: `dev/DESIGN_E7_catalogue.md`.
+
+## §7 RAM floor on this PC (s7, s9)
+- Commit headroom stays at 7.2-7.9 GB, under the 8 GB floor, so every CloudCompare run waits the full 45 min before the 'lighter run' rule lets a tiny cloud go (U26).
+
 ## §6 Friction from roughness (U8, s6)
 - DSEPy measures how far points sit from the facet plane, which is a height. The usual JRC formulas (Z2, Rp, Tatone-Grasselli) need slopes along a line; a height alone cannot give them.
 - Barton's method turns the height of the bumps over a length into JRC, and that fits our data.
@@ -8,7 +15,7 @@
 - Check the [V] items of `dev/DESIGN_U8.md` against the original papers before coding any number.
 
 ## §5 scipy missing inside CloudCompare (s5)
-- Inside CloudCompare 2.14's embedded Python, `import scipy` fails, although the same `python.exe` run alone finds scipy in the user site-packages. DSEPy needs scipy, so this must be fixed before any GUI walk (U22; being fixed in s7).
+- Solved in s7. CloudCompare 2.14 starts its embedded Python 3.13 isolated (-I): no user site, PYTHONPATH ignored. Packages from `python.exe -m pip install --user` go to `%APPDATA%\Python\Python313\site-packages`; DSEPy sees them only because `main_gui.py` `_add_runtime_packages()` adds that folder. Any script that imports DSEPy modules without main_gui.py (smoke scripts) must add it itself: `tests/smoke/_userpath.py`.
 
 ## §4 Open outcrop point clouds for testing (U3, s3)
 - Big files stay outside the repo in `%LOCALAPPDATA%\claude-dsepy-chain\data\`. They are untrusted data: never run anything from them.

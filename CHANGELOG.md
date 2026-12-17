@@ -8,6 +8,8 @@ All notable changes to DSEPy are documented in this file.
 
 - Test bench: headless CloudCompare smoke driver (`tests/smoke`), GUI walk helper (`tests/walks`), known-answer synthetic clouds (`tests/synthetic.py`); `requirements-dev.txt`.
 - Facet export module `facet_export.py` (points or planar mesh per facet, metrics, DXF + CSV); not in the GUI yet.
+- Tools > Export Facets (DXF + CSV): one DXF mesh per cluster facet plus a CSV with dip, dip direction, area, roughness and lengths.
+- Bolt catalogue `data/bolt_catalogue.csv` (data-sheet loads, few prices) for the coming Support tab.
 - Design note `dev/DESIGN_U8.md` (friction from roughness review).
 
 ### Fixed
