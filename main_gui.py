@@ -635,16 +635,17 @@ class DSEMainApp(
         self.tools_menu.add_separator()
         self.tools_menu.add_command(label=self.tx("Normal Spacing..."), command=self.open_normal_spacing_tool, state=tk.DISABLED)
         self.tools_menu.add_command(label=self.tx("Persistence..."), command=self.open_persistence_tool, state=tk.DISABLED)
+        # Export Facets next to Persistence (U28); indices also in check_cloud_and_update_workflow, gui_icons, gui_translations
+        self.tools_menu.add_command(label=self.tr("facet_export.menu"), command=self.open_facet_export_tool, state=tk.DISABLED)
         self.tools_menu.add_separator()
         self.tools_menu.add_command(label=self.tx("Technical Report..."), command=self.open_report_dialog)
-        self.tools_menu.add_command(label=self.tr("facet_export.menu"), command=self.open_facet_export_tool, state=tk.DISABLED)
         self._tools_menu_tips = {
             0: "tip.tools.colour_optimisation",
             1: "tip.spectral_clustering",
             3: "tip.tools.normal_spacing",
             4: "tip.tools.persistence",
-            6: "tip.tools.report",
-            7: "tip.tools.facet_export",
+            5: "tip.tools.facet_export_layers",
+            7: "tip.tools.report",
         }
         self._tools_menu_tip_window = None
         self.tools_menu.bind("<<MenuSelect>>", self._on_tools_menu_select, add="+")
@@ -2264,7 +2265,7 @@ class DSEMainApp(
         families = self._tool_families(cloud)
         dialog = tk.Toplevel(self.root)
         dialog.title(self.tx(self.tr("gui.persistence")))
-        dialog.geometry("430x225")
+        dialog.geometry("430x285")
         dialog.after_idle(lambda w=dialog: self._translate_widget_tree(w))
         dialog.grab_set()
 
@@ -2272,6 +2273,7 @@ class DSEMainApp(
         family = tk.StringVar(value=all_value)
         export = tk.IntVar(value=0)
         export_facets = tk.IntVar(value=0)
+        facet_mode = tk.StringVar(value="points")
         tolerance = tk.StringVar(value="0.00001")
 
         tk.Label(dialog, text=self.tx("Family")).grid(row=0, column=0, padx=12, pady=10)
@@ -2287,7 +2289,10 @@ class DSEMainApp(
         self.add_tooltip(export_widget, "gui.persistence_export")
         facets_widget = tk.Checkbutton(dialog, text=self.tr("persistence.export_facets"), variable=export_facets)
         facets_widget.grid(row=3, column=0, columnspan=2, padx=12, pady=4)
-        self.add_tooltip(facets_widget, "gui.persistence_export_facets")
+        self.add_tooltip(facets_widget, "gui.persistence_export_facets_layers")
+        for row, (key, value) in enumerate((("facet_export.mode_points", "points"), ("facet_export.mode_planar", "planar")), 4):
+            tk.Radiobutton(dialog, text=self.tr(key), variable=facet_mode, value=value
+                           ).grid(row=row, column=0, columnspan=2, padx=24, sticky="w")  # both modes as E1 (U35)
         dialog.after_idle(lambda: self._install_context_help_recursive(dialog))
 
         def calculate():
@@ -2317,13 +2322,17 @@ class DSEMainApp(
                     cloud, rows, summaries, {"tolerance": float(tolerance.get())}
                 )
                 wants_folder = export.get() or export_facets.get()
-                folder = filedialog.askdirectory(parent=dialog, initialdir=getattr(self, "facet_export_dir", None)) if wants_folder else None
+                folder = filedialog.askdirectory(parent=dialog, initialdir=self._facet_export_folder(cloud)) if wants_folder else None
                 if wants_folder and not folder: return
                 if export_facets.get():
                     families = None if family.get() == all_value else [int(family.get())]
-                    csv_path, facet_rows = self._export_persistence_facets(cloud, folder, float(tolerance.get()), families)
-                    self.facet_export_dir = folder  # remembered for the next export in this session
-                    self.log(self.tr("facet_export.done", count=len(facet_rows), path=csv_path))
+                    try:
+                        csv_path, facet_rows = self._export_persistence_facets(
+                            cloud, folder, float(tolerance.get()), families, facet_mode.get())
+                        self.facet_export_dir = folder  # remembered for the next export in this session
+                        self.log(self.tr("facet_export.done", count=sum(r["status"] == "ok" for r in facet_rows), path=csv_path))
+                    except Exception as exc:  # U56: log and carry on, report + histograms still written
+                        self.log(self.tr("facet_export.error", error=exc))
                 if export.get():
                     with open(os.path.join(folder, "persistence-report.txt"), "w", encoding="ascii") as stream:
                         stream.write("\t".join([self.tx("DS"), self.tx("Plane"), self.tx("Clusters"), self.tx("D"), self.tx("Points"), self.tx("P_dip"), self.tx("P_strike"), self.tx("P_max"), self.tx("Area")]) + "\n")
@@ -2374,7 +2383,7 @@ class DSEMainApp(
                 if progress_dialog is not None:
                     progress_dialog.close()
 
-        tk.Button(dialog, text=self.tx("Calculate"), command=calculate, bg="#d1e7dd", width=24).grid(row=4, column=0, columnspan=2, pady=14)
+        tk.Button(dialog, text=self.tx("Calculate"), command=calculate, bg="#d1e7dd", width=24).grid(row=6, column=0, columnspan=2, pady=14)
 
     def open_spectral_clustering_tool(self):
         """Spectral clustering of discontinuity sets (Jimenez-Rodriguez & Sitar, 2006)."""
@@ -3104,7 +3113,7 @@ class DSEMainApp(
             self.tools_menu.entryconfig(1, state=tk.DISABLED)
             self.tools_menu.entryconfig(3, state=tk.DISABLED)
             self.tools_menu.entryconfig(4, state=tk.DISABLED)
-            self.tools_menu.entryconfig(7, state=tk.DISABLED)
+            self.tools_menu.entryconfig(5, state=tk.DISABLED)
             return False
 
         cloud_name = cloud.getName()
@@ -3127,7 +3136,7 @@ class DSEMainApp(
         self.tools_menu.entryconfig(1, state=tk.NORMAL if has_normals else tk.DISABLED)
         self.tools_menu.entryconfig(3, state=cluster_tools_state)
         self.tools_menu.entryconfig(4, state=cluster_tools_state)
-        self.tools_menu.entryconfig(7, state=cluster_tools_state)
+        self.tools_menu.entryconfig(5, state=cluster_tools_state)
 
         has_principal_poles = (len(self.principal_poles) > 0)
 

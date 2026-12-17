@@ -1,6 +1,6 @@
-"""Facet export (SPEC E1): mesh each DSEPy cluster facet, measure it, write one DXF per facet and one CSV.
+"""Facet export (SPEC E1 / E2): mesh each DSEPy facet, measure it, write ONE DXF (one layer per facet) and one CSV.
 
-Pure numpy / scipy (no pycc, no tkinter), so pytest runs it outside CloudCompare.
+numpy / scipy / ezdxf (no pycc, no tkinter), so pytest runs it outside CloudCompare.
 
 A facet comes from DSEPy as
 - its points (N x 3), the points of one (Discontinuity Set, Cluster id) pair;
@@ -30,7 +30,7 @@ from scipy.spatial.distance import pdist
 EDGE_K = 3.0
 
 CSV_COLUMNS = ["set", "facet", "n_points", "dip", "dip_dir", "area_m2", "roughness_std_m", "roughness_p2v_m",
-               "L_max_m", "L_strike_m", "L_dip_m", "cx", "cy", "cz", "file"]
+               "L_max_m", "L_strike_m", "L_dip_m", "cx", "cy", "cz", "file", "layer", "status"]
 
 
 def _plane_basis(normal):
@@ -69,20 +69,6 @@ def mesh_points(points, k=EDGE_K):
     p = points[tri]
     edges = np.linalg.norm(p - np.roll(p, 1, axis=1), axis=2)
     return points, tri[edges.max(axis=1) <= k * np.median(edges)]
-
-
-def mesh_planar(points, normal, facet=None):
-    """Planar facet: DSEPy's own polygon (`compute_cluster_convex_facet` dict) if given, else the
-    convex hull of the points projected on the plane (normal, through the centroid), fan-triangulated."""
-    if facet is not None:
-        return np.asarray(facet["vertices"], float), np.asarray(facet["triangles"], int)
-    points = np.asarray(points, float)
-    c = points.mean(axis=0)
-    u, v = _plane_basis(normal)
-    xy = np.column_stack([(points - c) @ u, (points - c) @ v])
-    ring = xy[ConvexHull(xy).vertices]
-    verts = c + ring[:, :1] * u + ring[:, 1:] * v
-    return verts, np.array([[0, i, i + 1] for i in range(1, len(verts) - 1)], int)
 
 
 def max_feret(points):
@@ -126,64 +112,62 @@ def facet_metrics(points, dip, dip_dir, vertices, triangles):
             "cx": float(c[0]), "cy": float(c[1]), "cz": float(c[2])}
 
 
-def _pairs(*codes_values):
-    return "".join(f"{c}\n{v}\n" for c, v in codes_values)
+class FacetSkipped(ValueError):
+    """A facet that cannot be exported (NaN values, no DSEPy facet shape, no triangle): skipped and
+    listed as skipped in the CSV, never replaced by another shape (user answers U32 / U34)."""
 
 
-def write_facet_dxf(path, vertices, triangles, layer, xdata):
-    """Write one ASCII DXF R12 (AC1009): one 3DFACE per triangle on `layer`, each carrying XDATA of
-    app `DSEPY` (registered in the APPID table). `xdata`: dict; str values -> group 1000 "key=value",
-    numbers -> 1000 key then 1040 value. Own writer because ezdxf is not a dependency (U2 open);
-    replace this function to use a library."""
-    xd = [(1001, "DSEPY")]
-    for key, val in xdata.items():
-        if isinstance(val, str):
-            xd.append((1000, f"{key}={val}"))
-        else:
-            xd += [(1000, key), (1040, repr(float(val)))]
-    xd = _pairs(*xd)
-    head = _pairs((0, "SECTION"), (2, "HEADER"), (9, "$ACADVER"), (1, "AC1009"), (0, "ENDSEC"),
-                  (0, "SECTION"), (2, "TABLES"),
-                  (0, "TABLE"), (2, "LTYPE"), (70, 1), (0, "LTYPE"), (2, "CONTINUOUS"), (70, 0),
-                  (3, "Solid line"), (72, 65), (73, 0), (40, 0.0), (0, "ENDTAB"),
-                  (0, "TABLE"), (2, "LAYER"), (70, 1), (0, "LAYER"), (2, layer), (70, 0), (62, 7),
-                  (6, "CONTINUOUS"), (0, "ENDTAB"),
-                  (0, "TABLE"), (2, "APPID"), (70, 1), (0, "APPID"), (2, "DSEPY"), (70, 0), (0, "ENDTAB"),
-                  (0, "ENDSEC"), (0, "SECTION"), (2, "ENTITIES"))
-    vertices = np.asarray(vertices, float)
-    with open(path, "w", encoding="ascii", newline="\n") as f:
-        f.write(head)
-        for t in np.asarray(triangles, int):
-            p = vertices[[t[0], t[1], t[2], t[2]]]  # 3DFACE has 4 corners; a triangle repeats the third
-            f.write(_pairs((0, "3DFACE"), (8, layer),
-                           *[(10 * g + i, repr(float(p[i, j]))) for i in range(4) for j, g in enumerate((1, 2, 3))]))
-            f.write(xd)
-        f.write(_pairs((0, "ENDSEC"), (0, "EOF")))
+def write_facet_dxf(path, items):
+    """Write one ASCII DXF R12 (AC1009) with ezdxf (U2): per item (layer, vertices, triangles, xdata) one
+    layer holding one 3DFACE per triangle (U5); the facet's XDATA (app `DSEPY`, registered in the APPID
+    table) once, on its first face (U21). `xdata`: dict; str values -> group 1000 "key=value",
+    numbers -> 1000 key then 1040 value."""
+    import ezdxf  # lazy: DSEPy still starts when ezdxf is missing, the export then reports the error
+    doc = ezdxf.new("R12")
+    doc.appids.new("DSEPY")
+    msp = doc.modelspace()
+    for layer, vertices, triangles, xdata in items:
+        doc.layers.add(layer)
+        xd = []
+        for key, val in xdata.items():
+            xd += [(1000, f"{key}={val}")] if isinstance(val, str) else [(1000, key), (1040, float(val))]
+        vertices = np.asarray(vertices, float)
+        for i, t in enumerate(np.asarray(triangles, int)):
+            # 3DFACE has 4 corners; a triangle repeats the third
+            face = msp.add_3dface(vertices[[t[0], t[1], t[2], t[2]]].tolist(), dxfattribs={"layer": layer})
+            if i == 0:
+                face.set_xdata("DSEPY", xd)
+    doc.saveas(path)
     return path
 
 
-def export_facet(points, info, set_name, facet_name, out_dir, mode="points", k=EDGE_K, facet=None):
-    """Mesh, measure and write `<set>_<facet>.dxf` for one DSEPy facet; returns its CSV row (dict).
+def export_facet(points, info, set_name, facet_name, mode="points", k=EDGE_K, facet=None):
+    """Mesh and measure one DSEPy facet; returns (CSV row dict, DXF item (layer, vertices, triangles, xdata)).
 
     info: DSEPy plane dict ("normal", "dip", "dipdir"); mode: "points" (mesh of the points, default,
-    U4) or "planar" (DSEPy's `facet` polygon, else convex hull on the plane)."""
+    U4) or "planar" (`facet` = DSEPy's planar facet dict, shape from the Settings facet type, U29; a
+    str = DSEPy's failure message). Raises FacetSkipped on NaN values or a missing shape (U32 / U34)."""
     points = np.asarray(points, float)
+    if mode not in ("points", "planar"):
+        raise ValueError(f"unknown mesh mode {mode!r}")
+    if not (np.isfinite(points).all()
+            and np.isfinite([info["dip"], info["dipdir"], *np.ravel(info["normal"])]).all()):
+        raise FacetSkipped("NaN values")
     if mode == "points":
         verts, tris = mesh_points(points, k)
-    elif mode == "planar":
-        verts, tris = mesh_planar(points, info["normal"], facet)
+    elif isinstance(facet, dict):
+        verts, tris = np.asarray(facet["vertices"], float), np.asarray(facet["triangles"], int)
     else:
-        raise ValueError(f"unknown mesh mode {mode!r}")
+        raise FacetSkipped(facet or "no DSEPy facet shape")
+    if len(tris) == 0:
+        raise FacetSkipped("no triangle")
     row = {"set": str(set_name), "facet": str(facet_name),
            **facet_metrics(points, info["dip"], info["dipdir"], verts, tris)}
-    path = os.path.join(out_dir, f"{set_name}_{facet_name}.dxf")
-    write_facet_dxf(path, verts, tris, str(set_name), row)
-    row["file"] = os.path.basename(path)
-    return row
+    return row, (f"{set_name}_{facet_name}", verts, tris, dict(row))
 
 
 def write_csv(path, rows):
-    """One CSV per export run, one row per facet, columns CSV_COLUMNS."""
+    """One CSV per export run, one row per facet, columns CSV_COLUMNS (skipped facets: set, facet, status)."""
     with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=CSV_COLUMNS)
         w.writeheader()
@@ -192,14 +176,21 @@ def write_csv(path, rows):
 
 
 def export_facets(facets, out_dir, csv_name="facets.csv", **kw):
-    """Export an iterable of (set_name, facet_name, points, info) or (..., info, facet) tuples;
-    returns (csv path, rows). kw goes to export_facet (mode, k). Degenerate facets are skipped,
-    so len(rows) can be smaller than the number of facets."""
+    """Export an iterable of (set_name, facet_name, points, info) or (..., info, facet) tuples into ONE DXF
+    (same name as the CSV, one layer "<set>_<facet>" per facet, U5) and one CSV; returns (csv path, rows).
+    kw goes to export_facet (mode, k). Every facet has a row; a facet that cannot be exported (degenerate,
+    NaN, no shape) gets status "skipped: <reason>" and no layer (U32 / U34)."""
     os.makedirs(out_dir, exist_ok=True)
-    rows = []
+    dxf_name = os.path.splitext(csv_name)[0] + ".dxf"
+    rows, items = [], []
     for f in facets:
         try:
-            rows.append(export_facet(f[2], f[3], f[0], f[1], out_dir, facet=f[4] if len(f) > 4 else None, **kw))
-        except QhullError:  # collinear / coincident points: no surface to mesh, facet skipped (no row, no DXF)
+            row, item = export_facet(f[2], f[3], f[0], f[1], facet=f[4] if len(f) > 4 else None, **kw)
+        except (FacetSkipped, QhullError) as exc:  # Qhull: collinear / coincident points, no surface
+            rows.append({"set": str(f[0]), "facet": str(f[1]),
+                         "status": "skipped: " + (str(exc).strip().splitlines() or [type(exc).__name__])[0]})
             continue
+        rows.append({**row, "file": dxf_name, "layer": item[0], "status": "ok"})
+        items.append(item)
+    write_facet_dxf(os.path.join(out_dir, dxf_name), items)
     return write_csv(os.path.join(out_dir, csv_name), rows), rows

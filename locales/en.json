@@ -755,10 +755,11 @@
     "facet_export.mode_planar": "Planar facet (DSEPy facet shape)",
     "facet_export.run": "Export",
     "facet_export.done": "{count} facet(s) exported. CSV: {path}",
-    "facet_export.skipped": "{count} facet(s) skipped: points on a line or on one spot, no surface to mesh.",
+    "facet_export.skipped_count": "{count} facet(s) skipped; the CSV lists them with the reason.",
+    "facet_export.skipped_facet": "Facet {name} not exported ({reason}).",
     "facet_export.error": "Facet export failed: {error}",
-    "tip.tools.facet_export": "Writes one DXF mesh per cluster facet and one CSV with dip, dip direction, area, roughness and lengths.",
+    "tip.tools.facet_export_layers": "Writes one DXF (one layer per cluster facet) and one CSV with dip, dip direction, area, roughness and lengths. Facets with NaN values or without a DSEPy facet shape are skipped and listed.",
     "persistence.export_facets": "Export facets (DXF + CSV)",
-    "gui.persistence_export_facets": "Also write one DXF mesh per persistence plane (its points) and persistence_facets.csv to the selected folder."
+    "gui.persistence_export_facets_layers": "Also write persistence_facets.dxf (one layer per persistence plane) and persistence_facets.csv to the selected folder. Dip = best fit of all the plane's points. If this export fails, the report and histograms are still written."
   }
 }

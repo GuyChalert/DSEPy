@@ -6,11 +6,12 @@ within 5 % of sigma (5000 points: the std estimate has a relative standard error
 
 import csv
 
+import ezdxf
 import numpy as np
 import pytest
 
-from facet_export import CSV_COLUMNS, export_facets, mesh_points, strike_dip_vectors
-from stereonet import f_vnorm2clar_v02
+from facet_export import CSV_COLUMNS, export_facet, export_facets, mesh_points, strike_dip_vectors, write_facet_dxf
+from stereonet import compute_cluster_convex_facet, f_vnorm2clar_v02
 from tests.synthetic import plane_normal
 
 DIP, DIPDIR = 35.0, 120.0
@@ -31,10 +32,45 @@ def info_of(dip=DIP, dipdir=DIPDIR):
     return {"normal": tuple(plane_normal(dip, dipdir)), "dip": dip, "dipdir": dipdir}
 
 
-def read_dxf(path):
-    """Tiny DXF reader: list of (group code, value) pairs."""
-    lines = open(path, encoding="ascii").read().splitlines()
-    return [(int(lines[i]), lines[i + 1]) for i in range(0, len(lines) - 1, 2)]
+def convex(pts, info=None):
+    """DSEPy's planar facet (convex shape) of pts on the plane of info."""
+    return compute_cluster_convex_facet(pts, np.asarray((info or info_of())["normal"]), "convex")[0]
+
+
+def faces_by_layer(path):
+    """{layer: [(4 x 3 corners, XDATA list or None), ...]} of the 3DFACEs of a DXF, read with ezdxf."""
+    out = {}
+    for f in ezdxf.readfile(path).modelspace().query("3DFACE"):
+        xd = [tuple(t) for t in f.get_xdata("DSEPY")] if f.has_xdata("DSEPY") else None
+        out.setdefault(f.dxf.layer, []).append((np.array([f.dxf.get(f"vtx{i}") for i in range(4)]), xd))
+    return out
+
+
+def _own_write_facet_dxf(path, vertices, triangles, layer, xdata):
+    """The own DXF R12 writer used up to s27 (one file per facet, XDATA on every face), kept here only as
+    the reference of the old-vs-new equality test (U2)."""
+    pairs = lambda *cv: "".join(f"{c}\n{v}\n" for c, v in cv)
+    xd = [(1001, "DSEPY")]
+    for key, val in xdata.items():
+        xd += [(1000, f"{key}={val}")] if isinstance(val, str) else [(1000, key), (1040, repr(float(val)))]
+    xd = pairs(*xd)
+    head = pairs((0, "SECTION"), (2, "HEADER"), (9, "$ACADVER"), (1, "AC1009"), (0, "ENDSEC"),
+                 (0, "SECTION"), (2, "TABLES"),
+                 (0, "TABLE"), (2, "LTYPE"), (70, 1), (0, "LTYPE"), (2, "CONTINUOUS"), (70, 0),
+                 (3, "Solid line"), (72, 65), (73, 0), (40, 0.0), (0, "ENDTAB"),
+                 (0, "TABLE"), (2, "LAYER"), (70, 1), (0, "LAYER"), (2, layer), (70, 0), (62, 7),
+                 (6, "CONTINUOUS"), (0, "ENDTAB"),
+                 (0, "TABLE"), (2, "APPID"), (70, 1), (0, "APPID"), (2, "DSEPY"), (70, 0), (0, "ENDTAB"),
+                 (0, "ENDSEC"), (0, "SECTION"), (2, "ENTITIES"))
+    vertices = np.asarray(vertices, float)
+    with open(path, "w", encoding="ascii", newline="\n") as f:
+        f.write(head)
+        for t in np.asarray(triangles, int):
+            p = vertices[[t[0], t[1], t[2], t[2]]]
+            f.write(pairs((0, "3DFACE"), (8, layer),
+                          *[(10 * g + i, repr(float(p[i, j]))) for i in range(4) for j, g in enumerate((1, 2, 3))]))
+            f.write(xd)
+        f.write(pairs((0, "ENDSEC"), (0, "EOF")))
 
 
 def test_strike_dip_vectors_match_dsepy_convention():
@@ -49,7 +85,7 @@ def test_strike_dip_vectors_match_dsepy_convention():
 @pytest.mark.parametrize("mode", ["points", "planar"])
 def test_rectangle_exact_metrics(tmp_path, mode):
     pts = rect_grid()
-    csv_path, rows = export_facets([("J_1", "CL_3", pts, info_of())], tmp_path, mode=mode)
+    csv_path, rows = export_facets([("J_1", "CL_3", pts, info_of(), convex(pts))], tmp_path, mode=mode)
     r = rows[0]
     for key, want in (("area_m2", A * B), ("L_strike_m", A), ("L_dip_m", B), ("L_max_m", np.hypot(A, B))):
         assert r[key] == pytest.approx(want, rel=1e-6), key
@@ -101,6 +137,7 @@ def test_noisy_plane_roughness(tmp_path):
 
 
 def test_csv_and_dxf_round_trip(tmp_path):
+    """One DXF (named as the CSV) with one layer per facet (U5), XDATA once per facet on its first face (U21)."""
     pts = rect_grid(step=0.5)
     csv_path, rows = export_facets([("J_1", "CL_3", pts, info_of()), ("J_2", "CL_1", pts, info_of(60, 10))],
                                    tmp_path)
@@ -108,46 +145,67 @@ def test_csv_and_dxf_round_trip(tmp_path):
         reader = csv.DictReader(f)
         got = list(reader)
     assert reader.fieldnames == CSV_COLUMNS
-    assert [g["file"] for g in got] == ["J_1_CL_3.dxf", "J_2_CL_1.dxf"]
+    assert [(g["file"], g["layer"], g["status"]) for g in got] == [("facets.dxf", "J_1_CL_3", "ok"),
+                                                                   ("facets.dxf", "J_2_CL_1", "ok")]
     assert float(got[1]["dip"]) == 60.0 and float(got[0]["area_m2"]) == pytest.approx(A * B, rel=1e-6)
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["facets.csv", "facets.dxf"]
 
-    pairs = read_dxf(tmp_path / "J_1_CL_3.dxf")
-    assert pairs[-1] == (0, "EOF")
-    assert (0, "APPID") in pairs and pairs[pairs.index((0, "APPID")) + 1] == (2, "DSEPY")
-    faces = [i for i, p in enumerate(pairs) if p == (0, "3DFACE")]
-    assert len(faces) > 0
-    # Sum of face areas read back = area in the CSV.
-    area = 0.0
-    for i in faces:
-        ent = dict(pairs[i + 1:i + 15])
-        p = np.array([[float(ent[10 * g + k]) for g in (1, 2, 3)] for k in range(3)])
-        area += 0.5 * np.linalg.norm(np.cross(p[1] - p[0], p[2] - p[0]))
-        assert ent[8] == "J_1"
-    assert area == pytest.approx(A * B, rel=1e-9)
-    # XDATA of the first face: app, set, facet, and dip followed by its real value.
-    i = pairs.index((1001, "DSEPY"))
-    xd = pairs[i:faces[1]]
+    doc = ezdxf.readfile(tmp_path / "facets.dxf")
+    assert doc.dxfversion == "AC1009" and "DSEPY" in doc.appids
+    layers = faces_by_layer(tmp_path / "facets.dxf")
+    assert sorted(layers) == ["J_1_CL_3", "J_2_CL_1"] and all(lay in doc.layers for lay in layers)
+    faces = layers["J_1_CL_3"]
+    area = sum(0.5 * np.linalg.norm(np.cross(c[1] - c[0], c[2] - c[0])) for c, _ in faces)
+    assert area == pytest.approx(A * B, rel=1e-9)  # faces read back = area in the CSV
+    assert [xd is not None for _, xd in faces] == [True] + [False] * (len(faces) - 1)
+    xd = faces[0][1]
     assert (1000, "set=J_1") in xd and (1000, "facet=CL_3") in xd
     k = xd.index((1000, "dip"))
-    assert xd[k + 1][0] == 1040 and float(xd[k + 1][1]) == DIP
+    assert xd[k + 1] == (1040, DIP)
 
 
-def test_dxf_opens_with_ezdxf(tmp_path):
-    ezdxf = pytest.importorskip("ezdxf")
-    export_facets([("J_1", "CL_3", rect_grid(step=0.5), info_of())], tmp_path)
-    doc = ezdxf.readfile(tmp_path / "J_1_CL_3.dxf")
-    faces = doc.modelspace().query("3DFACE")
-    assert len(faces) > 0 and faces[0].dxf.layer == "J_1"
-    assert faces[0].has_xdata("DSEPY")
+@pytest.mark.parametrize("mode", ["points", "planar"])
+def test_ezdxf_writer_equals_own_writer(tmp_path, mode):
+    """U2 old-vs-new: the ezdxf writer gives the same 3DFACE corners (exact) and the same XDATA as the own
+    R12 writer, for both mesh modes; only the layout changes (one layer per facet, XDATA once)."""
+    pts = rect_grid(step=0.5, noise=0.01)
+    row, (layer, verts, tris, xdata) = export_facet(pts, info_of(), "J_1", "CL_3", mode=mode, facet=convex(pts))
+    _own_write_facet_dxf(tmp_path / "old.dxf", verts, tris, "J_1", xdata)
+    write_facet_dxf(tmp_path / "new.dxf", [(layer, verts, tris, xdata)])
+    old, new = faces_by_layer(tmp_path / "old.dxf")["J_1"], faces_by_layer(tmp_path / "new.dxf")[layer]
+    assert len(old) == len(new) == len(tris) > 0
+    for (c_old, _), (c_new, _) in zip(old, new):
+        np.testing.assert_array_equal(c_old, c_new)
+    assert new[0][1] == old[0][1] and all(xd == old[0][1] for _, xd in old)
 
 
 @pytest.mark.parametrize("mode", ["points", "planar"])
 def test_degenerate_facet_is_skipped_not_fatal(tmp_path, mode):
-    """Collinear points (>= 3, so gather_facets keeps them) have no surface: skipped, the others export."""
+    """Collinear points (>= 3, so gather_facets keeps them) have no surface: skipped and listed, the others export."""
     line = np.outer(np.linspace(0, 1, 5), [1.0, 2.0, 0.0])
-    csv_path, rows = export_facets([("J_1", "CL_1", line, info_of()), ("J_1", "CL_2", rect_grid(step=0.5), info_of())],
-                                   tmp_path, mode=mode)
-    assert [r["facet"] for r in rows] == ["CL_2"]
-    assert not (tmp_path / "J_1_CL_1.dxf").exists()
+    good = rect_grid(step=0.5)
+    csv_path, rows = export_facets([("J_1", "CL_1", line, info_of(), compute_cluster_convex_facet(line, [0, 0, 1])[1]),
+                                    ("J_1", "CL_2", good, info_of(), convex(good))], tmp_path, mode=mode)
+    assert [(r["facet"], r["status"][:8]) for r in rows] == [("CL_1", "skipped:"), ("CL_2", "ok")]
+    assert sorted(faces_by_layer(tmp_path / "facets.dxf")) == ["J_1_CL_2"]
     with open(csv_path, newline="") as f:
-        assert [r["file"] for r in csv.DictReader(f)] == ["J_1_CL_2.dxf"]
+        assert [(r["layer"], r["status"][:8]) for r in csv.DictReader(f)] == [("", "skipped:"), ("J_1_CL_2", "ok")]
+
+
+def test_nan_or_missing_shape_is_skipped_without_fallback(tmp_path):
+    """U32 / U34: NaN values or a failed DSEPy shape -> skipped with the reason, no convex-hull fallback."""
+    good = rect_grid(step=0.5)
+    nan_pts = good.copy()
+    nan_pts[3, 1] = np.nan
+    nan_info = {**info_of(), "dip": float("nan")}
+    _, rows = export_facets([("J_1", "CL_1", nan_pts, info_of(), convex(good)),
+                             ("J_1", "CL_2", good, nan_info, convex(good)),
+                             ("J_1", "CL_3", good, info_of(), "Projected points are collinear"),
+                             ("J_1", "CL_4", good, info_of(), None),
+                             ("J_1", "CL_5", good, info_of(), convex(good))], tmp_path, mode="planar")
+    assert [r["status"] for r in rows] == ["skipped: NaN values", "skipped: NaN values",
+                                           "skipped: Projected points are collinear",
+                                           "skipped: no DSEPy facet shape", "ok"]
+    assert sorted(faces_by_layer(tmp_path / "facets.dxf")) == ["J_1_CL_5"]
+    with pytest.raises(ValueError):
+        export_facets([("J_1", "CL_1", good, info_of())], tmp_path, mode="hull")

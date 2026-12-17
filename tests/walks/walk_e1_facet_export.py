@@ -53,7 +53,7 @@ def _walk_steps():
         app.check_cloud_and_update_workflow()
         app.facet_export_dir = OUT
         status["clusters"] = {str(k): len(v) for k, v in (app.cluster_planes_results or {}).items()}
-        status["menu_state"] = str(app.tools_menu.entrycget(7, "state"))
+        status["menu_state"] = str(app.tools_menu.entrycget(5, "state"))  # U28: next to Persistence
     except Exception:
         status["error"] = traceback.format_exc()
     with open(STATUS, "w") as f:

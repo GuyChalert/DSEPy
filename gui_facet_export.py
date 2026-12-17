@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
-"""Tools > Export Facets (SPEC E1 GUI): one DXF per cluster facet + one CSV, through facet_export.
+"""Tools > Export Facets (SPEC E1 GUI): one DXF (one layer per cluster facet) + one CSV, through facet_export.
 Also the persistence planes of Tools > Persistence (SPEC E2): gather_persistence_facets."""
 
 import os
+import re
 
 import numpy as np
 import tkinter as tk
@@ -41,13 +42,31 @@ def gather_facets(coords, js, cl, cluster_results, facet_fn=None):
     return out
 
 
-def gather_persistence_facets(cloud, d_tolerance, family_ids=None):
+def cloud_folder(cloud):
+    """Folder of the cloud's file, or None. CloudCompare names the container of a loaded file
+    "<file name> (<absolute folder>)" (qCC_io FileIOFilter::LoadFromFile:
+    container->setName(QString("%1 (%2)").arg(fi.fileName(), fi.absolutePath()))); a parent of the cloud
+    carries it in the GUI (command-line smoke: no parent, so None there)."""
+    obj, depth = cloud, 0
+    while obj is not None and depth < 20:
+        name = str(obj.getName())
+        # the file name or folder may hold " (" too: try every split, keep the first existing folder
+        for m in re.finditer(r" \(", name) if name.endswith(")") else ():
+            if os.path.isdir(name[m.end():-1]):
+                return os.path.normpath(name[m.end():-1])
+        obj, depth = getattr(obj, "getParent", lambda: None)(), depth + 1
+    return None
+
+
+def gather_persistence_facets(cloud, d_tolerance, family_ids=None, facet_fn=None):
     """Tuples for facet_export.export_facets from the persistence analysis (Tools > Persistence, SPEC E2).
 
     A persistence facet is one plane row of stereonet.analyze_persistence: the points of every cluster
     (cl > 0) of one family (DS > 0) whose median D agree within d_tolerance (stereonet._cluster_plane_groups,
     so the same grouping as the persistence report). Its plane: the group normal (median A, B, C of the
-    group's first cluster), dip / dip direction from it by stereonet.f_vnorm2clar_v02.
+    group's first cluster). Its exported dip / dip direction: the least-squares plane of ALL the merged
+    points (user U36; facet_export.best_fit_plane), by stereonet.f_vnorm2clar_v02. Non-finite points give
+    NaN values, so facet_export skips the facet (U32). facet_fn: as gather_facets, on the best-fit normal.
     Planes with < 3 points are skipped, as analyze_persistence does. family_ids None = every family.
     Names: set "J_<family>", facet "P_<plane_id>", plane_id as in persistence-report.txt."""
     import stereonet
@@ -60,9 +79,13 @@ def gather_persistence_facets(cloud, d_tolerance, family_ids=None):
         for group in stereonet._cluster_plane_groups(cloud, int(fam), d_tolerance):
             if len(group["points"]) < 3:
                 continue
-            dipdir, dip = stereonet.f_vnorm2clar_v02(group["normal"])
-            info = {"normal": group["normal"], "dip": float(dip[0]), "dipdir": float(dipdir[0])}
-            out.append((f"J_{int(fam)}", f"P_{group['plane_id']}", group["points"], info))
+            pts = np.asarray(group["points"], float)
+            finite = np.isfinite(pts).all()
+            normal = facet_export.best_fit_plane(pts)[1] if finite else np.full(3, np.nan)
+            dipdir, dip = stereonet.f_vnorm2clar_v02(normal)
+            info = {"normal": normal, "dip": float(np.ravel(dip)[0]), "dipdir": float(np.ravel(dipdir)[0])}
+            item = (f"J_{int(fam)}", f"P_{group['plane_id']}", pts, info)
+            out.append(item + (facet_fn(pts, normal) if finite else None,) if facet_fn is not None else item)
     return out
 
 
@@ -76,7 +99,7 @@ class _FacetExportMixin:
         dialog.title(title)
         dialog.transient(self.root)
         dialog.grab_set()
-        folder = tk.StringVar(value=getattr(self, "facet_export_dir", None) or os.path.join(os.path.expanduser("~"), "DSEPy_facets"))
+        folder = tk.StringVar(value=self._facet_export_folder(cloud))
         mode = tk.StringVar(value="points")
 
         tk.Label(dialog, text=self.tr("facet_export.folder")).grid(row=0, column=0, padx=10, pady=8, sticky="w")
@@ -100,9 +123,10 @@ class _FacetExportMixin:
                 messagebox.showerror(title, self.tr("facet_export.error", error=exc), parent=dialog)
                 return
             self.facet_export_dir = folder.get()  # remembered for the next export in this session
-            self.log(self.tr("facet_export.done", count=len(rows), path=csv_path))
+            done = self.tr("facet_export.done", count=sum(r["status"] == "ok" for r in rows), path=csv_path)
+            self.log(done)
             dialog.destroy()
-            messagebox.showinfo(title, self.tr("facet_export.done", count=len(rows), path=csv_path))
+            messagebox.showinfo(title, done)
 
         run_button = tk.Button(dialog, text=self.tr("facet_export.run"), command=run, bg="#d1e7dd")
         run_button.grid(row=3, column=0, columnspan=3, pady=12)
@@ -110,28 +134,44 @@ class _FacetExportMixin:
         dialog.bind("<Return>", lambda _e: run())
         dialog.columnconfigure(1, weight=1)
 
+    def _facet_export_folder(self, cloud):
+        """Folder offered: the one already used in this session, else the cloud file's folder (U27 default),
+        else the home folder. Own choice (to confirm, U68): a folder the user picked wins over the default."""
+        return getattr(self, "facet_export_dir", None) or cloud_folder(cloud) or os.path.expanduser("~")
+
+    def _facet_shape_fn(self, mode):
+        """None for the points mesh; for "planar" DSEPy's facet of the Settings facet shape (U29):
+        fn(points, unit normal) -> facet dict, or DSEPy's failure message (facet then skipped, U34)."""
+        if mode != "planar":
+            return None
+        import stereonet
+        facet_type = self._canonical_facet_type()
+
+        def fn(pts, n):
+            shape, message = stereonet.compute_cluster_convex_facet(pts, n, facet_type=facet_type)
+            return shape if shape is not None else message
+        return fn
+
     def _export_cluster_facets(self, cloud, out_dir, mode):
         """Read the DSE fields of `cloud`, gather its facets and export them (facet_export.export_facets)."""
         # shortcut: runs in the Tk thread with a busy cursor, no progress dialog; upgrade if big clouds stall.
         sf = lambda name: cloud.getScalarField(cloud.getScalarFieldIndexByName(name)).asArray()
-        facet_fn = None
-        if mode == "planar":
-            import stereonet
-            facet_type = self._canonical_facet_type()
-            facet_fn = lambda pts, n: stereonet.compute_cluster_convex_facet(pts, n, facet_type=facet_type)[0]
         facets = gather_facets(cloud.points(), sf("Discontinuity Set (DS)"), sf("Cluster id (cl)"),
-                               self.cluster_planes_results, facet_fn)
+                               self.cluster_planes_results, self._facet_shape_fn(mode))
         return self._write_facets(facets, out_dir, mode=mode)
 
-    def _export_persistence_facets(self, cloud, out_dir, d_tolerance, family_ids=None):
-        """Persistence planes of `cloud` -> one DXF each (mesh of the points) + persistence_facets.csv."""
-        facets = gather_persistence_facets(cloud, d_tolerance, family_ids)
-        return self._write_facets(facets, out_dir, csv_name="persistence_facets.csv")
+    def _export_persistence_facets(self, cloud, out_dir, d_tolerance, family_ids=None, mode="points"):
+        """Persistence planes of `cloud` -> persistence_facets.dxf (one layer each) + persistence_facets.csv."""
+        facets = gather_persistence_facets(cloud, d_tolerance, family_ids, self._facet_shape_fn(mode))
+        return self._write_facets(facets, out_dir, csv_name="persistence_facets.csv", mode=mode)
 
     def _write_facets(self, facets, out_dir, **kw):
         if not facets:
             raise ValueError(self.tr("dialog.facets_missing"))
         csv_path, rows = facet_export.export_facets(facets, out_dir, **kw)
-        if len(rows) < len(facets):
-            self.log(self.tr("facet_export.skipped", count=len(facets) - len(rows)))
+        skipped = [r for r in rows if r["status"] != "ok"]
+        for r in skipped:  # U32 / U34: each skipped facet is logged with its reason
+            self.log(self.tr("facet_export.skipped_facet", name=f"{r['set']}_{r['facet']}", reason=r["status"]))
+        if skipped:
+            self.log(self.tr("facet_export.skipped_count", count=len(skipped)))
         return csv_path, rows

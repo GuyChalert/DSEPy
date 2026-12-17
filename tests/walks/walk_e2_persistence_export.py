@@ -4,7 +4,7 @@
 
 Steps 1-3 on the synthetic slope as walk_e1 (start_clustered); then Tools > Persistence... (real menu),
 Tab x4 + Space ticks the new checkbox (Tk focus order: family, D tolerance, export results, export facets),
-Tab + Space presses Calculate, Enter in the folder picker accepts the folder (initial dir = OUT, set by the driver);
+Tab x3 (two facet-mode radios, U35) + Space presses Calculate, Enter in the folder picker accepts the folder (initial dir = OUT, set by the driver);
 checks persistence_facets.csv and its DXFs. Screenshots: %LOCALAPPDATA%/claude-dsepy-chain/shots/<name, default s13>/.
 """
 import csv
@@ -28,7 +28,7 @@ def main(name="s13"):
         dlg.set_focus()
         keyboard.send_keys("{TAB 4}{SPACE}")
         print("dialog, facets ticked:", walk.shot(dlg, "persistence_dialog"))
-        keyboard.send_keys("{TAB}{SPACE}")  # Calculate
+        keyboard.send_keys("{TAB 3}{SPACE}")  # past the two mode radios (U35) to Calculate
         pick = Desktop(backend="win32").window(class_name="#32770")  # Windows folder picker, any UI language
         pick.wait("visible", timeout=120)
         print("folder dialog:", walk.shot(pick, "select_folder"))
