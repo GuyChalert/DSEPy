@@ -7,7 +7,8 @@ all points feed the plane groups. s31 bounded case (reduced): only the ground po
 side DSEPY_OURAY_CROP m (default 10, 0 = whole cloud) in the cloud's mean-plane frame; the whole cloud needs
 about 2-3 h (dev/SESSIONS.md s31: 120 start windows, ~1 400 windows with the splits, 5-60 s each). Infinite persistence, plane ground, multi-scale search from the default
 start (s29, no spacing given: W = 5 m, H_max = 2.5 m, x2 per pass), default time budget per window (s31,
-rock_blocks.WINDOW_BUDGET_S; windows over it are listed in summary.json). Checks: volume conservation per window
+rock_blocks.WINDOW_BUDGET_S; windows over it are listed in summary.json); s37: planes of a set closer than
+0.01 m merged first (kinematics_cc.disc_from_cloud, pre_merge in summary.json). Checks: volume conservation per window
 (1e-8 relative, s31: 1e-9 failed at 1.02e-9 on one 2.5 m window of
 the bounded run, sum of ~10^3 piece volumes; own choice U74), no "ambiguous" mode. Asserts run after summary.json
 is written.
@@ -24,9 +25,9 @@ import numpy as np
 import pytest
 
 import kinematics as k
-from kinematics_cc import groups_from_cloud
+from kinematics_cc import disc_from_cloud
 from facet_export import _plane_basis, best_fit_plane
-from rock_blocks import find_blocks, planes_from_groups
+from rock_blocks import find_blocks
 from tests.synthetic import FakeCloud
 
 DATA = Path(os.environ.get("DSEPY_OURAY_ABCD", Path(os.environ.get("LOCALAPPDATA", "")) / "claude-dsepy-chain" / "data"
@@ -41,7 +42,7 @@ def test_ouray_blocks():
     t0 = time.perf_counter()
     a = np.loadtxt(DATA, dtype=np.float64)
     t_load = time.perf_counter() - t0
-    disc = planes_from_groups(groups_from_cloud(FakeCloud(a[:, :3], dict(zip(NAMES, a[:, 3:9].T)))))
+    disc, merge = disc_from_cloud(FakeCloud(a[:, :3], dict(zip(NAMES, a[:, 3:9].T))))  # s37: pre-merge (U76)
     step = int(os.environ.get("DSEPY_OURAY_STEP", "20"))
     pts = a[::step, :3]
     crop = float(os.environ.get("DSEPY_OURAY_CROP", "10"))
@@ -70,7 +71,7 @@ def test_ouray_blocks():
     for e in log:
         for key, v in e.get("dropped_solver", {}).items():
             drops[key] = drops.get(key, 0) + v
-    summary = dict(points=len(a), ground_points=len(pts), step=step, crop_m=crop, planes=len(disc["normals"]),
+    summary = dict(points=len(a), ground_points=len(pts), step=step, crop_m=crop, planes=len(disc["normals"]), pre_merge=merge,
                    sets=sorted(set(disc["set_ids"].tolist())), windows=len(log), windows_run=len(run),
                    windows_over_cap_or_skipped=skipped, passes=passes,
                    splits=sum(isinstance(e.get("split"), int) for e in log),

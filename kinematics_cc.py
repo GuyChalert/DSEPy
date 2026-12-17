@@ -29,6 +29,22 @@ def groups_from_cloud(cloud, d_tolerance=1.0e-5):
             for g in stereonet._cluster_plane_groups(cloud, int(f), d_tolerance)]
 
 
+def disc_from_cloud(cloud, actual_persistence=False, min_block_thickness=rock_blocks.MIN_BLOCK_THICKNESS):
+    """Discontinuities of a cloud for find_blocks -> (disc, merge log or None).
+
+    Infinite persistence (s37, U76): planes of one set closer than min_block_thickness (m, default = the spacing
+    tool's "Minimum spacing" 0.01) are merged first (rock_blocks.merge_near_planes; None or 0 = no merge).
+    Actual persistence: no merge, facet polygons per plane. The time budget per window is find_blocks'
+    window_budget_s (default rock_blocks.WINDOW_BUDGET_S, any value, None = no budget; U73)."""
+    groups = groups_from_cloud(cloud)
+    if actual_persistence:
+        return rock_blocks.planes_from_groups(groups, rock_blocks.facet_polygons(groups)), None
+    log = None
+    if min_block_thickness:
+        groups, log = rock_blocks.merge_near_planes(groups, min_block_thickness)
+    return rock_blocks.planes_from_groups(groups), log
+
+
 def write_block_fields(cloud, blocks, rows):
     """'Block id' and 'Mechanism' (index in MECHANISMS) scalar fields; -1 = point on no block."""
     ids = rock_blocks.point_block_ids(np.asarray(cloud.points(), dtype=np.float64), blocks)

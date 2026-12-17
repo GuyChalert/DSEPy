@@ -37,6 +37,14 @@ MAX_MESH_POINTS = 1000  # ground mesh points per window (~2 000 triangles), own 
 # at the mesh footprint is re-run with 2x the mesh points, at most MESH_RETRIES times (8 000 points), own choice (U81)
 MESH_RETRIES = 3
 WINDOW_BUDGET_S = 120.0  # wall time per window (s), own choice (to confirm, U73): over it the window is split like over a cap
+# s37 (U73 answer): the default stays; the caller may pass any value or None (no time budget, never split for time).
+# s37 (U76 answer): planes of one set closer than this (m) are merged before the block search (merge_near_planes).
+# Default = DSEPy spacing tool "Minimum spacing" (stereonet.calculate_spacing minimum_spacing=0.01, main_gui
+# "gui.spacing_minimum"); user-editable.
+MIN_BLOCK_THICKNESS = 0.01
+PARALLEL_TOL = 1e-12  # 1 - |n1.n2| of "same set normal" planes (~1.4e-6 rad), float64 round-off guard, own choice (U91)
+# s37 (U76): last-resort plane cap of a window at the minimum size (W/8), retried once and logged, own choice (U90)
+FLOOR_MAX_PLANES = 120
 F_MIN = 0.95  # min facet coverage of a shared face to separate two pieces, own choice (to confirm, U39 of DESIGN_E3)
 
 
@@ -594,6 +602,60 @@ def planes_from_groups(groups, polygons=None):
                 phi_deg=np.full(N, np.nan), c_kpa=np.full(N, np.nan))
 
 
+def merge_near_planes(groups, min_thickness=MIN_BLOCK_THICKNESS, parallel_tol=PARALLEL_TOL):
+    """Global pre-merge of near parallel planes, infinite persistence only (s37, user answer U76) -> (groups, log).
+
+    DSEPy fixes each set's planes to the set normal (compute_cluster_planes, fix_orientation=True), so planes
+    of one set differ only by D. Only planes of one set (family_id) whose normals are parallel (1 - |n1.n2| <=
+    parallel_tol, sign aligned, D flipped with it) are compared by D: a plane of another orientation (e.g. a DSE
+    output without fixed orientation, as the 2014 Ouray file, s37) is never merged. Per parallel class, planes
+    sorted by D are chained while the gap to the next one is <= min_thickness (single linkage, own choice U89:
+    every gap left is then > min_thickness, the spacing tool's own filter "spacing > minimum_spacing",
+    stereonet.analyze_normal_spacing). A chain of 2+ becomes one group: D = point-weighted mean D, normal of
+    its largest member (the set normal, unchanged), points / global_indices / cluster_ids concatenated (kept for
+    later metrics). Lone planes are returned unchanged. plane_id renumbered 1.. by D within each set (as
+    stereonet._cluster_plane_groups). log = dict(before, after, max_span (m, widest merged chain)), LOG.info.
+    """
+    out, span = [], 0.0
+    for f in sorted({g["family_id"] for g in groups}):
+        classes = []  # [reference normal, [(group, D aligned with it)]]
+        for g in groups:
+            if g["family_id"] != f:
+                continue
+            n = np.asarray(g["normal"], float) / np.linalg.norm(g["normal"])
+            c = next((c for c in classes if 1.0 - abs(n @ c[0]) <= parallel_tol), None)
+            if c is None:
+                classes.append(c := [n, []])
+            c[1].append((g, g["D"] / np.linalg.norm(g["normal"]) * np.sign(n @ c[0])))
+        fam = []
+        for ref, members in classes:
+            members.sort(key=lambda m: m[1])
+            D = np.array([d for _, d in members])
+            for chain in np.split(np.arange(len(D)), np.flatnonzero(np.diff(D) > min_thickness) + 1):
+                ms = [members[i][0] for i in chain]
+                if len(ms) == 1:
+                    fam.append(dict(ms[0]))
+                    continue
+                w = np.array([max(len(g.get("points", ())), 1) for g in ms], float)
+                big = ms[int(np.argmax(w))]
+                nb = np.asarray(big["normal"], float)
+                s = np.sign(nb @ ref) * np.linalg.norm(nb)
+                g = dict(big, D=float(s * (w @ D[chain]) / w.sum()))
+                span = max(span, float(np.ptp(D[chain])))
+                for key in ("points", "global_indices"):
+                    if all(key in m for m in ms):
+                        g[key] = np.concatenate([np.asarray(m[key]) for m in ms])
+                if all("cluster_ids" in m for m in ms):
+                    g["cluster_ids"] = [c for m in ms for c in m["cluster_ids"]]
+                fam.append(g)
+        fam.sort(key=lambda g: g["D"])
+        out += [dict(g, plane_id=i) for i, g in enumerate(fam, start=1)]
+    log = dict(before=len(groups), after=len(out), max_span=span)
+    LOG.info("pre-merge of parallel planes closer than %g m: %d -> %d planes (widest chain %g m)", min_thickness,
+             len(groups), len(out), span)
+    return out, log
+
+
 def dip_dipdir(normal):
     """(dip, dip direction) in degrees of a plane normal (x East, y North, z Up)."""
     n = np.asarray(normal, float) / np.linalg.norm(normal)
@@ -649,7 +711,7 @@ def split_window(win, P):
 
 def find_blocks(points, disc, mode="plane", W=None, H_max=None, max_spacing=None, max_planes=MAX_PLANES,
                 max_pieces=MAX_PIECES, f_min=F_MIN, max_mesh_points=MAX_MESH_POINTS, W_max=None, progress=None,
-                window_budget_s=WINDOW_BUDGET_S, mesh_retries=MESH_RETRIES):
+                window_budget_s=WINDOW_BUDGET_S, mesh_retries=MESH_RETRIES, floor_max_planes=FLOOR_MAX_PLANES):
     """Closed blocks of a slope cloud, multi-scale (DESIGN_E3 2.1-2.4, 2.1b) -> (blocks, log).
 
     Passes k = 0, 1, ...: windows of side W_k = 2^k W and depth H_k = 2^k H_max (start W, H_max default
@@ -676,6 +738,10 @@ def find_blocks(points, disc, mode="plane", W=None, H_max=None, max_spacing=None
     the number of open blocks (then the open edge is the cloud's border, not a mesh gap) and keeps the try with
     fewer. mesh_tries in its log entry lists (mesh points, blocks open at the footprint) per try. A retry over a
     cap / the budget keeps the previous try (mesh_retry_failed).
+    s37 (U73): window_budget_s takes any value, None = no time budget (no window is split for time).
+    s37 (U76): a window at the minimum size (W/8) over the plane cap is retried once with floor_max_planes
+    (last resort, warning, its first reason kept in floor_retry); only if that fails too is it skipped.
+    Infinite persistence: merge near planes first (merge_near_planes, kinematics_cc.disc_from_cloud).
     """
     if mode not in ("plane", "mesh"):
         raise ValueError(f"mode must be 'plane' or 'mesh', not {mode!r}")
@@ -701,6 +767,14 @@ def find_blocks(points, disc, mode="plane", W=None, H_max=None, max_spacing=None
             deadline = None if window_budget_s is None else time.perf_counter() + window_budget_s
             blocks = _window_blocks(win, P, tree, mode, Hk * 2 * win["half"] / Wk, disc, max_planes, max_pieces,
                                     f_min, max_mesh_points, entry, deadline, mesh_retries)
+            floor = k == 0 and win["half"] < W / 8 * (1 - 1e-9)
+            if blocks is None and floor and " planes > " in entry.get("over_cap", "") and floor_max_planes > max_planes:
+                entry["floor_retry"] = entry.pop("over_cap")
+                LOG.warning("window %d (side %g m, minimum size): %s, retried with up to %d planes", entry["window"],
+                            2 * win["half"], entry["floor_retry"], floor_max_planes)
+                deadline = None if window_budget_s is None else time.perf_counter() + window_budget_s
+                blocks = _window_blocks(win, P, tree, mode, Hk * 2 * win["half"] / Wk, disc, floor_max_planes,
+                                        max_pieces, f_min, max_mesh_points, entry, deadline, mesh_retries)
             if entry.get("over_cap") == "over the time budget":
                 entry["over_cap"] = f"over the time budget of {window_budget_s:g} s"
                 entry["over_budget"] = True

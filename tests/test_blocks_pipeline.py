@@ -98,3 +98,18 @@ def test_analyse_blocks_logs_lp_failure_and_goes_on(monkeypatch, caplog):
 def test_find_blocks_rejects_bad_mode():
     with pytest.raises(ValueError):
         find_blocks(np.zeros((3, 3)), planes_from_groups([]), mode="nope")
+
+
+def test_disc_from_cloud_merges_near_planes_only_in_infinite_persistence():
+    """s37 (U76): default min block thickness 0.01 m leaves the synthetic planes (> 0.01 m apart) as they are;
+    a thickness above every spacing of a set merges it to one plane per set; actual persistence never merges."""
+    from kinematics_cc import disc_from_cloud
+    xyz, _, ans = planar_block(noise=0.0, seed=1)
+    cloud = FakeCloud(*slope_cut_cloud(xyz, ans, 0, [1, 2, 3, 4, 5]))
+    ref = planes_from_groups(groups_from_cloud(cloud))
+    disc, log = disc_from_cloud(cloud)
+    assert log["before"] == log["after"] == len(ref["offsets"]) and np.allclose(disc["offsets"], ref["offsets"])
+    one, log = disc_from_cloud(cloud, min_block_thickness=1e6)
+    assert log["after"] == len(set(ref["set_ids"].tolist())) == len(one["offsets"])
+    act, log = disc_from_cloud(cloud, actual_persistence=True, min_block_thickness=1e6)
+    assert log is None and len(act["offsets"]) == len(ref["offsets"]) and act["polygons"][0] is not None
