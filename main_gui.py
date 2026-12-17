@@ -205,6 +205,7 @@ importlib.reload(spectral)
 importlib.reload(report_generator)
 importlib.reload(cc_compat)
 from gui_state import _StateMixin
+from gui_facet_export import _FacetExportMixin
 
 
 def _set_point_cloud_colors(cloud, rgb):
@@ -217,7 +218,7 @@ def _set_point_cloud_colors(cloud, rgb):
 
 
 class DSEMainApp(
-    _TranslationMixin, _ConfigurationMixin, _StateMixin, _IconMixin,
+    _TranslationMixin, _ConfigurationMixin, _StateMixin, _IconMixin, _FacetExportMixin,
     _GraphicUtilitiesMixin
 ):
     _plugins_dir = plugins_dir
@@ -636,12 +637,14 @@ class DSEMainApp(
         self.tools_menu.add_command(label=self.tx("Persistence..."), command=self.open_persistence_tool, state=tk.DISABLED)
         self.tools_menu.add_separator()
         self.tools_menu.add_command(label=self.tx("Technical Report..."), command=self.open_report_dialog)
+        self.tools_menu.add_command(label=self.tr("facet_export.menu"), command=self.open_facet_export_tool, state=tk.DISABLED)
         self._tools_menu_tips = {
             0: "tip.tools.colour_optimisation",
             1: "tip.spectral_clustering",
             3: "tip.tools.normal_spacing",
             4: "tip.tools.persistence",
             6: "tip.tools.report",
+            7: "tip.tools.facet_export",
         }
         self._tools_menu_tip_window = None
         self.tools_menu.bind("<<MenuSelect>>", self._on_tools_menu_select, add="+")
@@ -3091,6 +3094,7 @@ class DSEMainApp(
             self.tools_menu.entryconfig(1, state=tk.DISABLED)
             self.tools_menu.entryconfig(3, state=tk.DISABLED)
             self.tools_menu.entryconfig(4, state=tk.DISABLED)
+            self.tools_menu.entryconfig(7, state=tk.DISABLED)
             return False
 
         cloud_name = cloud.getName()
@@ -3113,6 +3117,7 @@ class DSEMainApp(
         self.tools_menu.entryconfig(1, state=tk.NORMAL if has_normals else tk.DISABLED)
         self.tools_menu.entryconfig(3, state=cluster_tools_state)
         self.tools_menu.entryconfig(4, state=cluster_tools_state)
+        self.tools_menu.entryconfig(7, state=cluster_tools_state)
 
         has_principal_poles = (len(self.principal_poles) > 0)
 
