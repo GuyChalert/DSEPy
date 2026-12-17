@@ -147,6 +147,7 @@ JRC vs (p2v / L) calibrated on the 10 Barton profiles (L = 0.1 m), then checked 
 4. sigma_n: from the block, per facet: sigma_n = N_facet / A_facet (N from E5 equilibrium; planar:
    W cos(psi) / A, minus water uplift). For wedges N1, N2 depend on phi: iterate (fixed point, a few
    rounds). Never use a fixed sigma_n. Effective stress if water is on.
+   Note (s18, DESIGN_E5): the FS itself needs no σn iteration — normal forces come from equilibrium alone; only the required-force solve iterates.
 5. Output: the friction angle varies with sigma_n, so store phi_eff = atan(tau / sigma_n) per facet and
    per load case; show JRC, JCS, sigma_n used in the volume table; flag if JCS/sigma_n is out of range.
 

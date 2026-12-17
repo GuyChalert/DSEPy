@@ -1,5 +1,18 @@
 # DSEPy-plus findings (newest § on top, simple words)
 
+## §12 Rock blocks from joints (s16, s17, s19)
+- The rock under the ground is cut by each joint plane in turn, inside overlapping windows. Pieces touching a window edge are dropped. The same block found in two windows is kept once.
+- Finite joints: two pieces are glued back into one (possibly non-convex) block when the joint covers less than 95 % of their shared face (rock bridge).
+- The ground can be a plane or a triangle mesh.
+
+## §11 How DSEPy computes the safety factor of a rock block (s20)
+- A block on rock joints is checked by a force balance: weight, water on the joints, earthquake shaking and any outside force are added into one vector.
+- The program finds how the block can move: lifts off (FS 0), slides on one joint, slides along the line where two joints meet, or is held (FS infinite).
+- FS = the joints' shear strength / the force pushing the block down.
+- Checked against four published examples; every number matches to its printed digits.
+- The RocPlane manual Problem 1 (tension crack case) prints inconsistent intermediate values; its final FS is right only with the crack 90 % full.
+- For earthquakes all horizontal directions are tried and the worst kept (straight down the dip on a simple slope).
+
 ## §10 Facet export robustness (s12)
 - A cluster with 3+ points all on one line has no surface. It used to stop the whole export; now it is skipped and counted in the log.
 

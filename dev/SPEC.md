@@ -119,6 +119,7 @@ supervisor may build the parts that do not depend on it, with a choice marked "o
 ### E3. Kinematically unstable rock volumes (new tab "Kinematics")
 
 - Design done: `dev/DESIGN_E3.md` (s14), slices E3a-E3g; U38-U41.
+- E3a, E3b, E3c done (s16, s17, s19): rock_blocks.py geometry, subdivision, finite facets, mesh ground.
 Optional step after facet generation.
 
 1. **Discontinuity model**, user's choice:
@@ -167,6 +168,7 @@ Optional step after facet generation.
 
 ### E5. Mechanical stability (limit equilibrium)
 
+- Design done: dev/DESIGN_E5.md (s18); E5a solver core done (s20).
 - For every kinematically unstable, non-ignored volume from E3/E4: factor of safety by vector
   limit equilibrium (Newtonian statics on the rigid block), as in the theory manuals of
   RocPlane (planar), Swedge (wedge, Hoek & Bray vector method), RocTopple (Goodman-Bray toppling),
@@ -309,3 +311,13 @@ CloudCompare → agent walk → docs.
 - U39 Finite facet extent = convex hull of its points; glue pieces unless the facet covers ≥ 95 % of their shared face?
 - U40 Block search windows 4 × max mean spacing (W/2 overlap), depth H_max 2 × spacing, caps 60 planes / 20 000 pieces per window, sliver radius 1e-4 m, slope face fitted within 0.5 × block length?
 - U41 Toppling of general blocks = weight line through the centroid leaves the base polygon; E3 decides mechanisms with friction only (cohesion from E5 on)?
+- U42 Match blocks across windows by their (plane, side) faces, keeping the copy from the nearest window centre?
+- U43 A window needs ≥ 3 points, its bottom parallel to its own ground plane; a window over the 60-plane cap is skipped, not cut to its closest 60?
+- U44 Loads: γ 26, γw 9.81 kN/m³; dry by default with a fill ratio; water method per block type; seismic off, worst direction searched when on?
+- U45 Required force = active force, smallest by closed form (SLSQP when the mode changes); status "marginal" for 1 ≤ FS < target?
+- U46 Toppling FS = ratio of moments about the base edge; sliding+toppling FS = the lower; Goodman-Bray multi-block toppling left out of E5 v1?
+- U47 Stability results as a "Stability" section in the Kinematics tab (not a new tab); one DXF with layers E5_STABLE / E5_MARGINAL / E5_UNSTABLE?
+- U48 Rock-bridge glue threshold f_min = 0.95 and facet extent = convex hull without dilation confirmed for code (as U39)?
+- U49 Mesh ground: pieces outside the mesh footprint dropped and their blocks marked open, or trim the window to the footprint?
+- U50 Wedge height input = height of the joint-1 / slope / upper-face corner above the toe (as SWedge examples imply)?
+- U51 Add the bolt term to the 2D planar helper in E5c, θ = RocPlane's bolt plunge angle?
