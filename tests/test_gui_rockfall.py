@@ -58,6 +58,10 @@ def test_block_sources_defaults_and_ignore():
     src = gr.block_sources(res, 7, 27.0)
     assert [(s["id"], s["use"]) for s in src] == [(1, True), (2, False), (5, False)]
     assert gr.block_sources(res, 8, 27.0) == [] and gr.block_sources(None, 7, 27.0) == []
+    assert {s["kind"] for s in src} == {"E3"}  # no Stability run yet
+    res["stability"] = [dict(id=1, status="stable"), dict(id=2, status="unstable"), dict(id=5, status="unstable")]
+    src = gr.block_sources(res, 7, 27.0)  # E5-unstable block 2 -> "E5" and used; ignored block 5 stays out
+    assert [(s["id"], s["kind"], s["use"]) for s in src] == [(1, "E3", True), (2, "E5", True), (5, "E3", False)]
 
 
 def test_user_source_worked_example():

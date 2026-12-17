@@ -14,6 +14,8 @@ E3g: a "Stereogram..." window (gui_stereogram, lateral limits lam 20 / 10 deg U1
 (gui_volume_plot, filters on set / mechanism / ignored / range); 3D painting after a run (kinematics_cc.paint,
 "Paint in 3D" ticked by default, own choice U157): Block id / Mechanism / Key-block class fields + block meshes
 coloured by mechanism or key-block class, replaced by the next run.
+E5d (U47): a "Stability" section under the block table (gui_stability._build_stability), refreshed after Run /
+recompute.
 s63: pre-merge angle tolerance (default 5 deg, U92) and minimum block volume (default 1e-4 m3, U82) fields.
 Mechanism / status / key-block class words in the block table go through the translator (word_key, U110).
 """
@@ -255,6 +257,7 @@ class _KinematicsMixin:
         tree.bind("<Shift-F10>", self._kinematics_menu)  # keyboard context menu
         tree.bind("<App>", self._kinematics_menu)
         self._fill_kinematics_table()
+        self._build_stability(win, cloud)  # E5 "Stability" section (gui_stability, U47)
 
     def _run_kinematics(self, cloud, raw):
         import kinematics_cc
@@ -301,6 +304,7 @@ class _KinematicsMixin:
         status = [r["status"] for r in rows]
         self.log(self.tr("kinematics.done", count=len(rows), unstable=status.count("unstable"),
                          marginal=status.count("marginal")))
+        self._refresh_stability()
 
     def _paint_kinematics(self, cloud):
         """E3g: fields + block meshes of the stored run in CloudCompare; a failure only logs (the table stays)."""
@@ -407,6 +411,7 @@ class _KinematicsMixin:
         res["rows"] = compute_rows(res["blocks"], res["disc"], res["params"], res["set_props"], res["cracks"])
         self._update_key_blocks()
         self._fill_kinematics_table()
+        self._refresh_stability()
 
     def _update_key_blocks(self):
         """E4 on the stored run (no block recompute); a failure leaves the E3 table as it is."""

@@ -1,11 +1,12 @@
-"""E5d walk: Tools > Stability (limit equilibrium)... in the real DSEPy window (gui_stability).
+"""E5d walk: the Stability section of the Kinematics window (gui_stability, U47) in the real DSEPy window.
 
     .venv/Scripts/python tests/walks/walk_e5d_stability.py [shots-name]
 
 Steps 1-3 on the synthetic slope as walk_e1 (start_clustered); Tools > Kinematics, Enter on Run (default
-parameters), waits for the "Kinematics: ... block(s)" log line; then Tools > Stability, Space on the focused
-Compute FS button (default loads: gamma 27, dry, no seismic, target 1.5), waits for the "Stability:" log line.
-Screenshots (window, results, CloudCompare with the "E5 FS" field): %LOCALAPPDATA%/claude-dsepy-chain/shots/<name, default s67>/.
+parameters), waits for the "Kinematics: ... block(s)" log line; then the section's Compute FS button (loads of
+the run: gamma 27, dry, target 1.5; no seismic), waits for the "Stability:" log line.
+Screenshots (Kinematics window with the section, results, CloudCompare with the "E5 FS" field):
+%LOCALAPPDATA%/claude-dsepy-chain/shots/<name, default s69>/.
 CSV / DXF export opens a folder dialog: human step in W-release.
 """
 import sys
@@ -30,7 +31,7 @@ def wait_log(start, words, timeout=900):
     return line
 
 
-def main(name="s67"):
+def main(name="s69"):
     start = LOG.stat().st_size if LOG.exists() else 0
     walk, dse, _out = start_clustered(name)
     try:
@@ -46,15 +47,11 @@ def main(name="s67"):
         print("kinematics:", walk.shot(Desktop(backend="uia").window(title="Kinematics", control_type="Window",
                                                                      found_index=0), "kinematics_results"))
         start = LOG.stat().st_size
-        dse.set_focus()
-        menu.menu_select("Tools->Stability (limit equilibrium)...")
-        st = cc_walk.wait_window(r"^Stability$", timeout=30)
-        print("window:", walk.shot(st, "stability_window"))
-        keyboard.send_keys(" ")  # Compute FS has the focus
+        st = Desktop(backend="uia").window(title="Kinematics", control_type="Window", found_index=0)
+        st.child_window(title="Compute FS", control_type="Button").invoke()  # section in the Kinematics window
         line = wait_log(start, ("Stability:", "Stability failed"), timeout=300)
         print("stability log:", line)
         time.sleep(2)
-        st = Desktop(backend="uia").window(title="Stability", control_type="Window", found_index=0)
         print("results:", walk.shot(st, "stability_results"))
         print("CloudCompare:", walk.shot(walk.main, "stability_fs_field"))
         assert "block(s):" in line, line
