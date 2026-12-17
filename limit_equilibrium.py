@@ -14,6 +14,8 @@ Not in E5a: water models other than "constant" (E5b), required force and topplin
 
 import numpy as np
 
+from kinematics import mode_analysis as solve_mode  # Goodman & Shi mode test (DESIGN_E3 3.2), shared with E3/E4
+
 GAMMA_ROCK = 26.0  # kN/m3, own choice (to confirm, U44): Priest example in SWedge VM Problem 6 p. 34
 GAMMA_WATER = 9.81  # kN/m3, fresh water
 
@@ -105,51 +107,6 @@ def loads(block, gamma=GAMMA_ROCK, water=None, seismic=None, external=()):
 
 
 # ---------------------------------------------------------------- mode and FS (DESIGN_E5 3)
-
-def _unit(v):
-    n = np.linalg.norm(v)
-    return v / n if n > 0 else np.zeros(3)
-
-
-def solve_mode(faces, A, tol=1e-9):
-    """Mode of a block under resultant A on its contact faces (Goodman & Shi 1985 mode test as written
-    in DESIGN_E3 3.2; same steps in [SWt] 3 pp. 13-15). TODO: swap for kinematics.mode_analysis when E3d
-    is merged.
-
-    -> dict(mode "lifting"|"single"|"double"|"none", faces (indices), s, N (k,) kN, D kN).
-    lifting: A.m_i >= 0 on every face. single on i: N_i = -A.m_i > 0, s = unit(A + N_i m_i), D = |A + N_i m_i|,
-    s.m_j >= 0 on the other faces. double on i, j: A + N_i m_i + N_j m_j = D s with s = +-unit(m_i x m_j),
-    s.A > 0, N_i, N_j > 0, s.m_k >= 0 on the others (Hoek & Bray vector method; [SWt] 4.4 pp. 16-17).
-    "none": no mode is kinematically free (the block is held), D = 0.
-    """
-    A = np.asarray(A, float)
-    k, eps = len(faces), tol * max(np.linalg.norm(A), 1.0)
-    M = np.array([f["m"] for f in faces]).reshape(k, 3)
-    N = np.zeros(k)
-    an = M @ A
-    if np.all(an >= -eps):
-        return dict(mode="lifting", faces=(), s=_unit(A), N=N, D=float(np.linalg.norm(A)))
-    for i in range(k):
-        if an[i] >= -eps:
-            continue
-        r = A - an[i] * M[i]
-        r = r if np.linalg.norm(r) > eps else np.zeros(3)  # A normal to the face: no driving force
-        s = _unit(r)
-        if all(s @ M[j] >= -eps for j in range(k) if j != i):
-            N[i] = -an[i]
-            return dict(mode="single", faces=(i,), s=s, N=N, D=float(np.linalg.norm(r)))
-    for i in range(k):
-        for j in range(i + 1, k):
-            s = _unit(np.cross(M[i], M[j]))
-            if not s.any():
-                continue
-            s = s if s @ A > 0 else -s
-            Ni, Nj, D = np.linalg.solve(np.column_stack([M[i], M[j], -s]), -A)
-            if Ni > -eps and Nj > -eps and all(s @ M[q] >= -eps for q in range(k) if q not in (i, j)):
-                N[i], N[j] = Ni, Nj
-                return dict(mode="double", faces=(i, j), s=s, N=N, D=float(D))
-    return dict(mode="none", faces=(), s=np.zeros(3), N=N, D=0.0)
-
 
 def factor_of_safety(block, A, props):
     """FS of a block under resultant A (kN), Mohr-Coulomb (DESIGN_E5 3).
