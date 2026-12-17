@@ -1,0 +1,100 @@
+# -*- coding: utf-8 -*-
+"""Tools > Export Facets (SPEC E1 GUI): one DXF per cluster facet + one CSV, through facet_export."""
+
+import os
+
+import numpy as np
+import tkinter as tk
+from tkinter import filedialog, messagebox
+
+import facet_export
+
+
+def gather_facets(coords, js, cl, cluster_results, facet_fn=None):
+    """Tuples for facet_export.export_facets from DSEPy state, as create_cluster_facets reads it.
+
+    coords: N x 3 cloud points; js, cl: the "Discontinuity Set (DS)" and "Cluster id (cl)" values;
+    cluster_results: self.cluster_planes_results ({family: {cluster: plane info}}).
+    Clusters <= 0 (noise), with < 3 finite points or no normal are skipped.
+    facet_fn(points, unit normal) -> DSEPy planar facet dict (or None) is added as 5th item when given.
+    Names: set "J_<family>", facet "CL_<cluster>", as the CloudCompare facet meshes."""
+    coords = np.asarray(coords, float)
+    js, cl = np.asarray(js, float).ravel(), np.asarray(cl, float).ravel()
+    ok = np.isfinite(js) & np.isfinite(cl) & np.all(np.isfinite(coords), axis=1)
+    idx = np.flatnonzero(ok)
+    # one sort for all clusters, not one full-cloud mask per cluster (as create_cluster_facets)
+    keys, inverse = np.unique(np.rint(np.c_[js[idx], cl[idx]]).astype(np.int64), axis=0, return_inverse=True)
+    order = np.argsort(inverse.ravel(), kind="stable")
+    groups = dict(zip(map(tuple, keys.tolist()), np.split(idx[order], np.cumsum(np.bincount(inverse.ravel()))[:-1])))
+    out = []
+    for fam in sorted(cluster_results or {}, key=int):
+        for clu, info in sorted((cluster_results[fam] or {}).items(), key=lambda kv: int(kv[0])):
+            pts_idx = groups.get((int(fam), int(clu)))
+            if int(clu) <= 0 or pts_idx is None or pts_idx.size < 3 or not isinstance(info, dict) or "normal" not in info:
+                continue
+            item = (f"J_{int(fam)}", f"CL_{int(clu)}", coords[pts_idx], info)
+            if facet_fn is not None:
+                normal = np.asarray(info["normal"], float).ravel()
+                item += (facet_fn(item[2], normal / np.linalg.norm(normal)),)
+            out.append(item)
+    return out
+
+
+class _FacetExportMixin:
+    def open_facet_export_tool(self):
+        cloud = self._analysis_cloud()
+        if cloud is None:
+            return
+        title = self.tr("facet_export.title")
+        dialog = tk.Toplevel(self.root)
+        dialog.title(title)
+        dialog.transient(self.root)
+        dialog.grab_set()
+        folder = tk.StringVar(value=getattr(self, "facet_export_dir", None) or os.path.join(os.path.expanduser("~"), "DSEPy_facets"))
+        mode = tk.StringVar(value="points")
+
+        tk.Label(dialog, text=self.tr("facet_export.folder")).grid(row=0, column=0, padx=10, pady=8, sticky="w")
+        tk.Entry(dialog, textvariable=folder, width=45).grid(row=0, column=1, padx=4, pady=8, sticky="ew")
+        tk.Button(dialog, text=self.tr("facet_export.browse"),
+                  command=lambda: folder.set(filedialog.askdirectory(parent=dialog, initialdir=folder.get()) or folder.get())
+                  ).grid(row=0, column=2, padx=10, pady=8)
+        tk.Radiobutton(dialog, text=self.tr("facet_export.mode_points"), variable=mode, value="points"
+                       ).grid(row=1, column=0, columnspan=3, padx=10, sticky="w")
+        tk.Radiobutton(dialog, text=self.tr("facet_export.mode_planar"), variable=mode, value="planar"
+                       ).grid(row=2, column=0, columnspan=3, padx=10, sticky="w")
+
+        def run():
+            try:
+                dialog.config(cursor="watch")
+                dialog.update_idletasks()
+                csv_path, rows = self._export_cluster_facets(cloud, folder.get(), mode.get())
+            except Exception as exc:
+                dialog.config(cursor="")
+                self.log(self.tr("facet_export.error", error=exc))
+                messagebox.showerror(title, self.tr("facet_export.error", error=exc), parent=dialog)
+                return
+            self.facet_export_dir = folder.get()  # remembered for the next export in this session
+            self.log(self.tr("facet_export.done", count=len(rows), path=csv_path))
+            dialog.destroy()
+            messagebox.showinfo(title, self.tr("facet_export.done", count=len(rows), path=csv_path))
+
+        run_button = tk.Button(dialog, text=self.tr("facet_export.run"), command=run, bg="#d1e7dd")
+        run_button.grid(row=3, column=0, columnspan=3, pady=12)
+        run_button.focus_set()
+        dialog.bind("<Return>", lambda _e: run())
+        dialog.columnconfigure(1, weight=1)
+
+    def _export_cluster_facets(self, cloud, out_dir, mode):
+        """Read the DSE fields of `cloud`, gather its facets and export them (facet_export.export_facets)."""
+        # shortcut: runs in the Tk thread with a busy cursor, no progress dialog; upgrade if big clouds stall.
+        sf = lambda name: cloud.getScalarField(cloud.getScalarFieldIndexByName(name)).asArray()
+        facet_fn = None
+        if mode == "planar":
+            import stereonet
+            facet_type = self._canonical_facet_type()
+            facet_fn = lambda pts, n: stereonet.compute_cluster_convex_facet(pts, n, facet_type=facet_type)[0]
+        facets = gather_facets(cloud.points(), sf("Discontinuity Set (DS)"), sf("Cluster id (cl)"),
+                               self.cluster_planes_results, facet_fn)
+        if not facets:
+            raise ValueError(self.tr("dialog.facets_missing"))
+        return facet_export.export_facets(facets, out_dir, mode=mode)
