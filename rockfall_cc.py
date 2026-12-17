@@ -31,7 +31,8 @@ def _first_cloud(pycc, obj):
 def csf_ground(pycc, cloud, cc_exe=CC_EXE, timeout=600, log=print, **csf):
     """Ground points (k,3) of `cloud` by CSF in CloudCompare.exe, or None (missing exe, timeout, no output):
     the caller then keeps the unfiltered cloud (U59 fallback). BIN round trip keeps the cloud's global shift,
-    so the points come back in the same local frame as cloud.points()."""
+    so the points come back in the same local frame as cloud.points().
+    Raises RuntimeError when the ground file exists but LoadFromFile returns None (unreadable output)."""
     tmp = tempfile.mkdtemp(prefix="dsepy_csf_")
     try:
         src = os.path.join(tmp, "rockfall_csf_in.bin")
@@ -41,7 +42,10 @@ def csf_ground(pycc, cloud, cc_exe=CC_EXE, timeout=600, log=print, **csf):
         if not os.path.isfile(out):
             log(f"CSF: no ground file from {cc_exe}; ground filter skipped")
             return None
-        ground = _first_cloud(pycc, pycc.FileIOFilter.LoadFromFile(out, pycc.FileIOFilter.LoadParameters()))
+        loaded = pycc.FileIOFilter.LoadFromFile(out, pycc.FileIOFilter.LoadParameters())
+        if loaded is None:  # s64 (s57 review): the file is there but CloudCompare cannot read it
+            raise RuntimeError(f"CSF: CloudCompare could not load its ground file {out}")
+        ground = _first_cloud(pycc, loaded)
         return np.array(ground.points(), dtype=np.float64)
     except (OSError, subprocess.SubprocessError) as e:
         log(f"CSF failed ({e}); ground filter skipped")

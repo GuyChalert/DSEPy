@@ -5,6 +5,7 @@ import subprocess
 import types
 
 import numpy as np
+import pytest
 
 import rockfall as rf
 import rockfall_cc as rcc
@@ -149,6 +150,22 @@ def test_csf_ground_falls_back_to_none(monkeypatch):
     monkeypatch.setattr(subprocess, "run", lambda *a, **k: (_ for _ in ()).throw(FileNotFoundError("no exe")))
     assert rcc.csf_ground(pycc, _Cloud([0.0], [0.0], [0.0]), log=logs.append) is None
     assert len(logs) == 2 and "skipped" in logs[0] and "no exe" in logs[1]
+
+
+def test_csf_ground_raises_when_ground_file_unreadable(monkeypatch):
+    """s64: the ground file exists but LoadFromFile returns None -> clear RuntimeError, temp folder still removed."""
+    seen = {}
+
+    def fake_run(cmd, timeout, capture_output):
+        seen["src"] = cmd[cmd.index("-O") + 1]
+        open(os.path.splitext(seen["src"])[0] + "_ground_points.bin", "wb").close()
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    bad = types.SimpleNamespace(**vars(pycc))
+    bad.FileIOFilter = types.SimpleNamespace(**vars(_io()))
+    bad.FileIOFilter.LoadFromFile = lambda path, params: None
+    with pytest.raises(RuntimeError, match="could not load its ground file"):
+        rcc.csf_ground(bad, _Cloud([0.0], [0.0], [0.0]))
+    assert not os.path.exists(os.path.dirname(seen["src"]))
 
 
 def test_adapter_outputs_mesh_polylines_stop_cloud_fields():
