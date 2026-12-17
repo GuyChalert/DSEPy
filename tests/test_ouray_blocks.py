@@ -89,6 +89,13 @@ def test_ouray_blocks():
                    if len(vol) else None,
                    total_volume_m3=float(vol.sum()), t_load_s=round(t_load, 1), t_find_s=round(t_find, 1),
                    t_total_s=round(t_total, 1))
+    amb = [(b, k.mode_analysis(k.contact_faces(b), (0.0, 0.0, -r["weight"])))
+           for b, r in zip(blocks, rows) if r["mechanism"] == "ambiguous"]
+    summary["ambiguous_blocks"] = [dict(id=b["id"], sets=b["sets"], volume=b["volume"], window=b.get("window"),
+                                        centroid=np.round(b["centroid"], 3).tolist(), mode=m["mode"], n_valid=m["n_valid"],
+                                        faces=[dict(label=f["label"], m=f["m"].round(9).tolist(), area=round(f["area"], 6))
+                                               for f in k.contact_faces(b)]) for b, m in amb]
+    summary["mesh_retries"] = sum(max(len(e.get("mesh_tries", [])) - 1, 0) for e in log)
     try:
         import psutil
         summary["peak_rss_gb"] = round(psutil.Process().memory_info().peak_wset / 2 ** 30, 2)
