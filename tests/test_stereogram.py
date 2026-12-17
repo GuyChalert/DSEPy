@@ -78,3 +78,11 @@ def test_volume_filters_and_histogram():
     assert edges == pytest.approx([0.01, 0.1, 1.0, 10.0], rel=1e-12) and counts.tolist() == [1, 1, 2]
     assert cum.tolist() == pytest.approx([25.0, 50.0, 100.0])
     assert vp.histogram([]) is None and vp.histogram([2.0])[1].sum() == 1
+
+
+def test_stereogram_data_block_without_joint_face():
+    """s66: a block with only ground faces (falling, 'lifting' mode) is left out instead of breaking the redraw."""
+    disc = dict(normals=np.array([kinematics.plane_normal(45, 90)]), set_ids=np.array([1]))
+    blocks = [dict(id=3, faces=[dict(label=-1, m=np.array([0.0, 0.0, 1.0]), area=1.0, polygon=np.zeros((3, 3)))])]
+    res = dict(blocks=blocks, ignored=set(), disc=disc, params=dict(phi=30.0), set_props={}, face=(60.0, 90.0), kb=None)
+    assert gs.stereogram_data(res)["blocks"] == {}

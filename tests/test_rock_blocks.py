@@ -636,3 +636,10 @@ def test_cut_convex_sliver_radius(t, kept):
     assert (lo is not None) == kept and hi is not None
     if kept:
         assert abs(lo["volume"] - t) <= 1e-12 and abs(hi["volume"] - (1 - t)) <= 1e-12
+
+
+def test_drop_small_blocks_nan_volume_kept_s66():
+    """s66: a NaN volume is not 'small' (not counted), so it is kept, also when another block is dropped."""
+    bs = [dict(volume=np.nan), dict(volume=1e-6), dict(volume=1.0)]
+    kept, log = rock_blocks.drop_small_blocks(bs, 1e-4)
+    assert len(kept) == 2 and log["small_dropped"] == 1

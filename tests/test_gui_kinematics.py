@@ -154,3 +154,15 @@ def test_table_words_translated(planar):
     v = gk.table_values(row, False, disc, kb, word=lambda w: "<" + gk.word_key(w) + ">")
     assert v[3] == "<kinematics.word_planar>" and v[5] == "<kinematics.word_unstable>"
     assert v[-1] == "<kinematics.word_potential_key_block>" and gk.word_key("sliding+toppling") == "kinematics.word_sliding_toppling"
+
+
+def test_paint_without_pycc_only_logs(monkeypatch):
+    """s66: the 3D painting is documented as 'a failure only logs'; that includes a missing pycc module."""
+    import sys
+    import types
+    monkeypatch.setitem(sys.modules, "pycc", None)  # import pycc -> ImportError
+    logs = []
+    app = types.SimpleNamespace(tr=lambda k, **kw: k, log=logs.append,
+                                kinematics_result=dict(blocks=[], rows=[], kb=None, params=dict(colour_by="mechanism")))
+    gk._KinematicsMixin._paint_kinematics(app, None)
+    assert logs == ["kinematics.error"]

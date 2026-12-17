@@ -81,3 +81,49 @@ def test_result_values_on_a_real_run():
     assert row[:3] == (3, "user", 4)
     assert sum(int(n) for n in row[3].split(" / ")) == 4
     assert float(row[4]) > 0 and float(row[5]) > 0
+
+
+def test_merge_user_sources_renumbers_clashing_ids():
+    """s66: user source 3 kept from an earlier window, then a new Kinematics run has blocks 0..4: the user source
+    gets id 5 (no duplicate Treeview iid); a free id is kept."""
+    blocks = [dict(id=i, kind="E3") for i in range(5)]
+    out = gr.merge_user_sources(blocks, [dict(id=3, kind="user"), dict(id=9, kind="user")])
+    assert [(s["id"], s["kind"]) for s in out[5:]] == [(5, "user"), (9, "user")]
+    assert len({s["id"] for s in out}) == len(out)
+    assert gr.merge_user_sources([], [dict(id=1, kind="user")]) == [dict(id=1, kind="user")]
+
+
+def test_run_keeps_result_when_cloudcompare_output_fails(monkeypatch):
+    """s66: the runs are stored (table, CSV export) before the CloudCompare output; a pycc failure only logs."""
+    import sys
+    import types
+    import gui_progress
+    import rockfall_cc
+
+    class Dlg:
+        cancelled = False
+        lbl_title = types.SimpleNamespace(config=lambda **k: None)
+        def __init__(self, *a): pass
+        def update_progress(self, *a): return True
+        def close(self): pass
+
+    def boom(*a, **k):
+        raise RuntimeError("cloud deleted")
+
+    monkeypatch.setattr(gui_progress, "DSEProgressDialog", Dlg)
+    monkeypatch.setitem(sys.modules, "pycc", types.SimpleNamespace(ccHObject=boom))
+    monkeypatch.setattr(rockfall, "ground_mesh", lambda P, s: (P, np.array([[0, 1, 2]])))
+    monkeypatch.setattr(rockfall, "make_mesh", lambda V, T: dict(V=V))
+    run = dict(source_id=1, kind="user", status="stopped", runout_m=1.0, max_E_kJ=1.0, max_h_m=0.0)
+    monkeypatch.setattr(rockfall, "simulate", lambda *a: [run])
+    monkeypatch.setattr(rockfall, "cell_stats", lambda *a: None)
+    monkeypatch.setattr(rockfall_cc, "mesh_to_cc", boom)
+    logs = []
+    cloud = types.SimpleNamespace(points=lambda: np.eye(3), getUniqueID=lambda: 4, getName=lambda: "c")
+    app = types.SimpleNamespace(tr=lambda k, **kw: k, log=logs.append, root=None, rockfall_window=None,
+                                rockfall_cloud=cloud, rockfall_tree=None,
+                                rockfall_sources=[dict(id=1, kind="user", vol=1.0, p0=np.zeros(3), use=True)])
+    app._fill_rockfall_results = lambda: None
+    gr._RockfallMixin._run_rockfall(app, dict(gr.DEFAULTS, smooth="1"))
+    assert app.rockfall_result["runs"] == [run] and app.rockfall_result["cloud_id"] == 4
+    assert "rockfall.error" in logs and "rockfall.done" in logs

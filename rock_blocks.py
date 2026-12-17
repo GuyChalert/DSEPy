@@ -935,7 +935,7 @@ def drop_small_blocks(blocks, min_volume=MIN_BLOCK_VOLUME):
     -> (kept, dict(small_dropped=count, small_volume=total m3 dropped, min_volume)), LOG.info when any is dropped."""
     small = [b["volume"] for b in blocks if min_volume and b["volume"] < min_volume]
     if small:
-        blocks = [b for b in blocks if b["volume"] >= min_volume]
+        blocks = [b for b in blocks if not b["volume"] < min_volume]  # NaN volume: kept, as it is not counted
         LOG.info("%d blocks below %g m3 dropped (total %g m3)", len(small), min_volume, sum(small))
     return blocks, dict(small_dropped=len(small), small_volume=float(sum(small)), min_volume=min_volume)
 

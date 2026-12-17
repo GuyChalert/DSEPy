@@ -87,6 +87,17 @@ def block_sources(res, cloud_id, gamma):
     return [dict(s, use=s["id"] in default) for s in rockfall.sources_from_blocks(res["blocks"], None, gamma)]
 
 
+def merge_user_sources(block_srcs, users):
+    """Block sources + the kept user sources; a user id now taken by a block (a new Kinematics run has more
+    blocks) gets the next free id, so the source table never gets two rows with one iid (s66)."""
+    out = list(block_srcs)
+    for s in users:
+        if any(x["id"] == s["id"] for x in out):
+            s = dict(s, id=max(int(x["id"]) for x in out) + 1)
+        out.append(s)
+    return out
+
+
 def parse_point(text):
     """'x y z', 'x; y; z' or 'x, y, z' -> (3,) float; ValueError('point') otherwise. With spaces or ';' a comma
     is a decimal comma ('1,5 2 3')."""
@@ -205,7 +216,8 @@ class _RockfallMixin:
             gamma = 27.0
         kept = {s["id"]: s for s in getattr(self, "rockfall_sources", []) if s["kind"] == "user"}
         same = getattr(self, "rockfall_sources_cloud", None) == cloud.getUniqueID()
-        self.rockfall_sources = block_sources(getattr(self, "kinematics_result", None), cloud.getUniqueID(), gamma) + (
+        self.rockfall_sources = merge_user_sources(
+            block_sources(getattr(self, "kinematics_result", None), cloud.getUniqueID(), gamma),
             list(kept.values()) if same else [])
         self.rockfall_sources_cloud = cloud.getUniqueID()
         self._fill_rockfall_sources()
@@ -307,21 +319,26 @@ class _RockfallMixin:
         if not runs:
             self.log(self.tr("rockfall.cancelled", runs=0))
             return
-        group = pycc.ccHObject(f"Rockfall (lumped mass) - {cloud.getName()}")
-        cc_mesh = rockfall_cc.mesh_to_cc(pycc, V, T)
-        rockfall_cc.write_stat_fields(cc_mesh.getChild(0), stats)
-        rockfall_cc.write_stat_fields(cloud, stats)
-        for child in (cc_mesh, rockfall_cc.trajectories_to_cc(pycc, runs), rockfall_cc.stop_cloud(pycc, runs)):
-            group.addChild(child)
-        cc = pycc.GetInstance()
-        cc.addToDB(group)
-        cc.updateUI()
-        cc.redrawAll()
-        # saved with the CSV (U60): every editable value of this run
+        # saved with the CSV (U60): every editable value of this run; stored before the CloudCompare output so a
+        # failure there (e.g. the cloud deleted meanwhile) keeps the runs, the table and the CSV export (s66)
         saved = dict(p["params"], seed=p["seed"], c_stat=p["c_stat"], gamma=p["gamma"], smooth=smooth,
                      csf=p["csf"], triangles=len(T))
         self.rockfall_result = dict(runs=runs, params=saved, material=p["material"], cloud_id=cloud.getUniqueID())
         self._fill_rockfall_results()
+        try:
+            group = pycc.ccHObject(f"Rockfall (lumped mass) - {cloud.getName()}")
+            cc_mesh = rockfall_cc.mesh_to_cc(pycc, V, T)
+            rockfall_cc.write_stat_fields(cc_mesh.getChild(0), stats)
+            rockfall_cc.write_stat_fields(cloud, stats)
+            for child in (cc_mesh, rockfall_cc.trajectories_to_cc(pycc, runs), rockfall_cc.stop_cloud(pycc, runs)):
+                group.addChild(child)
+            cc = pycc.GetInstance()
+            cc.addToDB(group)
+            cc.updateUI()
+            cc.redrawAll()
+        except Exception as exc:
+            LOG.exception("rockfall CloudCompare output")
+            self.log(self.tr("rockfall.error", error=exc))
         if cancelled:
             self.log(self.tr("rockfall.cancelled", runs=len(runs)))
         self.log(self.tr("rockfall.done", runs=len(runs), sources=len(sources), triangles=len(T),
