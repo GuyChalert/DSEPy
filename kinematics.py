@@ -176,9 +176,12 @@ def mode_analysis(faces, A, tol=1e-9):
     s.A > 0, N_i, N_j > 0, s.m_k >= 0 on the others. "none": no free mode (held), D = 0.
     The first valid mode in that order is returned; n_valid counts all valid modes (exactly 1 for a
     removable block away from the limits, Goodman & Shi uniqueness [V]; > 1 means a numerical edge).
+    Tolerances: forces (A.m_i, N) within tol x |A|, unit-vector products (s.m_j) within tol, so the mode does not
+    depend on the size of A (s34: the old floor tol x max(|A|, 1) let a 1.3e-10 m3 Ouray block, weight 3.6e-9 kN,
+    pass both "single" and a second mode -> "ambiguous").
     """
     A = np.asarray(A, float)
-    k, eps = len(faces), tol * max(np.linalg.norm(A), 1.0)
+    k, eps = len(faces), tol * np.linalg.norm(A)
     M = np.array([f["m"] for f in faces]).reshape(k, 3)
     an = M @ A
     found = []
@@ -190,7 +193,7 @@ def mode_analysis(faces, A, tol=1e-9):
         r = A - an[i] * M[i]
         r = r if np.linalg.norm(r) > eps else np.zeros(3)  # A normal to the face: no driving force
         s = _unit(r)
-        if all(s @ M[j] >= -eps for j in range(k) if j != i):
+        if all(s @ M[j] >= -tol for j in range(k) if j != i):
             N = np.zeros(k)
             N[i] = -an[i]
             found.append(dict(mode="single", faces=(i,), s=s, N=N, D=float(np.linalg.norm(r))))
@@ -201,7 +204,7 @@ def mode_analysis(faces, A, tol=1e-9):
                 continue
             s = s if s @ A > 0 else -s
             Ni, Nj, D = np.linalg.solve(np.column_stack([M[i], M[j], -s]), -A)
-            if Ni > -eps and Nj > -eps and all(s @ M[q] >= -eps for q in range(k) if q not in (i, j)):
+            if Ni > -eps and Nj > -eps and all(s @ M[q] >= -tol for q in range(k) if q not in (i, j)):
                 N = np.zeros(k)
                 N[i], N[j] = Ni, Nj
                 found.append(dict(mode="double", faces=(i, j), s=s, N=N, D=float(D)))

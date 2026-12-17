@@ -233,3 +233,15 @@ def test_defaults_u38_u44():
     row = k.analyse_blocks([blk])[0]
     assert abs(row["weight"] - 27.0 * 2.4) < 1e-9 and row["closed_by"] == "second pass"
     assert abs(k.analyse_blocks([blk], unit_weight=25.0)[0]["weight"] - 60.0) < 1e-9
+
+
+def test_mode_does_not_depend_on_the_size_of_the_load():
+    """s34: Ouray block 28055 (s31 bounded run, sets 1 3 4, volume 1.32e-10 m3, weight 3.58e-9 kN): its 3 contact
+    normals gave 2 valid modes ('ambiguous') because the force tolerance had an absolute floor of 1e-9. Now the
+    same mode (single on face 0, planar sliding) for any |A| from 1e-12 to 1e6."""
+    faces = [dict(m=np.array(m)) for m in ([-0.5692416198362581, -0.22196063161207197, 0.7916422527003995],
+                                           [-0.5809993464920121, 0.8086190904653544, -0.09260089584252465],
+                                           [-0.8715908575477717, -0.04848504770385584, -0.48783047997054746])]
+    for w in (1e-12, 27 * 1.3249453012613183e-10, 1.0, 1e6):
+        m = k.mode_analysis(faces, (0.0, 0.0, -w))
+        assert (m["mode"], m["faces"], m["n_valid"]) == ("single", (0,), 1), w
