@@ -18,6 +18,8 @@ import os
 
 import numpy as np
 from scipy.spatial import ConvexHull, Delaunay, QhullError, cKDTree
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 from scipy.spatial.distance import pdist
 
 # Edge trimming: a triangle is dropped when its longest edge > EDGE_K x point spacing, with spacing =
@@ -38,9 +40,17 @@ BARTON_K01, BARTON_K1 = 400.0, 450.0  # JRC ~ k a / L at L = 0.1 m and 1 m (Bart
 #   "Rock Mechanics and Engineering" vol. 1, Feng ed.; same chart: Barton 1982 in Hoek PRE "Shear strength of
 #   rock discontinuities" Fig. 6 p. 8, PDF p. 82, read on the page: JRC 0.5 at 10 m <-> a 10 mm, k ~ 500)
 
+# U183 (user 2026-12-18): a DSE cluster is every coplanar point of a set, scattered over the slope, so the
+# roughness columns are measured on each touching patch of the cluster and averaged (weight = points).
+PATCH_K = EDGE_K  # own choice (to confirm, s81): points closer than PATCH_K x median nearest-neighbour
+#                   spacing are one patch, the same gap the points mesh bridges (EDGE_K)
+MIN_PATCH_POINTS = MEDIAN_K + 1  # own choice: a patch needs a full median-filter neighbourhood
+JRC_MAX = 20.0  # Barton's JRC scale 0-20 (Barton & Choubey 1977, the 10 profiles; Hoek PRE Fig. 6 p. 8):
+#                 a JRC above it is outside both charts and is left blank (NaN), not capped (U183)
+
 CSV_COLUMNS = ["set", "facet", "n_points", "dip", "dip_dir", "area_m2", "roughness_std_m", "roughness_p2v_m",
                "roughness_p2v_nc_m", "jrc_barton_al", "z2_dip", "jrc_z2_dip",
-               "L_max_m", "L_strike_m", "L_dip_m", "cx", "cy", "cz", "file", "layer", "status"]
+               "n_patches", "L_max_m", "L_strike_m", "L_dip_m", "cx", "cy", "cz", "file", "layer", "status"]
 
 
 def _plane_basis(normal):
@@ -152,29 +162,63 @@ def _roughness(points, dist, strike, down):
     return {"roughness_p2v_nc_m": float(np.ptp(smooth)), "z2_dip": z2, "jrc_z2_dip": jrc_tse_cruden(z2)}
 
 
+def touching_patches(points, k=PATCH_K):
+    """Labels (0..m-1) of the touching patches of `points`: two points are linked when closer than
+    k x the median nearest-neighbour spacing (U183)."""
+    if len(points) < 2:
+        return np.zeros(len(points), int)
+    tree = cKDTree(points)
+    spacing = float(np.median(tree.query(points, 2)[0][:, 1]))
+    pairs = tree.query_pairs(k * spacing, output_type="ndarray") if spacing > 0 else np.empty((0, 2), int)
+    g = coo_matrix((np.ones(len(pairs)), (pairs[:, 0], pairs[:, 1])), shape=(len(points),) * 2)
+    return connected_components(g, directed=False)[1]
+
+
+def _patch_roughness(points, strike, down):
+    """Roughness columns of one patch, measured to the patch's own least-squares plane; JRC > JRC_MAX blank."""
+    c, n = best_fit_plane(points)
+    dist = (points - c) @ n
+    r = {"roughness_std_m": float(dist.std()), "roughness_p2v_m": float(np.ptp(dist)),
+         **_roughness(points, dist, strike, down)}
+    r["jrc_barton_al"] = jrc_barton_amplitude(r["roughness_p2v_nc_m"], float(np.ptp(points @ down)))
+    for key in ("jrc_barton_al", "jrc_z2_dip"):
+        if r[key] > JRC_MAX:
+            r[key] = float("nan")
+    return r
+
+
 def facet_metrics(points, dip, dip_dir, vertices, triangles):
     """E1 metrics of one facet (dict with the CSV column names, without set / facet / file).
 
     dip, dip_dir: DSEPy's values, copied (not recomputed). area_m2: sum of the mesh triangle areas.
     Roughness (own choice, to confirm, U6): std (ddof 0) and peak-to-valley of the point distances to
-    the facet's least-squares plane. U6/U23 adds: roughness_p2v_nc_m = peak-to-valley after the MEDIAN_K
+    the least-squares plane. U6/U23 adds: roughness_p2v_nc_m = peak-to-valley after the MEDIAN_K
     median filter; jrc_barton_al = jrc_barton_amplitude(p2v_nc, L_dip) (own choice, to confirm U87: amplitude
     over the dip length, the sliding direction); z2_dip / jrc_z2_dip = Z2 of the profiles along dip (grid step
-    PROFILE_STEP_K x spacing) and jrc_tse_cruden. L_strike / L_dip: extents of the points along the strike and
-    down-dip directions of the DSEPy plane. L_max: max Feret length.
+    PROFILE_STEP_K x spacing) and jrc_tse_cruden. U183: these roughness columns are measured on each touching
+    patch (touching_patches, >= MIN_PATCH_POINTS points; the whole facet when none is that big) to its own
+    plane and down-dip length, JRC > JRC_MAX blanked, then averaged weighted by points over the finite
+    values; n_patches = patches used. L_strike / L_dip: extents of all the points along the strike and
+    down-dip directions of the DSEPy plane. L_max: max Feret length. Centre: centroid of all the points.
     """
     points = np.asarray(points, float)
-    c, n = best_fit_plane(points)
-    dist = (points - c) @ n
     s, d = strike_dip_vectors(dip, dip_dir)
-    rough = _roughness(points, dist, s, d)
-    L_dip = float(np.ptp(points @ d))
-    rough["jrc_barton_al"] = jrc_barton_amplitude(rough["roughness_p2v_nc_m"], L_dip)
+    labels = touching_patches(points)
+    counts = np.bincount(labels)
+    big = np.flatnonzero(counts >= MIN_PATCH_POINTS)
+    parts = [points[labels == i] for i in big] if len(big) else [points]
+    rows = [_patch_roughness(p, s, d) for p in parts]
+    w = np.array([len(p) for p in parts], float)
+    rough = {}
+    for key in rows[0]:
+        v = np.array([r[key] for r in rows])
+        ok = np.isfinite(v)
+        rough[key] = float(np.average(v[ok], weights=w[ok])) if ok.any() else float("nan")
+    c = points.mean(axis=0)
     return {"n_points": len(points), "dip": float(dip), "dip_dir": float(dip_dir),
-            "area_m2": float(triangle_areas(vertices, triangles).sum()),
-            "roughness_std_m": float(dist.std()), "roughness_p2v_m": float(np.ptp(dist)), **rough,
+            "area_m2": float(triangle_areas(vertices, triangles).sum()), **rough, "n_patches": len(parts),
             "L_max_m": max_feret(points), "L_strike_m": float(np.ptp(points @ s)),
-            "L_dip_m": L_dip,
+            "L_dip_m": float(np.ptp(points @ d)),
             "cx": float(c[0]), "cy": float(c[1]), "cz": float(c[2])}
 
 

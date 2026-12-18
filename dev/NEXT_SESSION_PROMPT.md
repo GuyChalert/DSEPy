@@ -49,16 +49,17 @@ Slow tests run again (fast core s42): full suite incl. slow ~6 min.
 - s76: U179 bolt heads over flat patches of GROUND faces (mesh-mode blocks); merged, FULL suite 375 passed.
 - s77: docs; hand-over to supervisor sup4.
 - s78: all 9 walks PASS. s79: first FULL project on real data (Perozzo 20 m crop, `tests/walks/walk_full_project.py`, PASS, 198 s, FINDINGS §43); walks can run on a locked desktop (need_input=False). Open U183 (facet roughness on scattered clusters).
+- s81 (FULL suite 384 passed, 494 s): U183 facet roughness per touching patch, JRC > 20 blank (crop JRC 67 -> 11); U185 (c) measured, not built; open U186.
 - s80 (FULL suite 383 passed, 488 s): user asks 2026-12-18 ~10:20 done: bond length for the required force (Support checkbox), blocks outside the scan dropped (U184) + removable count in the log, same-size window overlaps removed, actual persistence rerun (49 blocks, max 7.5 m), rockfall on a crest-to-toe strip: 5 rockfall bugs fixed (runaway on plane extensions, valley rounding, open edge, zero-time loops, vertex fans); FINDINGS §45. Open U185 (rockfall ground mesh).
 
 ## Queue
 Note: RAM on this PC has stayed below the floors all day: no CloudCompare walk or smoke has run since s7; GUI slices end with 'walk written, not run'.
 0. NO SUPERVISOR (user 2026-12-18): the interactive session codes itself, subagents only when really needed. Before walks: find what uses the RAM (only close the chain's own leftovers), record top users in FINDINGS.
 1. DONE s78: all 9 agent walks PASS (FINDINGS §42). Walks now run with the screensaver stopped and the PC unlocked (cc_walk refuses a locked desktop); rerun them after GUI changes: `.venv/Scripts/python tests/walks/walk_<name>.py s78_<name>`.
-1c. U185 (answered c): rockfall ground mesh built in local planes (patches meshed each in its own best-fit plane, stitched) or CloudCompare Poisson; target on the strip: runs lost inside the slope ~59 % -> near 0; then rerun walk_full_project on `perozzo_strip70m_20cm.xyz` with actual persistence (FINDINGS §45). s80 own choices confirmed 2026-12-18 (SPEC U185).
-1b. U183 (answered ok): Export Facets splits each cluster into touching patches before the roughness columns; JRC above 20 blanked or capped. Then rerun `tests/walks/walk_full_project.py <perozzo_crop20m.xyz>` (FINDINGS §43-§44).
+1c. WAITS U186 (s81: Poisson not callable, local planes worse, inner-hole fill 40 % -> 20 %, FINDINGS §46). Was U185 (answered c): rockfall ground mesh built in local planes (patches meshed each in its own best-fit plane, stitched) or CloudCompare Poisson; target on the strip: runs lost inside the slope ~59 % -> near 0; then rerun walk_full_project on `perozzo_strip70m_20cm.xyz` with actual persistence (FINDINGS §45). s80 own choices confirmed 2026-12-18 (SPEC U185).
+1b. DONE s81: U183 (FINDINGS §46). Was: Export Facets splits each cluster into touching patches before the roughness columns; JRC above 20 blanked or capped. Then rerun `tests/walks/walk_full_project.py <perozzo_crop20m.xyz>` (FINDINGS §43-§44).
 2. E8 simplify + speed + upstream-locale quality pass (U110) — gate met 2026-12-18 (user reviewed U148, U165-U169, U175-U178); delete FAST_CORE=False one release after (U103).
 3. E6e rigid body later.
 
 ## Still open
-- U81, U85-U91, U93-U95, U97-U102, U104, U106, U111, U113-U116, U121-U129, U131-U147, U149-U151, U153-U162, U172-U174, U179, U181, U182 (U117-U120, U152, U163, U164, U170 unused). Next free U number: U186.
+- U81, U85-U91, U93-U95, U97-U102, U104, U106, U111, U113-U116, U121-U129, U131-U147, U149-U151, U153-U162, U172-U174, U179, U181, U182, U186 (U117-U120, U152, U163, U164, U170 unused). Next free U number: U187.

@@ -1,5 +1,10 @@
 # DSEPy-plus findings (newest § on top, simple words)
 
+## §46 Facet roughness per patch, and the rockfall ground mesh (s81, 2026-12-18)
+- Roughness (U183): DSEPy's "cluster" is every coplanar point of one joint set, often spread over the whole slope. Export Facets now cuts each cluster into touching patches (points closer than 3 point spacings) and measures roughness on each patch, then averages. JRC values above 20 are off Barton's chart and are left blank. On the 20 m crop: Barton JRC was 67 typical, 174 at worst (meaningless); now 11 typical, 15 at worst, 6 facets blank; a cluster has 9 patches typically (up to 262).
+- Rockfall ground (U185, your choice c): CloudCompare's Poisson mesher cannot be started from a plugin script (no command-line option, no Python access), so only "local planes" could be tried. A mesh built from many small local planes is WORSE on the Perozzo strip: about 4 to 5 rocks in 10 still go under the scanned ground, against 4 in 10 for today's mesh. What helps most is simpler: close every hole inside today's mesh (not its outer edge) -> 2 in 10, plus about 1 in 10 rocks that stop after dipping under the scan.
+- Why some loss stays: on this strip rocks fall off the upper cliff into a notch behind a ledge (about z 150) that the drone could not see. There is no scanned floor there, so no mesh can know where the rock lands. Asked as U186.
+
 ## §45 Fixes from the plausibility check, actual persistence, rockfall on a whole slope (s80, 2026-12-18)
 - Blocks outside the scan (U184): a block whose free face has no scanned point within 2 point spacings (12 cm here, measured along the face) is dropped. On the 20 m crop: unstable blocks with no scanned point within 1 m went from 17 to 1; removable blocks 156 -> 75; the log now says how many blocks can move out.
 - Duplicates: two windows of the same size overlap, so one piece of rock could come out as two blocks; now only the better one is kept (64 -> 0).

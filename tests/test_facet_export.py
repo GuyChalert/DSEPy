@@ -249,3 +249,22 @@ def test_sine_facet_z2_along_dip():
     assert r["z2_dip"] == pytest.approx(z2, rel=0.05)
     assert r["jrc_z2_dip"] == pytest.approx(jrc_tse_cruden(r["z2_dip"]))
     assert r["jrc_barton_al"] == pytest.approx(jrc_barton_amplitude(2 * A_, r["L_dip_m"]), rel=0.05)
+
+
+def test_scattered_cluster_roughness_per_patch_s81():
+    """U183: two flat 1 x 1 m patches of one set, 10 m apart and 2 m offset along the normal (one DSE cluster
+    on real data). Whole-cluster p2v would be ~2 m and JRC far above 20; per patch both are 0 (1e-9),
+    n_patches 2, L_strike still the whole cluster's extent. A sine patch (A 0.05 m, lam 1 m) has Barton
+    JRC ~ 450 x 0.1 / 1 = 45 > 20 -> blanked (NaN); its Tse-Cruden JRC (Z2 ~ 0.22 -> ~11) stays."""
+    g = rect_grid(1.0, 1.0, step=0.05)
+    nrm = np.asarray(info_of()["normal"])
+    s, d = strike_dip_vectors(DIP, DIPDIR)
+    pts = np.vstack([g, g + 10 * s + 2 * nrm])
+    r = facet_metrics(pts, DIP, DIPDIR, *mesh_points(g))
+    assert r["n_patches"] == 2
+    assert r["roughness_p2v_m"] < 1e-9 and r["roughness_p2v_nc_m"] < 1e-9 and r["jrc_barton_al"] < 1e-6
+    assert r["L_strike_m"] == pytest.approx(11.0, abs=0.06)
+    v = (g - g[0]) @ d
+    rough = g + (0.05 * np.sin(2 * np.pi * v))[:, None] * nrm
+    r = facet_metrics(rough, DIP, DIPDIR, *mesh_points(g))
+    assert r["n_patches"] == 1 and np.isnan(r["jrc_barton_al"]) and 5 < r["jrc_z2_dip"] < 20

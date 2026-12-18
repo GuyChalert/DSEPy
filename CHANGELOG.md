@@ -6,6 +6,7 @@ All notable changes to DSEPy are documented in this file.
 
 ### Added
 
+- Export Facets: roughness columns (and JRC) are now measured on each touching patch of a cluster, not on all its scattered points; JRC above 20 (off Barton's chart) is left blank; new column n_patches.
 - Fixed: rockfall runs could slide off the edge of the ground mesh and keep falling forever (thousands of m/s, hundreds of km); they now end as "left the mesh". A rock sliding off a hole in the mesh now flies and can land lower down; at mesh corners it no longer starts its flight under the ground; a rock trapped between two triangles stops ("stuck") instead of looping.
 - Support: new option "Bond length for the required force" sizes each bolt's grouted length for the force it carries (times the bond safety factor) instead of the bar's full capacity.
 - Kinematics: blocks whose free face lies outside the scanned area are dropped, overlapping copies of one block from neighbouring windows are removed, and the log says how many blocks can actually move out.
