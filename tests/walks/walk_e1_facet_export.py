@@ -94,6 +94,16 @@ def _walk_do(f):
         e.insert(0, f[3])
         e.focus_set()
         e.event_generate("<Return>")
+    elif f[0] == "DUMP":  # pickle the stored results (E3-E7) to f[1] for checks outside CloudCompare (s79)
+        import pickle
+        keep = {}
+        for k in ("kinematics_result", "stability_result", "support_result", "rockfall_result"):
+            try:
+                keep[k] = pickle.loads(pickle.dumps(getattr(app, k, None)))
+            except Exception as exc:
+                keep[k] = "not picklable: %r" % exc
+        with open(f[1], "wb") as fh:
+            pickle.dump(keep, fh)
 
 def _walk_poll():  # cc_walk.tk_command: MENU / BTN / ENTRY lines from the walk
     root.after(500, _walk_poll)

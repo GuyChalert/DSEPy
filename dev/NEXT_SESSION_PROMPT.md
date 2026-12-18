@@ -54,8 +54,9 @@ Slow tests run again (fast core s42): full suite incl. slow ~6 min.
 Note: RAM on this PC has stayed below the floors all day: no CloudCompare walk or smoke has run since s7; GUI slices end with 'walk written, not run'.
 0. NO SUPERVISOR (user 2026-12-18): the interactive session codes itself, subagents only when really needed. Before walks: find what uses the RAM (only close the chain's own leftovers), record top users in FINDINGS.
 1. DONE s78: all 9 agent walks PASS (FINDINGS §42). Walks now run with the screensaver stopped and the PC unlocked (cc_walk refuses a locked desktop); rerun them after GUI changes: `.venv/Scripts/python tests/walks/walk_<name>.py s78_<name>`.
+1b. U183 (answered ok): Export Facets splits each cluster into touching patches before the roughness columns; JRC above 20 blanked or capped. Then rerun `tests/walks/walk_full_project.py <perozzo_crop20m.xyz>` (FINDINGS §43-§44).
 2. E8 simplify + speed + upstream-locale quality pass (U110) — gate met 2026-12-18 (user reviewed U148, U165-U169, U175-U178); delete FAST_CORE=False one release after (U103).
 3. E6e rigid body later.
 
 ## Still open
-- U81, U85-U91, U93-U95, U97-U102, U104, U106, U111, U113-U116, U121-U129, U131-U147, U149-U151, U153-U162, U172-U174, U179, U181, U182, U183 (U117-U120, U152, U163, U164, U170 unused). Next free U number: U184.
+- U81, U85-U91, U93-U95, U97-U102, U104, U106, U111, U113-U116, U121-U129, U131-U147, U149-U151, U153-U162, U172-U174, U179, U181, U182, U184 (U117-U120, U152, U163, U164, U170 unused). Next free U number: U185.

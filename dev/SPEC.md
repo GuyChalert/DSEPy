@@ -256,6 +256,9 @@ CloudCompare → agent walk → docs.
 
 ## 5. Open questions (answer in an interactive session; they also go to the chain's `questions.md`)
 
+### Answers (user 2026-12-18 ~10:00)
+- **U183** ok (typed "U193: ok", read as U183 since U193 does not exist yet: to confirm): split each DSE cluster into touching patches before the facet roughness columns, and blank or cap JRC above 20.
+
 ### Answers (user 2026-12-18 ~07:10)
 - **Supervisor chain stopped for good**: no supervisor is started any more; the interactive session codes itself, subagents only when really needed (cost).
 - **Walk RAM**: free RAM first: find what uses the RAM (close only the chain's own leftover processes, never the user's apps), record the top users in FINDINGS, then walk with a tiny cloud if the U26 floor (2 GB / 6 GB) holds. Floor unchanged.
@@ -553,4 +556,5 @@ CloudCompare → agent walk → docs.
 - U180 (s74) Non-EUR rows of the user bolt catalogue are counted as EUR. Add a currency column / conversion, or reject such rows?
 - U181 (s76) Bolt free-face patches: normal within MERGE_ANGLE_DEG (5 deg) of the largest face, vertices matched at 1 um. OK?
 - U182 (s76) The bolt grid covers one flat patch per block (curved ground: bolts not spread over several free faces). Enough?
-- U183 (s79) On real data a DSE cluster is all coplanar points of a set, scattered over the slope (Perozzo crop: up to 69 m long in a 20 m crop), so Export Facets' roughness columns (p2v 2-4 m, JRC 64-94 on Barton's 0-20 scale) mean nothing there. Split each cluster into touching patches before the roughness columns (and blank or cap JRC above 20)?
+- U183 (s79) On real data a DSE cluster is all coplanar points of a set, scattered over the slope (Perozzo crop: up to 69 m long in a 20 m crop), so Export Facets' roughness columns (p2v 2-4 m, JRC 64-94 on Barton's 0-20 scale) mean nothing there. Split each cluster into touching patches before the roughness columns (and blank or cap JRC above 20)? **Answered ok 2026-12-18.**
+- U184 (s79b) Blocks where no rock was measured: on the Perozzo crop the 40 m / 80 m windows lay the fitted ground plane beyond the cloud's edge, so 37 of 156 removable blocks (17 of 62 unstable, 15 of 46 marginal) have no measured point within 1 m (some sit 10 m outside the crop) and still get bolts and rockfall sources. Keep only blocks whose free (GROUND) face lies within ~2 point spacings of measured points? Also: should the Kinematics log line say how many blocks are removable (156) rather than only the total (1243, of which 1087 are locked inside the rock)?

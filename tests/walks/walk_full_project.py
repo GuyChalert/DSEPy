@@ -105,6 +105,7 @@ def main(cloud, name="full_project"):
         print("rockfall:", walk.shot(cc_walk.wait_window(r"^Rockfall$"), "rockfall_results"))
         print("CloudCompare:", walk.shot(walk.main, "cloudcompare_db_tree"))
 
+        cc_walk.tk_command(walk, "DUMP", str(out / "results.pkl"))  # for the plausibility checks (s79)
         start = LOG.stat().st_size
         dse.set_focus()
         cc_walk.tools_menu(walk, "Technical Report...")

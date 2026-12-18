@@ -1,5 +1,13 @@
 # DSEPy-plus findings (newest § on top, simple words)
 
+## §44 Are the s79 full-project numbers believable? (s79b, 2026-12-18)
+- Right: the factor of safety of every planar slide equals the hand formula tan(30 deg) / tan(joint dip) exactly; unstable blocks are small (median 31 litres, largest 1.8 m3) and sit at the surface (median 0.4 m deep); falling rocks never go faster than free fall from their height (max 31 m/s after 56 m of drop), biggest energy 2.1 MJ, which matches a ~1.6 m3 block.
+- Misleading: "1243 blocks" counts every cell the joints cut inside the rock. Only 156 can actually come out; 1087 are locked in. Blocks reach 24 m and 388 m3 because joints are taken as endless (default "infinite persistence"), while the mapped joints are only about 1-4 m across (radius median 1.1 m, max 4.3 m). "Actual persistence" is the honest setting for this slope.
+- Wrong (U184): the big search windows (40 m, 80 m) extend the fitted ground surface past the edge of the scanned area. About a quarter of the blocks flagged unstable or marginal (17 of 62, 15 of 46) have no scanned point within 1 m, some 10 m outside the crop, and still get bolts and rockfall sources.
+- Odd but correct: 46 blocks are "marginal" while their mechanism reads "stable": they cannot slide freely (wedge line flatter than the friction angle) but their FS (1.12-1.33) is under the 1.5 target.
+- Conservative by design: each bolt's grouted length is sized for the bar's full strength, not for the small force needed, so even a 20-litre block gets a ~5 m bar (Schroeder & Swanston 1992). 64 blocks (2 % of the volume) overlap a neighbour found in an overlapping window.
+- Rockfall in a 20 m crop says little: 96 % of the runs leave the crop's ground mesh after about 1 m; a real run needs the slope down to the track.
+
 ## §43 First full project on a real cloud (s79, 2026-12-18)
 - Cloud: a 20 x 20 m piece (200,552 points, 10 cm spacing, 66 m high) of the Perozzo 2024 railway-portal slope, with the 50 hand-mapped planes that fall inside it as the reference. All of DSEPy ran in one CloudCompare session, default settings, in 3.3 minutes: sets, facet export, kinematics, key blocks, stability, bolts, rockfall, report.
 - Sets found (dip/dip direction): J1 40/113, J2 64/161, J3 84/340, J4 84/265, J5 75/130. 27 of the 50 mapped planes lie within 20 degrees of one of them (J3 9, J4 8, J5 6, J1 2, J2 2; median gap 9-16 degrees); 23 mapped planes match no set. So the main steep sets are found; the defaults are not tuned for this slope.
