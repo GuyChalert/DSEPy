@@ -98,3 +98,15 @@ def test_save_user_rows_replaces_whole_file(tmp_path):
     bc.save_user_rows([dict(type="A", maker="M", diameter_mm="32", unit_price_per_m="9")], str(path))
     bc.save_user_rows([dict(type="B", maker="M", diameter_mm="25", unit_price_per_m="5")], str(path))
     assert [r["type"] for r in bc._read(str(path))] == ["B"] and not (tmp_path / "DSE" / "u.csv.tmp").exists()
+
+
+def test_non_eur_price_converted_or_dropped(tmp_path, caplog):
+    """U180: a USD row with rate_to_eur 0.9 -> 10 x 0.9 = 9 EUR/m (exact); a GBP row without a rate -> no price."""
+    shipped = _write(tmp_path / "s.csv", [["A", "M", "32", "230", "280", "10", "usd", "", "2026-12", "", "0.9"],
+                                          ["B", "M", "25", "246", "270", "5", "GBP", "", "2026-12", "", ""],
+                                          ["C", "M", "40", "600", "700", "7", "EUR", "", "2026-12", "", ""]])
+    cat = bc.load_catalogue(shipped, user="")
+    a, b, c = _find(cat, "A")[0], _find(cat, "B")[0], _find(cat, "C")[0]
+    assert (a["unit_price_per_m"], a["currency"]) == (pytest.approx(9.0, abs=1e-12), "EUR") and "USD" in a["notes"]
+    assert b["unit_price_per_m"] != b["unit_price_per_m"] and b["price_status"] == "none"
+    assert c["unit_price_per_m"] == 7.0 and "without rate_to_eur" in caplog.text

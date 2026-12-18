@@ -6,6 +6,7 @@ All notable changes to DSEPy are documented in this file.
 
 ### Added
 
+- Bolt catalogue: prices in another currency are converted to EUR with your own rate (new column `rate_to_eur`); a row without a rate shows no price.
 - Bolt design: blocks cut by a ground mesh now get their bolt pattern over the whole free face, not one triangle; no empty Support group is added when no bolt fits.
 - Tools > Support (rock bolts): bolt design for unstable and marginal blocks (number, angle, length, cost), bolt catalogue with your own prices and quote requests, bolt lines in CloudCompare, CSV and DXF export.
 - Bolt support design core (E7a): bolt catalogue with your own prices kept in a user file, and per-block bolt number, angle, length, layout and cost for unstable blocks (no window yet).

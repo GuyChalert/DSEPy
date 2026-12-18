@@ -51,9 +51,10 @@ Slow tests run again (fast core s42): full suite incl. slow ~6 min.
 
 ## Queue
 Note: RAM on this PC has stayed below the floors all day: no CloudCompare walk or smoke has run since s7; GUI slices end with 'walk written, not run'.
+0. NO SUPERVISOR (user 2026-12-18): the interactive session codes itself, subagents only when really needed. Before walks: find what uses the RAM (only close the chain's own leftovers), record top users in FINDINGS.
 1. RAM-gated agent walks E0/E1/E2/E3f/E4c/E6d/E3g/E5d/E7b + smoke_rockfall whenever the floor holds (all day: 1.5-2.2 GB available, ~5 GB headroom; floor 2 GB / 6 GB).
-2. E8 simplify + speed + upstream-locale quality pass (U110) — after the user has reviewed the open GUI choices (U148, U165-U169, U175-U178) or a walk has run; delete FAST_CORE=False one release after (U103).
+2. E8 simplify + speed + upstream-locale quality pass (U110) — gate met 2026-12-18 (user reviewed U148, U165-U169, U175-U178); delete FAST_CORE=False one release after (U103).
 3. E6e rigid body later.
 
 ## Still open
-- U81, U85-U91, U93-U95, U97-U102, U104, U106, U111, U113-U116, U121-U129, U131-U151, U153-U162, U165-U169, U171-U182 (U117-U120, U152, U163, U164, U170 unused). Next free U number: U183.
+- U81, U85-U91, U93-U95, U97-U102, U104, U106, U111, U113-U116, U121-U129, U131-U147, U149-U151, U153-U162, U172-U174, U179, U181, U182 (U117-U120, U152, U163, U164, U170 unused). Next free U number: U183.

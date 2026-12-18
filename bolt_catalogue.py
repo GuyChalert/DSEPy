@@ -4,15 +4,20 @@ Shipped file data/bolt_catalogue.csv (sources: dev/DESIGN_E7_catalogue.md) + a u
 %APPDATA%/DSE/bolt_catalogue_user.csv (same folder as settings.json, gui_config._settings_path).
 Same bar = same (type, maker, diameter_mm). Shipped duplicates: newest `date` wins (U31). User rows: non-empty
 cells override, new bars are added (U30). Prices: "user", "indicative" (shipped, with source and date, U30) or "none".
+Non-EUR prices (U180): converted with the row's own rate_to_eur (EUR per 1 unit of `currency`, no internet lookup);
+without a valid rate the bar keeps no price ("none") and a warning is logged.
 """
 
 import csv
+import logging
 import math
 import os
 
+log = logging.getLogger(__name__)
+
 COLUMNS = ("type", "maker", "diameter_mm", "yield_kN", "ultimate_kN", "unit_price_per_m", "currency",
-           "source_url", "date", "notes")
-NUMERIC = ("diameter_mm", "yield_kN", "ultimate_kN", "unit_price_per_m")
+           "source_url", "date", "notes", "rate_to_eur")
+NUMERIC = ("diameter_mm", "yield_kN", "ultimate_kN", "unit_price_per_m", "rate_to_eur")
 SHIPPED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "bolt_catalogue.csv")
 # Design load = factor x yield (U31). 0.7: installed working tension "approximately 70% of the capacity of the
 # bolt" (Hoek, Practical Rock Engineering 2007, "Rockbolts and cables" p. 3, PDF p. 290). Own choice, to confirm U171.
@@ -67,7 +72,19 @@ def load_catalogue(shipped=SHIPPED, user=None):
             rows[k] = new
     out = []
     for r in rows.values():
-        out.append(dict(r, **{c: _num(r[c]) for c in NUMERIC}))
+        r = dict(r, **{c: _num(r[c]) for c in NUMERIC})
+        cur = r["currency"].upper()
+        if cur not in ("", "EUR") and not math.isnan(r["unit_price_per_m"]):
+            rate = r["rate_to_eur"]
+            if rate > 0:  # NaN > 0 is False
+                r["notes"] = (r["notes"] + "; " if r["notes"] else "") + \
+                    f"{r['unit_price_per_m']:g} {cur} x {rate:g} EUR/{cur}"
+                r.update(unit_price_per_m=r["unit_price_per_m"] * rate, currency="EUR")
+            else:
+                log.warning("bolt catalogue: %s %s %g mm priced in %s without rate_to_eur: no price",
+                            r["type"], r["maker"], r["diameter_mm"], cur)
+                r.update(unit_price_per_m=math.nan, price_status="none")
+        out.append(r)
     return out
 
 

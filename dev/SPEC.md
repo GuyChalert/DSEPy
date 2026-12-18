@@ -256,6 +256,18 @@ CloudCompare → agent walk → docs.
 
 ## 5. Open questions (answer in an interactive session; they also go to the chain's `questions.md`)
 
+### Answers (user 2026-12-18 ~07:10)
+- **Supervisor chain stopped for good**: no supervisor is started any more; the interactive session codes itself, subagents only when really needed (cost).
+- **Walk RAM**: free RAM first: find what uses the RAM (close only the chain's own leftover processes, never the user's apps), record the top users in FINDINGS, then walk with a tiny cloud if the U26 floor (2 GB / 6 GB) holds. Floor unchanged.
+- **U148/U175**: keep Rockfall and Support as Tools-menu windows (no tabs).
+- **U168**: after a new Kinematics Run / recompute, FS is recomputed automatically if Compute FS ran on this cloud (already built, gui_stability._refresh_stability).
+- **U169**: yes, unstable / marginal blocks are ticked as Rockfall sources by default.
+- **U165/U166/U167**: OK for v1 (FS cap 100; Goodman-Bray stays a helper; Stability reuses the Kinematics fields; no Barton-Bandis GUI input yet).
+- **U176/U177/U178**: OK as built.
+- **U171**: bolt design load 0.7 x yield (keep).
+- **U180**: CONVERT non-EUR catalogue prices with a rate the user gives in the catalogue (column rate_to_eur, EUR per unit of the currency; no internet lookup); a non-EUR row without a rate has no price + a log warning. Done s78.
+- E8 gate (review of U148, U165-U169, U175-U178) met. All other U-questions stay open.
+
 ### Answers (user 2026-12-17 ~20:45)
 - **U105/U130**: SMALLER TARGETS. Drop the whole-cloud Ouray run and the 1 M-triangle rockfall timing test; the speed target is 1000 runs on 250 k triangles < 60 s (measured 14.7 s, met).
 - **U92**: merge near planes with an ANGLE TOLERANCE (normals within a user-editable angle, e.g. 5 deg) in the pre-merge.
