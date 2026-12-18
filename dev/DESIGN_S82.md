@@ -53,6 +53,16 @@ the outward normal of the largest free face, z up (the face normal itself when t
   rear joint (user values, may be 0); the grout inside the block is a "stripping" resistance as SWedge F3;
 - tensioned anchor: lock-off, free length >= 3 m (bar) / 4.5 m (strand), bond start >= 1.5 m beyond the rear
   joint, bond 3-10 m, design load <= 0.60 x ultimate; lower values allowed with a "below code minimum" warning.
+**Bolt types, each with its own requirements (U187 answer; values to check in the originals, A §2-3):**
+
+| type | how it holds | checks | length rule | lock-off | use |
+|---|---|---|---|---|---|
+| fully grouted bar, cement or resin (passive dowel) | bond along the hole | min(steel, grout-bar, grout-rock) beyond the rear joint; stripping through the block (SWedge F3) | free >= user min (0.5 m), bond starts >= margin (0.5 m) past the rear joint | none | permanent |
+| grouted bar / strand anchor (tensioned) | bond zone deep, free length stretched | min(steel <= 0.60 ultimate, grout-tendon, grout-rock) | free >= 3 m bar / 4.5 m strand, bond start >= 1.5 m past the joint, bond 3-10 m (warning if lower) | yes | permanent |
+| friction bolt: Swellex-type, split set | friction along its whole length, no grout | pull-out = friction per metre x length beyond the rear joint (+ margin); steel / tube strength; also the part inside the block (stripping) | no free length; length beyond the joint >= needed friction length | none | temporary only (U189 tick box) |
+| mechanical expansion shell | point anchor at the hole end | anchor capacity (needs hard rock), steel | shell >= margin past the rear joint | yes (tensioned) | temporary unless grouted afterwards |
+| self-drilling hollow bar | grouted through the bar | as fully grouted bar (lower grout-rock bond in broken ground) | as grouted bar | optional | permanent (with corrosion allowance) |
+
 **1g bolt types and grout.** Catalogue columns kind (grouted bar / resin bar / Swellex / split set / expansion
 shell / cable / self-drilling), bond_kN_per_m (friction bolts), permanent (yes/no). Friction bolts only when the
 user ticks "temporary support" (corrosion, Hoek p. 8). Grout table: cement grout UCS 40 MPa, grout-bar bond 2.0 MPa
