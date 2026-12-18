@@ -39,11 +39,23 @@ class CCWalk:
             raise RuntimeError("not run: desktop busy (screensaver or lock screen active)")
         self.proc = start_cc([cloud], commit_gb=WALK_COMMIT_GB)  # a bare file argument opens the GUI with the cloud loaded
         try:
-            self.main = wait_window(r".*CloudCompare.*", timeout=90)
+            self.main = wait_window(r"CloudCompare v.*", timeout=90)
         except Exception:  # callers only close() a built walk: kill our PID here or it is left running
             stop_cc(self.proc)
             raise
+        self._accept_import_dialog()
         self.n = 0
+
+    def _accept_import_dialog(self, timeout=15):
+        """CloudCompare asks how to map PLY / ASCII columns on open ("Ply File Open" / "Open Ascii File"):
+        press its "Apply" (default mapping, x y z + normals); no dialog within timeout is fine."""
+        dlg = self.main.child_window(title_re=r"(Ply File Open|Open Ascii File).*", control_type="Window")
+        try:
+            dlg.wait("visible", timeout=timeout)
+        except Exception:
+            return
+        dlg.child_window(title="Apply", control_type="Button").click_input()
+        time.sleep(1)
 
     def shot(self, win, label):
         """Cropped 1x screenshot of one window; returns its path."""
@@ -56,9 +68,17 @@ class CCWalk:
 
     def repl_exec(self, code):
         """Open Python plugin > Show REPL and run one line of code in it (pasted, then Enter)."""
-        self.main.child_window(title="Show REPL", found_index=0).click_input()
-        repl = wait_window(r".*Python REPL.*", timeout=30)
+        for attempt in range(3):  # a click right after the import dialog closes can be lost (s78)
+            self.main.child_window(title="Show REPL", found_index=0).click_input()
+            try:
+                repl = wait_window(r".*Python REPL.*", timeout=20)
+                break
+            except Exception:
+                if attempt == 2:
+                    raise
         repl.set_focus()
+        r = repl.rectangle()  # click into the input box (bottom ~quarter): focus alone leaves Ctrl+V nowhere (s78)
+        repl.click_input(coords=(r.width() // 2, int(r.height() * 0.85)))
         win32clipboard.OpenClipboard()
         win32clipboard.EmptyClipboard()
         win32clipboard.SetClipboardText(code, win32clipboard.CF_UNICODETEXT)
