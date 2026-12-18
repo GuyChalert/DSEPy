@@ -74,6 +74,19 @@ def test_bond_length_hand_calc(planar):
     assert o["design_load_kN"] == pytest.approx(281.4) and o["bond_length_m"] == pytest.approx(6.090, abs=1e-3)
 
 
+def test_bond_for_required_force(planar):
+    """bond_for "force" (user s80): L_b = FS_b (t / n) / (pi d tau), min 1.524 m; same bolt count and FS_after,
+    bars shorter by the bond difference. R32 threadbar 500/550, sandstone 689.48 kPa, d_hole 64 mm (1e-9 m)."""
+    blk, row, cat = planar
+    kw = dict(diameter_mm=32, type_text="threadbar 500/550")
+    bar = bd.design_block(blk, row, PROPS, cat, **kw)[0]
+    frc = bd.design_block(blk, row, PROPS, cat, bolt=dict(bond_for="force"), **kw)[0]
+    hand = max(1.524, 3.0 * frc["lock_off_kN"] / (math.pi * 0.064 * 100 * 6.894757))
+    assert frc["ok"] and frc["n"] == bar["n"] and frc["FS_after"] == pytest.approx(bar["FS_after"], rel=1e-12)
+    assert frc["bond_length_m"] == pytest.approx(hand, abs=1e-9) and frc["bond_length_m"] < bar["bond_length_m"]
+    assert np.allclose(bar["lengths"] - frc["lengths"], bar["bond_length_m"] - frc["bond_length_m"], atol=1e-9)
+
+
 def test_goal_and_filters(planar):
     """Least cost: priced options first in rising cost; cost = total length x EUR/m (1e-9); filters by diameter and
     type text; goal "length" sorts by total length."""

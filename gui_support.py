@@ -31,7 +31,8 @@ _B = bd.BOLT_DEFAULTS
 DEFAULTS = dict(load_factor=repr(_B["load_factor"]), plunge_min=repr(_B["plunge_min"]),
                 plunge_max=repr(_B["plunge_max"]), s_min=repr(_B["s_min"]), s_max=repr(_B["s_max"]),
                 fs_bond=repr(_B["fs_bond"]), l_bond_min=f"{_B['l_bond_min']:.3f}", hole_factor=repr(_B["hole_factor"]),
-                rock=_B["rock"], tau=f"{bd.BOND_ULT_KPA[_B['rock']]:.0f}", goal="cost", diameter="", type_text="")
+                rock=_B["rock"], tau=f"{bd.BOND_ULT_KPA[_B['rock']]:.0f}", goal="cost", diameter="", type_text="",
+                bond_for=_B["bond_for"])
 ENTRIES = (("load_factor", "support.load_factor"), ("plunge_min", "support.plunge_min"),
            ("plunge_max", "support.plunge_max"), ("s_min", "support.s_min"), ("s_max", "support.s_max"),
            ("fs_bond", "support.fs_bond"), ("l_bond_min", "support.l_bond_min"),
@@ -63,7 +64,8 @@ def parse_params(raw):
                 plunge_min=_number(raw, "plunge_min", -90, 90), plunge_max=_number(raw, "plunge_max", -90, 90),
                 s_min=_number(raw, "s_min", 0, strict_lo=True), s_max=_number(raw, "s_max", 0, strict_lo=True),
                 fs_bond=_number(raw, "fs_bond", 1), l_bond_min=_number(raw, "l_bond_min", 0),
-                hole_factor=_number(raw, "hole_factor", 1), rock=raw.get("rock") or _B["rock"])
+                hole_factor=_number(raw, "hole_factor", 1), rock=raw.get("rock") or _B["rock"],
+                bond_for="force" if raw.get("bond_for") == "force" else "bar")
     if bolt["plunge_max"] < bolt["plunge_min"]:
         raise ValueError("plunge_max")
     if bolt["s_max"] < bolt["s_min"]:
@@ -216,6 +218,8 @@ class _SupportMixin:
         for c, value in enumerate(("cost", "length"), 4):
             tk.Radiobutton(settings, text=self.tr(f"support.goal_{value}"), variable=v["goal"], value=value
                            ).grid(row=r, column=c, sticky="w")
+        tk.Checkbutton(settings, text=self.tr("support.bond_for_force"), variable=v["bond_for"], onvalue="force",
+                       offvalue="bar").grid(row=r + 1, column=0, columnspan=6, sticky="w", padx=6, pady=2)
 
         buttons = tk.Frame(win)
         buttons.pack(fill=tk.X, padx=8)

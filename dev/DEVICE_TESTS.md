@@ -1,6 +1,7 @@
 # Walks (agent walks report here; human-only steps collect in W-release, walked by the user before a PR)
 
 ## W-release (human steps, filled by the slices)
+- **Full project on a real cloud** (s79/s80): `tests/walks/walk_full_project.py CLOUD [name] [actual] [bond_force]` runs every step in one CloudCompare session (no real clicks, so it also runs on a locked desktop). Clouds: `%LOCALAPPDATA%\claude-dsepy-chain\data\perozzo2024\perozzo_crop20m.xyz` (20 m crop) and `perozzo_strip70m_20cm.xyz` (crest-to-toe strip). Human check: open the HTML report and the Kinematics / Support / Rockfall groups in CloudCompare and judge them by eye (FINDINGS §43-§45).
 - **E1 facet export** (updated s30)
   1. Load a cloud with normals and run Steps 1-3 (cluster analysis).
   2. Tools > "Export Facets (DXF + CSV)..." sits right after Persistence (tooltip shown; label still right after a language switch; greyed before Step 3, enabled after). Technical Report still shows its icon.
@@ -57,3 +58,4 @@
   4. Select a bar of a maker used in the design, Draft quote request: the text lists metres and bolts; Save as .txt.
   5. Export CSV + DXF: three files; the DXF has E7_* layers with lines.
   6. Agent walk `tests/walks/walk_e7b_support.py`: PASS s78 (1 marginal block, 1 bolt, 4.9 m).
+  7. (s80) Tick "Bond length for the required force", Design again: same bolt count, shorter bars (bond 1.52 m minimum for small forces); untick: back to the bar-capacity lengths.

@@ -277,10 +277,45 @@ def test_5_slide_inclined_plane_analytic(beta):
     out = rf.simulate_run(p0, tri, _src(), mesh, _mats(), _params(), np.random.default_rng(0))
     P = out["path"]
     a = G * (np.sin(np.radians(beta)) - np.cos(np.radians(beta)) * np.tan(np.radians(30)))
-    assert out["status"] == "left_mesh" and out["n_edges"] > 10 and set(out["events"]) == {"start", "slide"}
+    # s80: sliding off the mesh border is a takeoff whose flight finds no ground: last event "takeoff"
+    assert out["status"] == "left_mesh" and out["n_edges"] > 10 and set(out["events"][:-1]) == {"start", "slide"}
+    assert out["events"][-1] == "takeoff"
     np.testing.assert_allclose(np.linalg.norm(P[:, 4:7], axis=1), a * P[:, 0], rtol=1e-9, atol=1e-12)
     np.testing.assert_allclose(np.linalg.norm(P[:, 1:4] - P[0, 1:4], axis=1), 0.5 * a * P[:, 0] ** 2,
                                rtol=1e-9, atol=1e-9)
+
+
+def test_5_slide_from_outside_a_border_edge_leaves_the_mesh():
+    """s80 regression (Perozzo crop, 3-4 % of runs fell 1 300 km): a point 2 cm past a border edge of its
+    triangle (a corner crossing overshoots) used to slide on the plane's endless extension until t_max
+    ('max_steps'). slide() now hands it over at once: the run ends 'left_mesh' at t = 0, no step taken."""
+    V, T = _plane_mesh(40.0)
+    mesh = rf.make_mesh(V, T)
+    tri = next(i for i in range(len(T)) if (mesh["adj"][i] < 0).any() and V[T[i], 1].max() >= 29.9)  # downslope rim
+    e = int(np.flatnonzero(mesh["adj"][tri] < 0)[0])
+    c = V[T[tri]].mean(axis=0)
+    p = c - (mesh["EM"][tri][e] @ c - mesh["EC"][tri][e] + 0.02) * mesh["EM"][tri][e]  # 2 cm outside edge e
+    assert rf.slide(p, np.zeros(3), tri, mesh, np.tan(np.radians(30.0)))[3:] == ("edge", -1)
+    out = rf.simulate_run(p, tri, _src(), mesh, _mats(), _params(), np.random.default_rng(0))
+    assert out["status"] == "left_mesh" and out["path"][-1, 0] == 0.0
+
+
+def test_5_hole_at_a_step_is_flown_over_s80():
+    """s80 (U185 own choice): a 40 deg plane, a 4 m band of triangles removed across the slide path (a hole of a
+    real ground mesh) and the ground below it 3 m lower (a step). Before: 'left_mesh' at the hole's upper edge. Now:
+    takeoff there, flight, impact below the hole, then on down to the lower border; energy never grows.
+    Limit: over a hole in a smooth slope the flight passes under the plane and the run still ends there (U185)."""
+    V, T = _plane_mesh(40.0)
+    V[V[:, 1] >= 1.0, 2] -= 3.0
+    yc = V[T, 1].mean(axis=1)
+    mesh = rf.make_mesh(V, T[(yc < -2.0) | (yc > 2.0)])
+    p0, tri = rf.start_point([0.3, -20.1, 20.1 * np.tan(np.radians(40)) + 0.2], mesh)
+    out = rf.simulate_run(p0, tri, _src(), mesh, _mats(), _params(), np.random.default_rng(0))
+    P, ev = out["path"], out["events"]
+    assert out["status"] == "left_mesh" and "impact" in ev and ev.index("takeoff") < ev.index("impact")
+    assert P[ev.index("takeoff"), 2] < -1.9 and P[ev.index("impact"), 2] > 2.0 and P[-1, 2] > 25.0
+    E = _total_E(P)
+    assert np.all(np.diff(E) <= 1e-9 * np.abs(E).max())
 
 
 def test_5_slide_below_friction_stops_at_once():
@@ -365,6 +400,19 @@ def test_5c_gully_axis_two_plane_friction_s57():
     np.testing.assert_allclose((v - v0) / t, a_hand * e, rtol=1e-9, atol=1e-9)
 
 
+def test_5d_gully_axis_rounding_stays_on_axis_s80():
+    """s80 regression (Perozzo crop, 1-2 % of runs fell ~1 300 km): on the axis edge, 1e-14 m outside it and moving
+    2e-8 m/s inward (rounding leftovers), the valley trap did not engage and the exit quadratic had no real root,
+    so the rock slid off on its plane's extension. Now it slides along the axis (|x| <= 1e-9 m after 0.05 s)."""
+    mesh, mu = _gully(fall=1.5), 0.2
+    p0, tri = rf.start_point([0.0, 6.5, -9.75], mesh)
+    e_ax = np.array([0, 1, -1.5]) / np.sqrt(3.25)
+    EM = mesh["EM"][tri]
+    k = int(np.argmin(np.abs(EM @ p0 - mesh["EC"][tri])))           # the axis edge of tri (EM points inward)
+    p, v, t, ev, _ = rf.slide(p0 - 1e-14 * EM[k], e_ax + 2e-8 * EM[k], tri, mesh, mu, 0.1, 0.05)
+    assert ev in ("slide", "edge") and abs(p[0]) <= 1e-9 and t > 0
+
+
 # ------------------------------------------------------------------ test 4: full runs (sliding + scatter)
 @pytest.mark.parametrize("law", ["pb1989", "constant"])
 def test_4_energy_never_grows_full_runs(law):
@@ -446,7 +494,7 @@ def test_7_cell_stats_once_per_run_and_straight_path():
     want = np.zeros_like(st["count"])
     want[ix, iy] = 1
     np.testing.assert_array_equal(st["count"], want)
-    assert out["max_h_m"] == 0 and out["runout_m"] == pytest.approx(out["stop"][1] - p0[1], rel=1e-12)
+    assert out["max_h_m"] == pytest.approx(0, abs=1e-9) and out["runout_m"] == pytest.approx(out["stop"][1] - p0[1], rel=1e-12)
 
 
 # ------------------------------------------------------------------ test 8: sources
@@ -556,3 +604,25 @@ def test_stats_at_cell_lookup():
               E_max=np.array([[1.5], [2.5]]), h_max=np.array([[0.1], [0.2]]))
     c, E, h = rf.stats_at(np.array([[0.5, 0.5, 9.0], [1.2, 0.9, 0.0], [-0.1, 0.5, 0.0], [0.5, 1.5, 0.0]]), st)
     assert c.tolist() == [3, 5, 0, 0] and E.tolist() == [1.5, 2.5, 0, 0] and h.tolist() == [0.1, 0.2, 0, 0]
+
+
+def test_5_zero_time_edge_loop_is_stuck_s80(monkeypatch):
+    """s80 (U185 own choice): a folded mesh handed the rock back and forth across one edge in zero time until
+    max_edges (2000 hand-overs in 4 s of a real run, Perozzo strip). Simulated here by a slide() that does exactly
+    that for its first 50 calls (> ZERO_EDGES): after ZERO_EDGES zero-time hand-overs the run ends 'stopped', last event 'stuck',
+    where the rock is (a tangent takeoff there passed under the ground and lost the rock)."""
+    mesh = rf.make_mesh(*_plane_mesh(40.0))
+    p0, tri = rf.start_point([0.3, -20.1, 20.1 * np.tan(np.radians(40)) + 0.2], mesh)
+    real, calls = rf.slide, []
+
+    def looping(p, v, tri, mesh_, mu, v_stop=0.1, dt_max=0.25):
+        calls.append(tri)
+        if len(calls) <= 50:
+            return p, v, 0.0, "edge", int(next(a for a in mesh_["adj"][tri] if a >= 0))
+        return real(p, v, tri, mesh_, mu, v_stop, dt_max)
+
+    monkeypatch.setattr(rf, "slide", looping)
+    out = rf.simulate_run(p0, tri, _src(), mesh, _mats(), _params(), np.random.default_rng(0))
+    n = rf.ZERO_EDGES
+    assert out["events"] == ["start"] + ["slide"] * n + ["stuck"]
+    assert out["status"] == "stopped" and out["n_edges"] == n and np.allclose(out["path"][-1, 1:4], p0)

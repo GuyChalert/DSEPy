@@ -50,6 +50,10 @@ MIN_BLOCK_THICKNESS = 0.01
 MERGE_ANGLE_DEG = 5.0
 # s60 (U82 answer): blocks smaller than this (m3) are dropped at the end of find_blocks, logged; user-editable.
 MIN_BLOCK_VOLUME = 1e-4
+# s80 (U184 answer): a block with a free (GROUND) face is kept only if a scanned point lies within this many point
+# spacings (median nearest-neighbour distance) of the face's centre, measured along the face (sideways), so blocks the
+# big windows build past the scan's edge are dropped. Own choice of 2 spacings (user ok U184); 0 / None = off.
+OFF_SCAN_SPACINGS = 2.0
 # s37 (U76): last-resort plane cap of a window at the minimum size (W/8), retried once and logged, own choice (U90)
 FLOOR_MAX_PLANES = 120
 F_MIN = 0.95  # min facet coverage of a shared face to separate two pieces, own choice (to confirm, U39 of DESIGN_E3)
@@ -801,7 +805,7 @@ def split_window(win, P):
 def find_blocks(points, disc, mode="plane", W=None, H_max=None, max_spacing=None, max_planes=MAX_PLANES,
                 max_pieces=MAX_PIECES, f_min=F_MIN, max_mesh_points=MAX_MESH_POINTS, W_max=None, progress=None,
                 window_budget_s=WINDOW_BUDGET_S, mesh_retries=MESH_RETRIES, floor_max_planes=FLOOR_MAX_PLANES,
-                min_volume=MIN_BLOCK_VOLUME):
+                min_volume=MIN_BLOCK_VOLUME, off_scan_spacings=OFF_SCAN_SPACINGS):
     """Closed blocks of a slope cloud, multi-scale (DESIGN_E3 2.1-2.4, 2.1b) -> (blocks, log).
 
     Passes k = 0, 1, ...: windows of side W_k = 2^k W and depth H_k = 2^k H_max (start W, H_max default
@@ -834,6 +838,10 @@ def find_blocks(points, disc, mode="plane", W=None, H_max=None, max_spacing=None
     Infinite persistence: merge near planes first (merge_near_planes, kinematics_cc.disc_from_cloud).
     s60 (U82): blocks with volume < min_volume (m3, default MIN_BLOCK_VOLUME 1e-4; None or 0 = keep all) are
     dropped after the last pass; a last log dict(small_dropped=count, small_volume=total m3, min_volume), LOG.info.
+    s80 (U184): blocks whose free face has no scanned point near it (on_scan, off_scan_spacings x the median point
+    spacing) are dropped per window (off_scan_dropped in its entry; totals off_scan_dropped / off_scan_gap_m in the
+    last log dict). Blocks of one pass that overlap (a centroid inside the other, windows of one size overlap) keep
+    the better rank only (same_scale_dropped in the pass summary).
     """
     if mode not in ("plane", "mesh"):
         raise ValueError(f"mode must be 'plane' or 'mesh', not {mode!r}")
@@ -843,6 +851,10 @@ def find_blocks(points, disc, mode="plane", W=None, H_max=None, max_spacing=None
     c, n = best_fit_plane(P)
     extent = np.ptp((P - c) @ np.array(_plane_basis(n)).T, axis=0).max()
     tree, best, log, seen = cKDTree(P), {}, [], set()
+    gap, off_total = 0.0, 0
+    if off_scan_spacings and len(P) > 1:
+        sample = P[::max(1, len(P) // 20000)]
+        gap = off_scan_spacings * float(np.median(tree.query(sample, k=2)[0][:, 1]))
     for k in range(64):
         Wk, Hk = W * 2 ** k, H_max * 2 ** k
         queue, fitted, before = make_windows(P, Wk), 0, set(best)
@@ -897,6 +909,11 @@ def find_blocks(points, disc, mode="plane", W=None, H_max=None, max_spacing=None
                     LOG.warning("window %d: over caps at the minimum size %g m", entry["window"], 2 * win["half"])
                 continue
             fitted += 1
+            if gap:
+                kept = [b for b in blocks if on_scan(b, tree, gap)]
+                entry["off_scan_dropped"] = len(blocks) - len(kept)
+                off_total += len(blocks) - len(kept)
+                blocks = kept
             plane = best_fit_plane(P[win["idx"]]) if blocks else None
             for b in blocks:
                 key = block_faces_key(b, disc)
@@ -906,6 +923,10 @@ def find_blocks(points, disc, mode="plane", W=None, H_max=None, max_spacing=None
                              slope_face=_slope_face(b, P, tree, plane))
                     best[key] = (rank, b)
         new = [key for key in best if key not in before]
+        same = _overlapping(sorted(new, key=lambda key: best[key][0]), best)
+        for key in same:
+            del best[key]
+        new = [key for key in new if key not in same]
         old = [best[key][1] for key in before]
         dropped = 0
         if old and new:
@@ -919,15 +940,64 @@ def find_blocks(points, disc, mode="plane", W=None, H_max=None, max_spacing=None
                 if h:
                     del best[key]
                     dropped += 1
-        log.append(dict(pass_index=k, side=Wk, windows=total, fitted=fitted, overlap_dropped=dropped))
+        log.append(dict(pass_index=k, side=Wk, windows=total, fitted=fitted, overlap_dropped=dropped,
+                        same_scale_dropped=len(same)))
         if Wk >= extent or (W_max is not None and 2 * Wk > W_max) or fitted == 0:
             break
     blocks = [b for _, b in best.values()]
     blocks, small = drop_small_blocks(blocks, min_volume)
+    small.update(off_scan_dropped=off_total, off_scan_gap_m=gap)
+    if off_total:
+        LOG.info("%d blocks dropped: no scanned point within %.3g m of their free face", off_total, gap)
     log.append(small)
     for i, b in enumerate(blocks):
         b["id"] = i
     return blocks, log
+
+
+def on_scan(block, tree, gap):
+    """True if the block has no free (GROUND) face, or a scanned point (cKDTree tree) lies within gap (m) of the
+    area-weighted centre of its free faces, measured along them (sideways), with at most the block's size off
+    them (a window's fitted ground can sit that far from the rough real surface). U184, s80."""
+    G = [f for f in block["faces"] if f["label"] == GROUND]
+    if not G:
+        return True
+    A = np.array([polygon_area(f["polygon"]) for f in G])
+    if not A.sum() > 0:
+        return True
+    c = sum(a * f["polygon"].mean(axis=0) for a, f in zip(A, G)) / A.sum()
+    n = sum(a * np.asarray(f["m"], float) for a, f in zip(A, G))
+    n = n / np.linalg.norm(n)
+    V = np.vstack([f["polygon"] for f in block["faces"]])
+    H = max(float(np.ptp(V, axis=0).max()), gap)
+    idx = tree.query_ball_point(c, np.hypot(gap, H))
+    if not idx:
+        return False
+    Q = tree.data[idx] - c
+    w = Q @ n
+    lat = np.linalg.norm(Q - w[:, None] * n, axis=1)
+    return bool(np.any((lat <= gap) & (np.abs(w) <= H)))
+
+
+def _overlapping(keys, best):
+    """Keys (best rank first) whose block overlaps a better one of the same list: its centroid inside the other or
+    the other's inside it (point_block_ids rule). s80: windows of one size overlap, so their local grounds can cut
+    the same rock into two different blocks."""
+    bs = [best[key][1] for key in keys]
+    if len(bs) < 2:
+        return set()
+    C = np.array([b["centroid"] for b in bs])
+    inside = np.zeros((len(bs), len(bs)), bool)  # inside[i, j]: centroid i inside block j
+    for j, b in enumerate(bs):
+        inside[:, j] = point_block_ids(C, [dict(id=0, pieces=b["pieces"])]) == 0
+    np.fill_diagonal(inside, False)
+    kept, out = [], set()
+    for i, key in enumerate(keys):
+        if any(inside[i, j] or inside[j, i] for j in kept):
+            out.add(key)
+        else:
+            kept.append(i)
+    return out
 
 
 def drop_small_blocks(blocks, min_volume=MIN_BLOCK_VOLUME):

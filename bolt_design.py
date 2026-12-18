@@ -34,6 +34,7 @@ BOLT_DEFAULTS = dict(
     l_bond_min=5 * 0.3048,  # m, Hubbell sheet p. 2 note 9 (5 ft). U172
     hole_factor=2.0,  # d_hole = 2 x bar diameter. Own choice, U172
     load_factor=bc.LOAD_FACTOR,  # P_d = 0.7 x yield, U31 / U171
+    bond_for="bar",  # "bar": bond for the bar's design load P_d; "force": for the lock-off t_req / n (user s80)
 )
 
 
@@ -217,10 +218,13 @@ def design_option(block, row, fs_of, cat_row, bolt):
         return opt
     heads, through = np.array(heads), np.array(through)
     n = len(heads)
+    if bolt.get("bond_for") == "force":  # user s80: bond sized for the force each bolt carries, still x FS_b
+        L_b = bond_length(t_req / n, bolt["hole_factor"] * cat_row["diameter_mm"] / 1000.0, tau, bolt["fs_bond"],
+                          bolt["l_bond_min"])
     lengths = through + L_b
     total = float(lengths.sum())
     # lock-off t_req / n per bolt (<= P_d), not P_d: a larger active force can push the block up-dip and lower FS
-    opt.update(n=n, lock_off_kN=t_req / n, FS_after=float(fs_of(t_req * u)), spacing_m=float(s), heads=heads,
+    opt.update(n=n, lock_off_kN=t_req / n, bond_length_m=L_b, FS_after=float(fs_of(t_req * u)), spacing_m=float(s), heads=heads,
                ends=heads + lengths[:, None] * u, lengths=lengths, total_length_m=total,
                cost_eur=total * cat_row["unit_price_per_m"], ok=True)
     return opt

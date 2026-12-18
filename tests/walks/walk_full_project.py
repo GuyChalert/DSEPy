@@ -1,6 +1,8 @@
 """Full-project walk on a REAL cloud: every DSEPy step in one CloudCompare session, in the real DSEPy window.
 
-    .venv/Scripts/python tests/walks/walk_full_project.py CLOUD.xyz [shots-name]
+    .venv/Scripts/python tests/walks/walk_full_project.py CLOUD.xyz [shots-name] [actual] [bond_force]
+
+actual: Kinematics with actual persistence (facet extent); bond_force: Support's bond length for the required force.
 
 CLOUD: '//X Y Z Nx Ny Nz' ASCII in local coordinates (CloudCompare's big-coordinate shift dialog is not handled),
 e.g. the 20 m Perozzo (2024, CC BY 4.0) crop of FINDINGS §43. Steps 1-3 with default parameters, Export Facets,
@@ -41,7 +43,7 @@ def step(walk, title, start, words, timeout=900):
     return line
 
 
-def main(cloud, name="full_project"):
+def main(cloud, name="full_project", *opts):
     t0 = time.monotonic()
     start = LOG.stat().st_size if LOG.exists() else 0
     walk, dse, out = start_clustered(name, cloud=Path(cloud), steps_timeout=3600, need_input=False)
@@ -60,8 +62,11 @@ def main(cloud, name="full_project"):
         dse.set_focus()
         cc_walk.tools_menu(walk, "Kinematics (rock blocks)...")
         cc_walk.wait_window(r"^Kinematics$", timeout=30)
+        if "actual" in opts:
+            cc_walk.tk_button(walk, "Kinematics", "Actual (facet extent)")
         cc_walk.tk_button(walk, "Kinematics", "Run")
         line = step(walk, "kinematics", start, ("Kinematics:", "Kinematics failed"), timeout=3600)
+        step(walk, "removable", start, ("removable",), timeout=30)
         ok["kinematics"] = "block(s)" in line
         time.sleep(2)
         kin = cc_walk.wait_window(r"^Kinematics$")
@@ -84,6 +89,9 @@ def main(cloud, name="full_project"):
             dse.set_focus()
             cc_walk.tools_menu(walk, "Support (rock bolts)...")
             cc_walk.wait_window(r"^Support$", timeout=30)
+            if "bond_force" in opts:
+                cc_walk.tk_button(walk, "Support", "Bond length for the required force (x bond safety factor), "
+                                  "not for the bar's full capacity")
             cc_walk.tk_button(walk, "Support", "Design")
             line = step(walk, "support", start, ("Support:", "Support failed"), timeout=1800)
             ok["support"] = "with bolts" in line

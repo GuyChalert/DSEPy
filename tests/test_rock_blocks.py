@@ -402,10 +402,15 @@ def test_difference_ignores_duplicate_hole_vertex():  # s25 regression: a zero-l
 
 # ------------------------------------------------------------------ s29: multi-scale search (2.1b), second pass (2.2), U57
 def test_multiscale_finds_bigger_blocks_keeps_small_ones():
-    """Passes 6, 12, 24 m (stop: side >= 14 m extent); the single 6 m pass finds 2 blocks, the passes 25."""
+    """Passes 6, 12, 24 m (stop: side >= 14 m extent); the single 6 m pass finds 2 blocks, the passes 25 with the
+    off-scan filter off. s80 (U184): with it on (default) 19 of them, whose free face lies outside the cloud's
+    14 x 5 m footprint, are dropped: 6 left, each with a cloud point within 2 spacings of its free face."""
     pts, disc = slope_case((4.0, 3.0, 6.0))
-    small, _ = find_blocks(pts, disc, W=6.0, H_max=2.5, W_max=6.0)
-    multi, log = find_blocks(pts, disc, W=6.0, H_max=2.5)
+    small, _ = find_blocks(pts, disc, W=6.0, H_max=2.5, W_max=6.0, off_scan_spacings=0)
+    multi, log = find_blocks(pts, disc, W=6.0, H_max=2.5, off_scan_spacings=0)
+    on, on_log = find_blocks(pts, disc, W=6.0, H_max=2.5)
+    assert len(on) == 6 and on_log[-1]["off_scan_dropped"] == 21  # counted per window: 19 distinct blocks, some found by two windows
+    assert {block_faces_key(b, disc) for b in on} <= {block_faces_key(b, disc) for b in multi}
     assert [e["side"] for e in log if "pass_index" in e] == [6.0, 12.0, 24.0]
     keys = [block_faces_key(b, disc) for b in multi]
     assert len(set(keys)) == len(keys) and not any(b["open"] for b in multi)
@@ -643,3 +648,19 @@ def test_drop_small_blocks_nan_volume_kept_s66():
     bs = [dict(volume=np.nan), dict(volume=1e-6), dict(volume=1.0)]
     kept, log = rock_blocks.drop_small_blocks(bs, 1e-4)
     assert len(kept) == 2 and log["small_dropped"] == 1
+
+
+def test_same_scale_overlap_keeps_the_better_rank():
+    """s80: blocks of one pass that overlap (centroid of one inside the other) keep the first (best rank) only;
+    a separate block stays. Boxes A [0,2]^3, B [0.5,2.5]^3 (overlaps A), C [5,6]^3."""
+    from rock_blocks import _overlapping, convex_from_halfspaces, halfspaces_from_planes
+
+    def box(lo, hi):
+        N = np.repeat(np.eye(3), 2, axis=0)
+        p = convex_from_halfspaces(halfspaces_from_planes(N, [-lo, -hi] * 3, [1, -1] * 3), [0, 1, 2, 3, 4, 5])
+        return dict(pieces=[p], centroid=p["centroid"])
+
+    best = {"A": (0, box(0.0, 2.0)), "B": (1, box(0.5, 2.5)), "C": (2, box(5.0, 6.0))}
+    assert _overlapping(["A", "B", "C"], best) == {"B"}
+    assert _overlapping(["B", "A", "C"], best) == {"A"}
+    assert _overlapping(["C"], best) == set()

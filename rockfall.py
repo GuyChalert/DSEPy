@@ -322,6 +322,33 @@ def simulate_flight(p0, v0, w0, V, T, N, d, grid, Rn, Rt, r, M, I=None, law="pb1
 
 # ====================================================================== E6b: sliding, randomness, outputs
 # Defaults (DESIGN_E6 §2.5-2.7, own choices to confirm U60; [RF3-LM] gives no thresholds). Saved with results.
+ZERO_EDGES = 24  # s80: zero-time hand-overs in a row (more than a vertex fan walk) = lodged in a fold -> stopped,
+# event "stuck" (own choice, U185)
+
+
+def _moves_over(tri, p, v, mesh, step=1e-4):
+    """s80: True if p moved `step` m along v's in-plane part stays inside triangle tri (or v has none). At a mesh
+    vertex the edge picked by slide() can lead to a fan triangle the rock does not move over; a takeoff tested
+    there started under the real ground and the rock was lost (Perozzo strip: 206 of 227 lost flights)."""
+    n = mesh["N"][tri]
+    u = v - (v @ n) * n
+    s = float(np.linalg.norm(u))
+    if s <= 1e-12:
+        return True
+    q = p + step * u / s
+    return bool(np.all(mesh["EM"][tri] @ q - mesh["EC"][tri] >= -1e-9 * (1.0 + np.abs(q).max())))
+
+
+def _fan_triangle(tri, p, v, mesh):
+    """s80: at a mesh vertex of tri (p within 1e-9 scale of it): (triangle of the vertex's fan that p moves over
+    (_moves_over) or None, the vertex); not at a vertex: (None, None)."""
+    T, V = mesh["T"], mesh["V"]
+    dist = np.linalg.norm(V[T[tri]] - p, axis=1)
+    if dist.min() > 1e-9 * (1.0 + np.abs(p).max()):
+        return None, None
+    vi = T[tri][int(np.argmin(dist))]
+    k = next((int(k) for k in np.flatnonzero((T == vi).any(axis=1)) if _moves_over(int(k), V[vi], v, mesh)), None)
+    return k, V[vi]
 PARAMS_DEFAULT = dict(law="pb1989", runs=100, v_slide=0.5, v_stop=0.1, max_impacts=500, max_edges=2000,
                       t_max=600.0, dt_slide=0.25, jitter=True)
 # Rn, Rt (sd) from RocFall 2D help "Coefficient of Restitution Table" (web, read 2026-12-17), which quotes Hoek
@@ -394,8 +421,14 @@ def slide(p, v, tri, mesh, mu, v_stop=0.1, dt_max=0.25):
     # Valley trap (s57, U141): on a concave edge with v not entering tri and gravity pressing on both planes, the
     # projected v would leave at t = 0 (root skipped) and slide through the ground. Slide along the edge line
     # instead: g along the line, normal reaction N_A + N_B (two-plane wedge, as kinematics double-plane sliding).
-    on, tv = np.abs(EM @ p - mesh["EC"][tri]) <= 1e-9 * (1.0 + np.abs(p).max()), 1e-9 * (1.0 + np.linalg.norm(v))
-    for e in np.flatnonzero(on & (EM @ v <= tv) & (mesh["adj"][tri] >= 0)):
+    h0, tol = EM @ p - mesh["EC"][tri], 1e-9 * (1.0 + np.abs(p).max())
+    if np.any((h0 < -tol) & (mesh["adj"][tri] < 0)):  # s80: already past a BORDER edge (a crossing next to a corner
+        return p, v, 0.0, "edge", -1  # overshoots the vertex): left the mesh, never slide on the plane's extension.
+    # Past an inner edge is left as before: the valley trap below and the neighbour take it (energy test 4).
+    on, tv = np.abs(h0) <= tol, 1e-9 * (1.0 + np.linalg.norm(v))
+    # s80: rounding-sized inward speed (<= 1e-6 |v|) counts as "not entering": a 2e-8 m/s leftover let a rock in a
+    # valley skip the trap and slide off on the plane's extension (Perozzo crop, 1-2 % of runs).
+    for e in np.flatnonzero(on & (EM @ v <= 1e3 * tv) & (mesh["adj"][tri] >= 0)):
         nb, ed = mesh["N"][mesh["adj"][tri, e]], np.cross(n, EM[e])
         if nb @ EM[e] <= 1e-9:                                       # not a concave edge (coplanar or convex)
             continue
@@ -413,6 +446,7 @@ def slide(p, v, tri, mesh, mu, v_stop=0.1, dt_max=0.25):
     t_zero = -s / ad if ad < 0 else np.inf
     t_best, e_best = min(t_zero, dt_max), -1
     qa, qb, qc = 0.5 * (EM @ a), EM @ v, EM @ p - mesh["EC"][tri]   # h_e(t) = qc + qb t + qa t2 (>= 0 inside)
+    qc[on] = 0.0  # s80: on the edge = exactly on it (a -1e-14 rounding left no real exit root: endless slide)
     if line >= 0:
         qa[line] = qb[line] = 0.0                                    # moving along that edge, never through it
     for e in np.flatnonzero(on & ((qb < -tv) | ((np.abs(qb) <= tv) & (qa < 0)))):
@@ -500,12 +534,18 @@ def simulate_run(p0, tri0, src, mesh, mats, params, rng, v0=(0, 0, 0), w0=(0, 0,
     every convex edge, which makes a tiny impact at every mesh edge of a smooth convex slope).
     path columns: t, x, y, z, vx, vy, vz, wx, wy, wz, KE (incl. rotation), PE (J); events per row:
     start / flight (samples every min(0.25 s, grid cell / v_xy)) / impact / rebound / slide / takeoff / stop.
+    s80 (own choice, to confirm U185): sliding off an open edge (a hole of the ground mesh or its border) is a
+    takeoff: the flight lands on the mesh further down, or the run has left the mesh (no hit). ZERO_EDGES
+    edge hand-overs in a row in zero time (a sharp fold of the mesh, each side pushing the rock onto the other)
+    end the run as "stopped" with a last event "stuck", instead of looping until max_edges (a tangent takeoff
+    there passes under the ground and the rock is lost, tried on the Perozzo strip). At a mesh vertex the takeoff
+    test and the hand-over use the fan triangle the rock really moves over (_moves_over), v unchanged meanwhile.
     """
     M, r, I = src["M"], src["r"], src["I"]
     V, T, N, d, grid, adj, matid = (mesh[k] for k in ("V", "T", "N", "d", "grid", "adj", "mat"))
     p, v, w = np.array(p0, float), np.array(v0, float), np.array(w0, float)
     tri, state, t_tot, rows, events = int(tri0), "slide", 0.0, [], []
-    n_imp = n_edge = 0
+    n_imp = n_edge = zero = 0
 
     def rec(ev):
         rows.append([t_tot, *p, *v, *w, *energy(p[2], v, w, M, I)])
@@ -549,12 +589,26 @@ def simulate_run(p0, tri0, src, mesh, mats, params, rng, v0=(0, 0, 0), w0=(0, 0,
             break
         rec("slide")
         if ev == "edge":
-            if nxt < 0:
-                status = "left_mesh"
-                break
             n_edge += 1
             if n_edge >= params["max_edges"]:
                 break
+            zero = zero + 1 if t == 0 else 0
+            if zero >= ZERO_EDGES:  # s80: handed back and forth in zero time = lodged in a sharp fold of the mesh
+                rec("stuck")
+                status = "stopped"
+                break
+            if nxt < 0:  # s80: off an open edge (hole or border): fly; it lands further down or has left the mesh
+                state = "flight"
+                rec("takeoff")
+                continue
+            if not _moves_over(nxt, p, v, mesh):  # s80: at a vertex: the fan triangle the rock really moves over
+                k, vert = _fan_triangle(tri, p, v, mesh)
+                if vert is not None:  # on the vertex itself: no rounding drift between the fan planes
+                    p = vert.copy()
+                if k is None:  # not found: hand over as before (v kept), the guard above ends a loop
+                    tri = nxt
+                    continue
+                nxt = k
             vn = v @ N[nxt]
             if vn > params["v_slide"]:
                 state = "flight"

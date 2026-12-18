@@ -304,6 +304,8 @@ class _KinematicsMixin:
         status = [r["status"] for r in rows]
         self.log(self.tr("kinematics.done", count=len(rows), unstable=status.count("unstable"),
                          marginal=status.count("marginal")))
+        self.log(self.tr("kinematics.removable", removable=sum(bool(r.get("removable")) for r in rows),
+                         off_scan=small.get("off_scan_dropped", 0)))
         self._refresh_stability()
 
     def _paint_kinematics(self, cloud):
