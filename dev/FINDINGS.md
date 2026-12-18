@@ -1,5 +1,13 @@
 # DSEPy-plus findings (newest § on top, simple words)
 
+## §47 What the literature and other programs say about DSEPy (s82, 2026-12-18)
+- Three web reviews (bolts, rockfall, zones and the existing tools) compared DSEPy with codes, papers and the public manuals of RocFall3, SWedge, Rockyfor3D, RAMMS and others; summary in dev/DESIGN_S82.md.
+- Biggest physics gap: in rockfall, the bounce coefficient does not drop when a rock hits hard and fast; other programs lower it, so our rocks bounce too high after big impacts (R1).
+- Block search with 'actual persistence' draws one outline around ALL patches of a joint plane, even 60 m apart, so it can cut rock that is not jointed (K1). To measure first.
+- Bolts: 0.5 m free length is fine for passive dowels but far below the codes for tensioned anchors (3 m free, bond starting 1.5 m behind the joint); a passive / tensioned choice is proposed (U187).
+- A block that cannot move is labelled 'stable', the same word as a removable block that holds; the colour scheme needs them apart (K2).
+- Many good points: FS conventions, bolt angles, key-block theorem, water and seismic forces, the per-patch roughness and the off-scan rule match the literature.
+
 ## §46 Facet roughness per patch, and the rockfall ground mesh (s81, 2026-12-18)
 - Roughness (U183): DSEPy's "cluster" is every coplanar point of one joint set, often spread over the whole slope. Export Facets now cuts each cluster into touching patches (points closer than 3 point spacings) and measures roughness on each patch, then averages. JRC values above 20 are off Barton's chart and are left blank. On the 20 m crop: Barton JRC was 67 typical, 174 at worst (meaningless); now 11 typical, 15 at worst, 6 facets blank; a cluster has 9 patches typically (up to 262).
 - Rockfall ground (U185, your choice c): CloudCompare's Poisson mesher cannot be started from a plugin script (no command-line option, no Python access), so only "local planes" could be tried. A mesh built from many small local planes is WORSE on the Perozzo strip: about 4 to 5 rocks in 10 still go under the scanned ground, against 4 in 10 for today's mesh. What helps most is simpler: close every hole inside today's mesh (not its outer edge) -> 2 in 10, plus about 1 in 10 rocks that stop after dipping under the scan.
