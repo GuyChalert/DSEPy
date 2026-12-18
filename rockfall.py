@@ -812,9 +812,84 @@ def voxel_downsample(points, size):
 def ground_mesh(points, smooth=SMOOTH_MIN, k=None):
     """(V, T) ground mesh: voxel_downsample(points, smooth) then facet_export.mesh_points (2.5D Delaunay in the
     best-fit plane, triangles with an edge > k x median edge dropped, k = facet_export.EDGE_K; U20).
-    Limitation: overhangs relative to the best-fit plane fold or leave holes (DESIGN_E6 §1.3)."""
+    Inner holes are then closed (fill_inner_holes, U186 (a)); the outer edge is kept.
+    Limitation: overhangs relative to the best-fit plane fold (DESIGN_E6 §1.3)."""
     import facet_export
-    return facet_export.mesh_points(voxel_downsample(points, smooth), facet_export.EDGE_K if k is None else k)
+    V, T = facet_export.mesh_points(voxel_downsample(points, smooth), facet_export.EDGE_K if k is None else k)
+    return V, fill_inner_holes(V, T)
+
+
+def _edge_counts(T):
+    from collections import Counter
+    ec = Counter()
+    for t in T:
+        a, b, c = sorted(t)
+        ec[(a, b)] += 1; ec[(b, c)] += 1; ec[(a, c)] += 1
+    return ec
+
+
+def fill_inner_holes(V, T, rounds=4):
+    """Triangles T with every open-edge component closed except the one with most edges (the outline; U186 (a),
+    s81 prototype, FINDINGS §46). Per hole: Delaunay of its border vertices in their best-fit plane, triangles
+    added shortest perimeter first when they touch the hole border, give no edge a 3rd triangle and their
+    centroid lies in no triangle already at their vertices (own choice). Repeated while triangles are added."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    from scipy.spatial import Delaunay, QhullError
+    import facet_export
+    V = np.asarray(V, float)
+    T = [tuple(int(x) for x in t) for t in np.asarray(T)]
+    for _ in range(rounds):
+        ec = _edge_counts(T)
+        op = np.array([e for e, c in ec.items() if c == 1])
+        if not len(op):
+            break
+        g = coo_matrix((np.ones(len(op)), (op[:, 0], op[:, 1])), shape=(len(V), len(V)))
+        lab = connected_components(g, directed=False)[1][op[:, 0]]
+        comps, sizes = np.unique(lab, return_counts=True)
+        inc = {}
+        for i, t in enumerate(T):
+            for v in t:
+                inc.setdefault(v, []).append(i)
+        added = 0
+        for c in comps[comps != comps[sizes.argmax()]]:
+            H = np.unique(op[lab == c].ravel())
+            if len(H) < 3:
+                continue
+            ctr, n = facet_export.best_fit_plane(V[H])
+            u, w = facet_export._plane_basis(n)
+            uv = lambda X: np.column_stack([(X - ctr) @ u, (X - ctr) @ w])
+            try:
+                cand = H[Delaunay(uv(V[H])).simplices]
+            except QhullError:
+                continue
+            per = np.linalg.norm(V[cand] - V[np.roll(cand, 1, axis=1)], axis=2).sum(1)
+            for t in cand[np.argsort(per)]:
+                es = [tuple(sorted((int(t[i]), int(t[i - 1])))) for i in range(3)]
+                if any(ec[e] >= 2 for e in es) or not any(ec[e] == 1 for e in es):
+                    continue
+                cen = uv(V[t].mean(0, keepdims=True))[0]
+                hit = False
+                for j in {j for v in t for j in inc.get(v, [])}:
+                    a, b, cc = uv(V[list(T[j])])
+                    M = np.column_stack([b - a, cc - a])
+                    if abs(np.linalg.det(M)) < 1e-12:
+                        continue
+                    lam = np.linalg.solve(M, cen - a)
+                    if lam.min() > 1e-6 and lam.sum() < 1 - 1e-6:
+                        hit = True
+                        break
+                if hit:
+                    continue
+                T.append(tuple(int(x) for x in t))
+                added += 1
+                for e in es:
+                    ec[e] += 1
+                for v in t:
+                    inc.setdefault(int(v), []).append(len(T) - 1)
+        if not added:
+            break
+    return np.array(T, int).reshape(-1, 3)
 
 
 def stats_at(points, stats):

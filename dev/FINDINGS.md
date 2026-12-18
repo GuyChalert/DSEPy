@@ -1,5 +1,8 @@
 # DSEPy-plus findings (newest § on top, simple words)
 
+## §48 Rockfall ground with inner holes closed (s83, 2026-12-18)
+U186 (a) built: rockfall.ground_mesh now ends with fill_inner_holes (s81 prototype moved in; every open-edge component except the one with most edges is closed). Walk walk_full_project on perozzo_strip70m_20cm.xyz, actual persistence (shots/s83_strip_actual): PASS, 192 s; 1100 runs of 11 sources, ground mesh 8647 triangles. Same criterion as §46 (path or 4 s flight continuation > 1 m below the lowest scanned point of its 1 m cell): left the scan 501, through the ground 234 (21 %), stopped 284, stopped with path inside rock 81 (7 %). Matches the s81 replay (20 % + 8 %, was 40 %). The rest is rocks dropping behind a ledge into an unscanned notch (§46): target 'near 0' not reached by hole filling alone; regional terrain (1n) or a better ground model is the next lever. Script: %LOCALAPPDATA%/claude-dsepy-chain/scratch_s81/loss83.py RESULTS.pkl CLOUD.
+
 ## §47 What the literature and other programs say about DSEPy (s82, 2026-12-18)
 - Three web reviews (bolts, rockfall, zones and the existing tools) compared DSEPy with codes, papers and the public manuals of RocFall3, SWedge, Rockyfor3D, RAMMS and others; summary in dev/DESIGN_S82.md.
 - Biggest physics gap: in rockfall, the bounce coefficient does not drop when a rock hits hard and fast; other programs lower it, so our rocks bounce too high after big impacts (R1).

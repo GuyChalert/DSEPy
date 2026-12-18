@@ -626,3 +626,22 @@ def test_5_zero_time_edge_loop_is_stuck_s80(monkeypatch):
     n = rf.ZERO_EDGES
     assert out["events"] == ["start"] + ["slide"] * n + ["stuck"]
     assert out["status"] == "stopped" and out["n_edges"] == n and np.allclose(out["path"][-1, 1:4], p0)
+
+
+def test_fill_inner_holes_closes_hole_keeps_outline_s83():
+    """U186 (a): a hole inside a flat grid is closed, the outer edge is not."""
+    xs, ys = np.meshgrid(np.arange(8.0), np.arange(8.0))
+    V = np.column_stack([xs.ravel(), ys.ravel(), np.zeros(64)])
+    T = []
+    for i in range(7):
+        for j in range(7):
+            a = i * 8 + j
+            if 2 <= i <= 4 and 2 <= j <= 4:
+                continue  # 3x3-cell hole
+            T += [(a, a + 1, a + 9), (a, a + 9, a + 8)]
+    T = np.array(T)
+    T2 = rf.fill_inner_holes(V, T)
+    assert len(T2) == 90  # 80 grid triangles + 10 closing the 12-vertex hole border
+    assert np.isclose(np.abs(np.cross(V[T2[:, 1]] - V[T2[:, 0]], V[T2[:, 2]] - V[T2[:, 0]])[:, 2]).sum() / 2, 49.0)
+    open_edges = [e for e, c in rf._edge_counts(T2).items() if c == 1]
+    assert len(open_edges) == 28  # outline only
