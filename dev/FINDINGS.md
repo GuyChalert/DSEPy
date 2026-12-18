@@ -1,5 +1,10 @@
 # DSEPy-plus findings (newest § on top, simple words)
 
+## §40 Why the walks never had enough RAM (s78, 2026-12-18 07:15)
+- Measured with the PC idle: 1.4 GB free, 5.5 GB headroom (walk floor: 2 GB free and 6 GB headroom).
+- Biggest users: the OLED Care screensaver (1.7 GB while it runs), Windows memory compression (1.4 GB), Windows Terminal (1.2 GB), Edge WebView windows (0.7 GB). No leftover DSEPy / CloudCompare / python process from the chain was running.
+- So the screensaver alone keeps the PC under the floor whenever nobody is at it. U15 lets a walk switch it off and back on; Windows Terminal's 1.2 GB drops when old tabs are closed.
+
 ## §39 Bolt price file saved by Excel (s74)
 - If you edit your bolt price file in Excel, Excel may add a hidden mark at the start of the file or use ';' between columns. DSEPy now reads both. Before s74, saving a price could wipe the bar names in that file.
 - Still open: blocks found in mesh mode use only the largest single ground triangle for bolt heads, so bolts often "do not fit" (U179). Prices in other currencies are counted as EUR (U180).
