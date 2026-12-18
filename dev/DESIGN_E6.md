@@ -200,7 +200,7 @@ sources: points picked in CloudCompare (`pycc` picking, or a cloud of picked poi
 ```text
 csf_command(cc_exe, in_path, scene="SLOPE", resolution=0.5, threshold=0.5, iterations=500, proc_slope=True) -> list[str]
 voxel_downsample(points, size) -> (k,3)                          # centroid per voxel
-ground_mesh(points, smooth=0.5, k=facet_export.EDGE_K) -> (V, T)  # voxel_downsample + facet_export.mesh_points + fill_inner_holes (s83)
+ground_mesh(points, smooth=0.5, k=facet_export.EDGE_K) -> (V, T)  # voxel_downsample + facet_export.mesh_points + bridge_pieces + fill_inner_holes (s83); make_mesh: normals out of the slope, flip switch (U198)
 triangle_normals(V, T, up_hint=None) -> (N (m,3), d (m,))
 edge_adjacency(T) -> (m,3) int                                   # neighbour across each edge, -1 = border
 build_grid(V, T, cell=None) -> Grid(dict: origin, cell, shape, start, order)

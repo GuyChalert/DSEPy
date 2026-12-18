@@ -820,6 +820,7 @@
     "rockfall.note": "Lumped mass model on a ground mesh of the cloud. The default values are indicative only: calibrate them on observed stop points of your site.",
     "rockfall.ground": "Ground",
     "rockfall.csf": "CSF ground filter (runs a second CloudCompare)",
+    "rockfall.flip_normals": "Reverse the normals (if the ground mesh normals point into the rock)",
     "rockfall.csf_resolution": "Cloth resolution (m)",
     "rockfall.csf_threshold": "Class threshold (m)",
     "rockfall.csf_iterations": "Iterations",

@@ -818,6 +818,7 @@
     "rockfall.note": "Model masy skupionej na siatce terenu z chmury punktów. Wartości domyślne są tylko orientacyjne: skalibruj je na zaobserwowanych punktach zatrzymania w swoim miejscu.",
     "rockfall.ground": "Teren",
     "rockfall.csf": "Filtr gruntu CSF (uruchamia drugi CloudCompare)",
+    "rockfall.flip_normals": "Odwróć normalne (jeśli normalne siatki terenu skierowane są do wnętrza skały)",
     "rockfall.csf_resolution": "Rozdzielczość tkaniny (m)",
     "rockfall.csf_threshold": "Próg klasy (m)",
     "rockfall.csf_iterations": "Iteracje",

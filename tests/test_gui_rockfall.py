@@ -19,9 +19,11 @@ def test_parse_params_defaults():
 
 
 def test_parse_params_options_and_errors():
-    raw = dict(gr.DEFAULTS, csf=True, smooth="0,8", law="constant", csf_iterations="200")
+    assert gr.parse_params(gr.DEFAULTS)["flip_normals"] is False
+    raw = dict(gr.DEFAULTS, csf=True, smooth="0,8", law="constant", csf_iterations="200", flip_normals=True)
     p = gr.parse_params(raw)
     assert p["csf"] == dict(scene="SLOPE", proc_slope=True, resolution=0.5, threshold=0.5, iterations=200)
+    assert p["flip_normals"] is True
     assert p["smooth"] == 0.8 and p["params"]["law"] == "constant"
     for key, bad in (("Rn", "1.2"), ("Rt", "-0.1"), ("phi", "90"), ("runs", "0"), ("runs", "2.5"), ("seed", "-1"),
                      ("v_slide", "0"), ("c_stat", "0"), ("gamma", "x"), ("smooth", "0"), ("Rn_sd", "-1")):
@@ -117,7 +119,7 @@ def test_run_keeps_result_when_cloudcompare_output_fails(monkeypatch):
     monkeypatch.setattr(gui_progress, "DSEProgressDialog", Dlg)
     monkeypatch.setitem(sys.modules, "pycc", types.SimpleNamespace(ccHObject=boom))
     monkeypatch.setattr(rockfall, "ground_mesh", lambda P, s: (P, np.array([[0, 1, 2]])))
-    monkeypatch.setattr(rockfall, "make_mesh", lambda V, T: dict(V=V))
+    monkeypatch.setattr(rockfall, "make_mesh", lambda V, T, flip=False: dict(V=V, T=T))
     run = dict(source_id=1, kind="user", status="stopped", runout_m=1.0, max_E_kJ=1.0, max_h_m=0.0)
     monkeypatch.setattr(rockfall, "simulate", lambda *a: [run])
     monkeypatch.setattr(rockfall, "cell_stats", lambda *a: None)

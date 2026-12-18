@@ -659,3 +659,63 @@ def test_fill_inner_holes_keeps_each_piece_outline_s83():
                 a = off + i * 4 + j
                 T += [(a, a + 1, a + 5), (a, a + 5, a + 4)]
     assert len(rf.fill_inner_holes(V, np.array(T))) == 36
+
+
+def test_bridge_pieces_closes_band_between_pieces_s83c():
+    """U197 (a): two scanned patches 6 m apart (spacing 1 m) are trimmed into two pieces; the bridge joins them
+    into one piece covering the whole 10 x 15 m rectangle once (no overlap: plane area = rectangle)."""
+    import facet_export
+    g = np.arange(11.0)
+    lo = np.array([(x, y, 0.0) for x in g for y in np.arange(5.0)])
+    hi = np.array([(x, y, 0.0) for x in g for y in np.arange(11.0, 16.0)])
+    V = np.vstack([lo, hi]) + [0, 0, 1e-3] * np.random.default_rng(0).random((110, 3))
+    V, T = facet_export.mesh_points(V, facet_export.EDGE_K)
+    assert rf.mesh_pieces(T).max() == 1
+    T2 = rf.bridge_pieces(V, T)
+    assert rf.mesh_pieces(T2).max() == 0
+    area = np.abs(np.cross(V[T2[:, 1]] - V[T2[:, 0]], V[T2[:, 2]] - V[T2[:, 0]])[:, 2]).sum() / 2
+    assert area == pytest.approx(150.0, rel=1e-3)
+    assert len(rf.bridge_pieces(V, T2)) == len(T2)  # one piece: nothing more
+
+
+def _overhang_mesh():
+    """Profile (x, z) extruded 10 m along y: plateau, a 45-deg overhanging roof, a wall, a floor (air on +x)."""
+    prof = [(-6, 10), (-3, 10), (0, 10), (-2, 8), (-2, 4), (-2, 0), (2, 0), (6, 0), (10, 0)]
+    ys = np.arange(0.0, 11.0, 2.0)
+    V = np.array([(x, y, z) for y in ys for x, z in prof])
+    n = len(prof)
+    T = []
+    for j in range(len(ys) - 1):
+        for i in range(n - 1):
+            a, b = j * n + i, j * n + i + 1
+            T += [(a, b, b + n), (a, b + n, a + n)] if (i + j) % 2 else [(a, b + n, b), (a, a + n, b + n)]
+    return V, np.array(T)
+
+
+def test_orient_outward_overhang_roof_faces_down_and_flip_s83c():
+    """U198: normals point out of the slope (roof faces down-out, wall +x, floor up), whatever the winding;
+    flip=True reverses all of them."""
+    V, T = _overhang_mesh()
+    m = rf.make_mesh(V, T)
+    C = V[m["T"]].mean(1)
+    roof = (C[:, 0] < 0) & (C[:, 0] > -2) & (C[:, 2] > 8) & (C[:, 2] < 9.9)
+    wall = np.isclose(C[:, 0], -2) & (C[:, 2] > 0) & (C[:, 2] < 8)
+    floor = np.isclose(C[:, 2], 0)
+    assert np.allclose(m["N"][roof], [np.sqrt(0.5), 0, -np.sqrt(0.5)])
+    assert np.allclose(m["N"][wall], [1, 0, 0]) and np.allclose(m["N"][floor], [0, 0, 1])
+    assert np.allclose(rf.make_mesh(V, T, flip=True)["N"], -m["N"])
+
+
+def test_rock_on_overhang_roof_falls_to_the_floor_s83c():
+    """U198: a rock set on the roof underside flies (gravity pulls it off) and ends on the floor."""
+    V, T = _overhang_mesh()
+    m = rf.make_mesh(V, T)
+    C = V[m["T"]].mean(1)
+    k = int(np.flatnonzero((C[:, 0] < 0) & (C[:, 0] > -2) & (C[:, 2] > 8) & (C[:, 2] < 9.9) & (np.abs(C[:, 1] - 5) < 2))[0])
+    rng = np.random.default_rng(0)
+    mats = rf.draw_materials([rf.MATERIALS_DEFAULT[rf.DEFAULT_MATERIAL]], rng)
+    src = dict(M=100.0, r=0.2, I=0.4 * 100 * 0.04)
+    out = rf.simulate_run(C[k], k, src, m, mats, dict(rf.PARAMS_DEFAULT, jitter=False), rng)
+    assert out["events"][1] == "takeoff"
+    assert out["status"] in ("stopped", "left_mesh")
+    assert out["path"][-1, 3] < 0.5  # on the floor (or flown off its edge)

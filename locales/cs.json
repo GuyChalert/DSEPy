@@ -818,6 +818,7 @@
     "rockfall.note": "Model hmotného bodu na síti terénu z mračna. Výchozí hodnoty jsou jen orientační: zkalibrujte je na pozorovaných bodech zastavení na vaší lokalitě.",
     "rockfall.ground": "Terén",
     "rockfall.csf": "Filtr terénu CSF (spustí druhý CloudCompare)",
+    "rockfall.flip_normals": "Obrátit normály (pokud normály sítě terénu směřují do horniny)",
     "rockfall.csf_resolution": "Rozlišení látky (m)",
     "rockfall.csf_threshold": "Práh třídy (m)",
     "rockfall.csf_iterations": "Iterace",

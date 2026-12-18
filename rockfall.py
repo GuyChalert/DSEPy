@@ -1,7 +1,8 @@
 """Rockfall trajectories on a ground mesh, lumped-mass model (dev/DESIGN_E6.md, slices E6a-E6c: numerics core, sliding and outputs, ground).
 
 Pure numpy, no pycc / tkinter. Conventions: x East, y North, z Up, metres, seconds, kg, J.
-Mesh = (V (n,3) float, T (m,3) int); triangle unit normals point up (n_z > 0).
+Mesh = (V (n,3) float, T (m,3) int); in make_mesh the triangle unit normals point out of the slope (orient_outward,
+s83c U198; were forced up, which pointed them into the rock on overhangs).
 
 Sources (public Rocscience manuals, cached in src-cache/s24):
 - [RF3-LM] RocFall3 Lumped Mass Basic Physics, Theory Manual (2025): free flight eqs. 1.1-1.2 p. 4,
@@ -385,13 +386,17 @@ def edge_adjacency(T):
     return adj.reshape(m, 3)
 
 
-def make_mesh(V, T, mat=None, cell=None):
-    """Mesh dict for the simulation: V, T, N, d, grid, adj, mat (per-triangle material index, default 0),
+def make_mesh(V, T, mat=None, cell=None, flip=False):
+    """Mesh dict for the simulation: V, T (wound by orient_outward(V, T, flip)), N (out of the slope), d, grid,
+    adj, mat (per-triangle material index, default 0),
     EM (m,3,3) in-plane unit normal of edge e pointing into the triangle and EC (m,3) = EM.(edge start), so
     EM.p - EC >= 0 inside (precomputed: per-step np.cross was half the sliding time)."""
-    V, T = np.asarray(V, float), np.asarray(T, int)
-    N, d = triangle_normals(V, T)
+    V = np.asarray(V, float)
+    T = orient_outward(V, T, flip)
     P = V[T]
+    N = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])
+    N /= np.linalg.norm(N, axis=1, keepdims=True)
+    d = -np.einsum("ij,ij->i", N, P[:, 0])
     EM = np.cross(N[:, None, :], np.roll(P, -1, axis=1) - P)
     EM /= np.linalg.norm(EM, axis=2, keepdims=True)
     flip = np.einsum("kej,kej->ke", EM, np.roll(P, -2, axis=1) - P) < 0
@@ -580,6 +585,10 @@ def simulate_run(p0, tri0, src, mesh, mats, params, rng, v0=(0, 0, 0), w0=(0, 0,
                 if v @ n >= params["v_slide"]:
                     continue
             v, state = v - (v @ n) * n, "slide"
+            continue
+        if GRAV @ N[tri] >= 0:  # s83c: overhang (normal out of the slope faces down): gravity pulls off, it flies
+            state = "flight"
+            rec("takeoff")
             continue
         p, v, t, ev, nxt = slide(p, v, tri, mesh, mats["mu"][k], params["v_stop"], params["dt_slide"])
         t_tot += t
@@ -816,7 +825,80 @@ def ground_mesh(points, smooth=SMOOTH_MIN, k=None):
     Limitation: overhangs relative to the best-fit plane fold (DESIGN_E6 §1.3)."""
     import facet_export
     V, T = facet_export.mesh_points(voxel_downsample(points, smooth), facet_export.EDGE_K if k is None else k)
-    return V, fill_inner_holes(V, T)
+    return V, fill_inner_holes(V, bridge_pieces(V, T))
+
+
+def mesh_pieces(T):
+    """Piece label (m,) of each triangle: pieces = triangles linked through shared edges."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    T = np.asarray(T, int)
+    adj = edge_adjacency(T).ravel()
+    k = np.flatnonzero(adj >= 0)
+    return connected_components(coo_matrix((np.ones(len(k)), (k // 3, adj[k])), shape=(len(T), len(T))),
+                                directed=False)[1]
+
+
+def bridge_pieces(V, T):
+    """T plus the triangles of the full Delaunay of V in its best-fit plane (as facet_export.mesh_points) that the
+    long-edge trim dropped and that join two or more pieces of T: closes unscanned bands that split the ground
+    in separate pieces (Perozzo strip notch, U197 (a), FINDINGS §49). Pieces never overlap in that plane, so the
+    added triangles do not cross the mesh. shortcut: any piece is bridged, even a stray one of a few triangles;
+    add a minimum piece size if that gives false long triangles."""
+    from scipy.spatial import Delaunay
+    import facet_export
+    V, T = np.asarray(V, float), np.asarray(T, int)
+    if not len(T):
+        return T
+    pc = mesh_pieces(T)
+    if pc.max() == 0:
+        return T
+    vp = np.full(len(V), -1)
+    vp[T.ravel()] = np.repeat(pc, 3)
+    c, n = facet_export.best_fit_plane(V)
+    u, w = facet_export._plane_basis(n)
+    full = Delaunay(np.column_stack([(V - c) @ u, (V - c) @ w])).simplices
+    have = {tuple(t) for t in np.sort(T, axis=1)}
+    q = vp[full]
+    join = (q >= 0).all(1) & ((q[:, 0] != q[:, 1]) | (q[:, 1] != q[:, 2]))
+    add = [t for t in full[join] if tuple(np.sort(t)) not in have]
+    return np.vstack([T] + ([np.array(add, int)] if add else []))
+
+
+def orient_outward(V, T, flip=False):
+    """T with every triangle wound so that its normal (B-A) x (C-A) points out of the slope (U198, s83c):
+    winding made consistent through shared edges in each piece, then each piece turned so that its
+    area-weighted normals face the best-fit plane normal of all vertices (upward one; own choice). flip=True
+    reverses all of them (user switch, when the mesh comes out with normals into the rock)."""
+    import facet_export
+    V, T = np.asarray(V, float), np.array(T, int)
+    if not len(T):
+        return T
+    adj = edge_adjacency(T)
+    seen, rev = np.zeros(len(T), bool), np.zeros(len(T), bool)
+    for s in range(len(T)):
+        if seen[s]:
+            continue
+        seen[s], stack = True, [s]
+        while stack:
+            k = stack.pop()
+            for e in range(3):
+                j = adj[k, e]
+                if j < 0 or seen[j]:
+                    continue
+                a, b = T[k, e], T[k, (e + 1) % 3]
+                i = int(np.flatnonzero(T[j] == a)[0])
+                rev[j] = rev[k] ^ (T[j, (i + 1) % 3] == b)                 # same direction on the shared edge
+                seen[j] = True
+                stack.append(j)
+    T = np.where(rev[:, None], T[:, ::-1], T)
+    A = V[T[:, 0]]
+    Nw = np.cross(V[T[:, 1]] - A, V[T[:, 2]] - A)                           # area-weighted
+    n0 = facet_export.best_fit_plane(V[np.unique(T)])[1]
+    pc = mesh_pieces(T)
+    turn = np.bincount(pc, weights=Nw @ n0) < 0
+    T = np.where((turn[pc] != bool(flip))[:, None], T[:, ::-1], T)
+    return T
 
 
 def _edge_counts(T):
@@ -849,9 +931,7 @@ def fill_inner_holes(V, T, rounds=4):
         lab = connected_components(g, directed=False)[1][op[:, 0]]
         Ta = np.array(T)
         adj = edge_adjacency(Ta)
-        k = np.flatnonzero(adj.ravel() >= 0)
-        piece = connected_components(coo_matrix((np.ones(len(k)), (k // 3, adj.ravel()[k])),
-                                                shape=(len(Ta), len(Ta))), directed=False)[1]
+        piece = mesh_pieces(Ta)
         bk = np.flatnonzero(adj.ravel() < 0)                               # open edges as (triangle, e)
         be = np.sort(np.column_stack([Ta[bk // 3, bk % 3], Ta[bk // 3, (bk % 3 + 1) % 3]]), axis=1)
         piece_of_edge = dict(zip(map(tuple, be), piece[bk // 3]))

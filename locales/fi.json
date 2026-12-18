@@ -818,6 +818,7 @@
     "rockfall.note": "Pistemassamalli pistepilven maastoverkossa. Oletusarvot ovat vain suuntaa antavia: kalibroi ne kohteesi havaituilla pysähtymispisteillä.",
     "rockfall.ground": "Maasto",
     "rockfall.csf": "CSF-maasuodatin (käynnistää toisen CloudComparen)",
+    "rockfall.flip_normals": "Käännä normaalit (jos maanpintaverkon normaalit osoittavat kallion sisään)",
     "rockfall.csf_resolution": "Kankaan tarkkuus (m)",
     "rockfall.csf_threshold": "Luokkaraja (m)",
     "rockfall.csf_iterations": "Iteraatiot",

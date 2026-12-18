@@ -818,6 +818,7 @@
     "rockfall.note": "Punktmassmodell på ett marknät från punktmolnet. Standardvärdena är bara riktvärden: kalibrera dem mot observerade stopppunkter på din plats.",
     "rockfall.ground": "Mark",
     "rockfall.csf": "CSF-marksfilter (startar en andra CloudCompare)",
+    "rockfall.flip_normals": "Vänd normalerna (om terrängnätets normaler pekar in i berget)",
     "rockfall.csf_resolution": "Tygupplösning (m)",
     "rockfall.csf_threshold": "Klasströskel (m)",
     "rockfall.csf_iterations": "Iterationer",

@@ -818,6 +818,7 @@
     "rockfall.note": "Model cu masă concentrată pe o rețea a terenului din nor. Valorile implicite sunt doar orientative: calibrați-le pe punctele de oprire observate pe amplasamentul dvs.",
     "rockfall.ground": "Teren",
     "rockfall.csf": "Filtru de sol CSF (pornește un al doilea CloudCompare)",
+    "rockfall.flip_normals": "Inversează normalele (dacă normalele rețelei terenului sunt îndreptate spre interiorul rocii)",
     "rockfall.csf_resolution": "Rezoluția pânzei (m)",
     "rockfall.csf_threshold": "Prag de clasă (m)",
     "rockfall.csf_iterations": "Iterații",

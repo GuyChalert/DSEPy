@@ -818,6 +818,7 @@
     "rockfall.note": "Punktmassemodell på et terrengnett fra punktskyen. Standardverdiene er bare veiledende: kalibrer dem mot observerte stoppunkter på din lokalitet.",
     "rockfall.ground": "Terreng",
     "rockfall.csf": "CSF-bakkefilter (starter en ny CloudCompare)",
+    "rockfall.flip_normals": "Snu normalene (hvis normalene til terrengnettet peker inn i berget)",
     "rockfall.csf_resolution": "Stoffoppløsning (m)",
     "rockfall.csf_threshold": "Klassegrense (m)",
     "rockfall.csf_iterations": "Iterasjoner",

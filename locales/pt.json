@@ -818,6 +818,7 @@
     "rockfall.note": "Modelo de massa concentrada sobre uma malha do terreno da nuvem. Os valores predefinidos são apenas indicativos: calibre-os com os pontos de paragem observados no seu local.",
     "rockfall.ground": "Terreno",
     "rockfall.csf": "Filtro de solo CSF (inicia um segundo CloudCompare)",
+    "rockfall.flip_normals": "Inverter as normais (se as normais da malha do terreno apontarem para dentro da rocha)",
     "rockfall.csf_resolution": "Resolução do tecido (m)",
     "rockfall.csf_threshold": "Limiar de classe (m)",
     "rockfall.csf_iterations": "Iterações",

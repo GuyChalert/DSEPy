@@ -818,6 +818,7 @@
     "rockfall.note": "Modèle de masse concentrée sur un maillage du terrain issu du nuage. Les valeurs par défaut sont indicatives : calibrez-les sur les points d'arrêt observés de votre site.",
     "rockfall.ground": "Terrain",
     "rockfall.csf": "Filtre de sol CSF (lance un second CloudCompare)",
+    "rockfall.flip_normals": "Inverser les normales (si les normales du maillage du sol pointent vers l'intérieur de la roche)",
     "rockfall.csf_resolution": "Résolution du tissu (m)",
     "rockfall.csf_threshold": "Seuil de classe (m)",
     "rockfall.csf_iterations": "Itérations",

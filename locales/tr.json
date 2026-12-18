@@ -818,6 +818,7 @@
     "rockfall.note": "Buluttan elde edilen zemin ağında tek kütle modeli. Varsayılan değerler yalnızca yaklaşıktır: bunları sahanızda gözlenen duruş noktalarına göre kalibre edin.",
     "rockfall.ground": "Zemin",
     "rockfall.csf": "CSF zemin filtresi (ikinci bir CloudCompare başlatır)",
+    "rockfall.flip_normals": "Normalleri ters çevir (zemin ağının normalleri kayanın içine doğru bakıyorsa)",
     "rockfall.csf_resolution": "Kumaş çözünürlüğü (m)",
     "rockfall.csf_threshold": "Sınıf eşiği (m)",
     "rockfall.csf_iterations": "Yineleme",

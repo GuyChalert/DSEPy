@@ -818,6 +818,7 @@
     "rockfall.note": "מודל מסה מרוכזת על רשת פני הקרקע מהענן. ערכי ברירת המחדל הם להמחשה בלבד: כיילו אותם לפי נקודות העצירה שנצפו באתר שלכם.",
     "rockfall.ground": "פני הקרקע",
     "rockfall.csf": "מסנן קרקע CSF (מפעיל CloudCompare נוסף)",
+    "rockfall.flip_normals": "הפוך את הנורמלים (אם הנורמלים של רשת הקרקע מצביעים אל תוך הסלע)",
     "rockfall.csf_resolution": "רזולוציית הבד (מ')",
     "rockfall.csf_threshold": "סף מחלקה (מ')",
     "rockfall.csf_iterations": "איטרציות",

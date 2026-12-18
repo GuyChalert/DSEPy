@@ -22,7 +22,7 @@ import rockfall
 
 LOG = logging.getLogger(__name__)
 _P, _M, _C = rockfall.PARAMS_DEFAULT, rockfall.MATERIALS_DEFAULT[rockfall.DEFAULT_MATERIAL], rockfall.CSF_DEFAULT
-DEFAULTS = dict(csf=False, csf_resolution=repr(_C["resolution"]), csf_threshold=repr(_C["threshold"]),
+DEFAULTS = dict(csf=False, flip_normals=False, csf_resolution=repr(_C["resolution"]), csf_threshold=repr(_C["threshold"]),
                 csf_iterations=str(_C["iterations"]), smooth="", material=rockfall.DEFAULT_MATERIAL,
                 Rn=repr(_M["Rn"]), Rn_sd=repr(_M["Rn_sd"]), Rt=repr(_M["Rt"]), Rt_sd=repr(_M["Rt_sd"]),
                 phi=repr(_M["phi"]), theta_r=repr(_M["theta_r"]), law=_P["law"], runs=str(_P["runs"]), seed="0",
@@ -66,6 +66,7 @@ def parse_params(raw):
                   runs=_number(raw, "runs", 1, integer=True), v_slide=_number(raw, "v_slide", 0, strict_lo=True),
                   v_stop=_number(raw, "v_stop", 0))
     return dict(csf=csf, smooth=_number(raw, "smooth", 0, strict_lo=True, blank=True), material=material,
+                flip_normals=bool(raw.get("flip_normals")),
                 params=params, seed=_number(raw, "seed", 0, integer=True),
                 c_stat=_number(raw, "c_stat", 0, strict_lo=True), gamma=_number(raw, "gamma", 0, strict_lo=True))
 
@@ -182,6 +183,8 @@ class _RockfallMixin:
         tk.Checkbutton(ground, text=self.tr("rockfall.csf"), variable=v["csf"]
                        ).grid(row=0, column=0, columnspan=4, sticky="w", padx=6)
         entries(ground, GROUND, 1)
+        tk.Checkbutton(ground, text=self.tr("rockfall.flip_normals"), variable=v["flip_normals"]
+                       ).grid(row=20, column=0, columnspan=4, sticky="w", padx=6)  # U198
         mat = ttk.LabelFrame(top, text=" " + self.tr("rockfall.material") + " ")
         mat.grid(row=0, column=1, sticky="nsew", padx=(4, 0))
         combo = ttk.Combobox(mat, textvariable=v["material"], values=list(rockfall.MATERIALS_DEFAULT),
@@ -310,7 +313,7 @@ class _RockfallMixin:
                 points = np.asarray(cloud.points(), dtype=np.float64) if points is None else points  # U59 fallback
             smooth = rockfall.default_smoothing(sources) if p["smooth"] is None else p["smooth"]
             V, T = rockfall.ground_mesh(points, smooth)
-            mesh = rockfall.make_mesh(V, T)
+            mesh = rockfall.make_mesh(V, T, flip=p["flip_normals"])
             dlg = DSEProgressDialog(self.root, title)
             dlg.lbl_title.config(text=self.tr("rockfall.progress"))
             runs = rockfall.simulate(sources, mesh, [p["material"]], p["params"], p["seed"], dlg.update_progress)
@@ -330,12 +333,12 @@ class _RockfallMixin:
         # saved with the CSV (U60): every editable value of this run; stored before the CloudCompare output so a
         # failure there (e.g. the cloud deleted meanwhile) keeps the runs, the table and the CSV export (s66)
         saved = dict(p["params"], seed=p["seed"], c_stat=p["c_stat"], gamma=p["gamma"], smooth=smooth,
-                     csf=p["csf"], triangles=len(T))
+                     csf=p["csf"], flip_normals=p["flip_normals"], triangles=len(mesh["T"]))
         self.rockfall_result = dict(runs=runs, params=saved, material=p["material"], cloud_id=cloud.getUniqueID())
         self._fill_rockfall_results()
         try:
             group = pycc.ccHObject(f"Rockfall (lumped mass) - {cloud.getName()}")
-            cc_mesh = rockfall_cc.mesh_to_cc(pycc, V, T)
+            cc_mesh = rockfall_cc.mesh_to_cc(pycc, V, mesh["T"])  # wound out of the slope (U198)
             rockfall_cc.write_stat_fields(cc_mesh.getChild(0), stats)
             rockfall_cc.write_stat_fields(cloud, stats)
             for child in (cc_mesh, rockfall_cc.trajectories_to_cc(pycc, runs), rockfall_cc.stop_cloud(pycc, runs)):

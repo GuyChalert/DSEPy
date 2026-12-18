@@ -818,6 +818,7 @@
     "rockfall.note": "Modello a massa concentrata su una mesh del terreno ricavata dalla nuvola. I valori predefiniti sono solo indicativi: tarali sui punti di arresto osservati nel tuo sito.",
     "rockfall.ground": "Terreno",
     "rockfall.csf": "Filtro del suolo CSF (avvia un secondo CloudCompare)",
+    "rockfall.flip_normals": "Inverti le normali (se le normali della mesh del terreno puntano verso l'interno della roccia)",
     "rockfall.csf_resolution": "Risoluzione del tessuto (m)",
     "rockfall.csf_threshold": "Soglia di classe (m)",
     "rockfall.csf_iterations": "Iterazioni",

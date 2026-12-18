@@ -818,6 +818,7 @@
     "rockfall.note": "نموذج الكتلة المركّزة على شبكة سطح الأرض المأخوذة من السحابة. القيم الافتراضية إرشادية فقط: عايرها على نقاط التوقف المرصودة في موقعك.",
     "rockfall.ground": "سطح الأرض",
     "rockfall.csf": "مرشّح الأرض CSF (يشغّل CloudCompare ثانيًا)",
+    "rockfall.flip_normals": "عكس المتجهات العمودية (إذا كانت عموديات شبكة الأرض متجهة نحو داخل الصخر)",
     "rockfall.csf_resolution": "دقة القماش (م)",
     "rockfall.csf_threshold": "عتبة الفئة (م)",
     "rockfall.csf_iterations": "التكرارات",
