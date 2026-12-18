@@ -553,3 +553,4 @@ CloudCompare → agent walk → docs.
 - U180 (s74) Non-EUR rows of the user bolt catalogue are counted as EUR. Add a currency column / conversion, or reject such rows?
 - U181 (s76) Bolt free-face patches: normal within MERGE_ANGLE_DEG (5 deg) of the largest face, vertices matched at 1 um. OK?
 - U182 (s76) The bolt grid covers one flat patch per block (curved ground: bolts not spread over several free faces). Enough?
+- U183 (s79) On real data a DSE cluster is all coplanar points of a set, scattered over the slope (Perozzo crop: up to 69 m long in a 20 m crop), so Export Facets' roughness columns (p2v 2-4 m, JRC 64-94 on Barton's 0-20 scale) mean nothing there. Split each cluster into touching patches before the roughness columns (and blank or cap JRC above 20)?

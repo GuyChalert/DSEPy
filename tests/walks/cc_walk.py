@@ -11,7 +11,9 @@ import sys
 import time
 from pathlib import Path
 
-import win32clipboard  # pywin32, installed with pywinauto
+import win32api  # pywin32, installed with pywinauto
+import win32clipboard
+import win32con
 from pywinauto import Desktop, keyboard
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -70,15 +72,18 @@ def tk_entry(walk, window_title, index, value):
 
 
 class CCWalk:
-    def __init__(self, name, cloud):
+    def __init__(self, name, cloud, need_input=True):
+        """need_input=False: the caller never sends real clicks / keys (UIA patterns, posted keys, Tk commands
+        only), so the walk may run on a locked desktop (s79)."""
         self.shots = BENCH_DIR / "shots" / name
         self.shots.mkdir(parents=True, exist_ok=True)
+        self.need_input = need_input
         # Never send clicks / Ctrl+V / Enter while a screensaver or lock screen has the input.
         sid = ctypes.c_ulong()
         ctypes.windll.kernel32.ProcessIdToSessionId(os.getpid(), ctypes.byref(sid))  # our session only
         tasks = subprocess.run(["tasklist", "/FO", "CSV", "/NH", "/FI", f"SESSION eq {sid.value}"],
                                capture_output=True, text=True).stdout.lower()
-        if ".scr\"" in tasks or "logonui.exe" in tasks:
+        if need_input and (".scr\"" in tasks or "logonui.exe" in tasks):
             raise RuntimeError("not run: desktop busy (screensaver or lock screen active)")
         self.proc = start_cc([cloud], commit_gb=WALK_COMMIT_GB)  # a bare file argument opens the GUI with the cloud loaded
         try:
@@ -97,20 +102,37 @@ class CCWalk:
             dlg.wait("visible", timeout=timeout)
         except Exception:
             return
-        dlg.child_window(title="Apply", control_type="Button").click_input()
+        dlg.child_window(title="Apply", control_type="Button").invoke()  # UIA pattern: works on a locked desktop
         time.sleep(1)
 
     def shot(self, win, label):
         """Cropped 1x screenshot of one window; returns its path."""
         self.n += 1
         path = self.shots / f"{self.n:02d}_{label}.png"
+        if not self.need_input:  # locked desktop: no real pixels to capture
+            return "no screenshot (need_input=False)"
         win.set_focus()
         time.sleep(0.5)
         win.capture_as_image().save(path)
         return path
 
     def repl_exec(self, code):
-        """Open Python plugin > Show REPL and run one line of code in it (pasted, then Enter)."""
+        """Open Python plugin > Show REPL and run one line of code in it (pasted, then Enter). need_input=False:
+        UIA invoke + text value + a posted Enter message, no real input (s79)."""
+        if not self.need_input:
+            self.main.child_window(title="Show REPL", found_index=0).invoke()
+            repl = wait_window(r".*Python REPL.*", timeout=20)
+            edit = repl.child_window(control_type="Edit", class_name="QPlainTextEdit")
+            edit.iface_value.SetValue(">>> " + code)  # the REPL drops the box's first 4 characters (its prompt)
+            for _ in range(5):  # an Enter posted before the focus settles is lost: retry until the box is emptied
+                edit.set_focus()
+                time.sleep(1)
+                win32api.PostMessage(repl.handle, win32con.WM_KEYDOWN, win32con.VK_RETURN, 0x1C0001)
+                win32api.PostMessage(repl.handle, win32con.WM_KEYUP, win32con.VK_RETURN, 0xC01C0001)
+                time.sleep(2)
+                if code[:20] not in edit.window_text():
+                    return repl
+            raise RuntimeError("REPL did not take the line")
         for attempt in range(3):  # a click right after the import dialog closes can be lost (s78)
             self.main.child_window(title="Show REPL", found_index=0).click_input()
             try:

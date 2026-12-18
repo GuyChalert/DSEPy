@@ -48,6 +48,7 @@ Slow tests run again (fast core s42): full suite incl. slow ~6 min.
 - s75: docs.
 - s76: U179 bolt heads over flat patches of GROUND faces (mesh-mode blocks); merged, FULL suite 375 passed.
 - s77: docs; hand-over to supervisor sup4.
+- s78: all 9 walks PASS. s79: first FULL project on real data (Perozzo 20 m crop, `tests/walks/walk_full_project.py`, PASS, 198 s, FINDINGS §43); walks can run on a locked desktop (need_input=False). Open U183 (facet roughness on scattered clusters).
 
 ## Queue
 Note: RAM on this PC has stayed below the floors all day: no CloudCompare walk or smoke has run since s7; GUI slices end with 'walk written, not run'.
@@ -57,4 +58,4 @@ Note: RAM on this PC has stayed below the floors all day: no CloudCompare walk o
 3. E6e rigid body later.
 
 ## Still open
-- U81, U85-U91, U93-U95, U97-U102, U104, U106, U111, U113-U116, U121-U129, U131-U147, U149-U151, U153-U162, U172-U174, U179, U181, U182 (U117-U120, U152, U163, U164, U170 unused). Next free U number: U183.
+- U81, U85-U91, U93-U95, U97-U102, U104, U106, U111, U113-U116, U121-U129, U131-U147, U149-U151, U153-U162, U172-U174, U179, U181, U182, U183 (U117-U120, U152, U163, U164, U170 unused). Next free U number: U184.

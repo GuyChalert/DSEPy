@@ -127,32 +127,33 @@ def lighter_run_floor():
     cc_bench.wait_ram_floor = lambda *a, **k: None  # checked above; start_cc must not wait again
 
 
-def start_clustered(name):
-    """Shared by the walks: synthetic slope, RAM floor, CloudCompare, DSEPy Steps 1-3 (driver above).
-    Returns (walk, dse window, output folder); the caller must walk.close() (kills our CloudCompare PID)."""
+def start_clustered(name, cloud=None, steps_timeout=600, need_input=True):
+    """Shared by the walks: synthetic slope (or the given .xyz cloud), RAM floor, CloudCompare, DSEPy Steps 1-3
+    (driver above). Returns (walk, dse window, output folder); the caller must walk.close() (kills our PID)."""
     shots = BENCH_DIR / "shots" / name
     shots.mkdir(parents=True, exist_ok=True)
     out, status_path = shots / "facets_out", shots / "walk_status.json"
     out.mkdir(exist_ok=True)
     status_path.unlink(missing_ok=True)
-    cloud = shots / "walk_slope.xyz"
-    xyz, nrm, _ = planar_slope(n_planes=2, pts_per_patch=150, normal_noise_deg=2.0)
-    save_xyz(cloud, xyz, nrm)
+    if cloud is None:
+        cloud = shots / "walk_slope.xyz"
+        xyz, nrm, _ = planar_slope(n_planes=2, pts_per_patch=150, normal_noise_deg=2.0)
+        save_xyz(cloud, xyz, nrm)
     driver = shots / "walk_driver.py"
     driver.write_text(f"MAIN = r'{REPO / 'main_gui.py'}'\nOUT = r'{out}'\nSTATUS = r'{status_path}'\n" + DRIVER,
                       encoding="utf-8")
     lighter_run_floor()
-    walk = cc_walk.CCWalk(name, cloud)  # raises before starting CloudCompare if the desktop is busy
+    walk = cc_walk.CCWalk(name, cloud, need_input=need_input)  # raises before starting CloudCompare if the desktop is busy
     try:
         time.sleep(3)
         ascii_dlg = Desktop(backend="uia").window(title_re=r".*(ASCII|Ascii).*")
         if ascii_dlg.exists(timeout=10):  # CloudCompare's ASCII import dialog for the .xyz columns
             print("ASCII dialog:", walk.shot(ascii_dlg, "ascii_import"))
-            ascii_dlg.child_window(title="Apply", control_type="Button").click_input()
+            ascii_dlg.child_window(title="Apply", control_type="Button").invoke()
         print("CC main:", walk.shot(walk.main, "cloudcompare"))
         walk.repl_exec(f'exec(open(r"{driver}", encoding="utf-8").read())')
         dse = cc_walk.wait_window(cc_walk.DSE_TITLE, timeout=120)
-        deadline = time.monotonic() + 600
+        deadline = time.monotonic() + steps_timeout
         while not status_path.exists() and time.monotonic() < deadline:
             time.sleep(2)
         status = json.loads(status_path.read_text())

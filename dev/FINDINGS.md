@@ -1,5 +1,12 @@
 # DSEPy-plus findings (newest § on top, simple words)
 
+## §43 First full project on a real cloud (s79, 2026-12-18)
+- Cloud: a 20 x 20 m piece (200,552 points, 10 cm spacing, 66 m high) of the Perozzo 2024 railway-portal slope, with the 50 hand-mapped planes that fall inside it as the reference. All of DSEPy ran in one CloudCompare session, default settings, in 3.3 minutes: sets, facet export, kinematics, key blocks, stability, bolts, rockfall, report.
+- Sets found (dip/dip direction): J1 40/113, J2 64/161, J3 84/340, J4 84/265, J5 75/130. 27 of the 50 mapped planes lie within 20 degrees of one of them (J3 9, J4 8, J5 6, J1 2, J2 2; median gap 9-16 degrees); 23 mapped planes match no set. So the main steep sets are found; the defaults are not tuned for this slope.
+- Results: 1243 blocks, 62 unstable, 46 marginal (FS: 1134 stable, 1 unknown because a strength input is missing); 97 of 108 blocks needing support got bolts (99 bolts, 506 m); rockfall 11,000 runs from 110 sources, 395 stopped inside the crop (most leave its edge); HTML report written.
+- Problem (U183): one DSE "cluster" is every coplanar point of a set anywhere on the slope, so a facet can be 69 m long in a 20 m crop. Its roughness numbers then measure the whole slope, not one joint: 2-4 m peak-to-valley and JRC 64-94, while JRC only goes from 0 to 20. Those columns are wrong on real data until clusters are split into touching patches.
+- The walk now also runs while Windows is locked: it no longer types or clicks, it presses buttons through Windows automation and Tk.
+
 ## §42 First real CloudCompare walks of every new window (s78, 2026-12-18)
 - All 9 agent walks pass on the small synthetic slope: E0 start, E1 facet export (5 facets, every DXF there), E2 persistence export, E3f Kinematics (3 blocks), E3g stereogram + volume plot + 3D painting, E4c key blocks, E5d Stability, E6d Rockfall (100 runs), E7b Support (1 bolt).
 - Real bug found: in the Stability section a marginal block showed "unknown". The bolt-force calculation mixed up a face's name (label) with its place in the list, so on real blocks (labels like 7, 12) it crashed and the block lost its status. Fixed; the table and the Stability section now agree, and Support designs its bolt.
