@@ -829,8 +829,9 @@ def _edge_counts(T):
 
 
 def fill_inner_holes(V, T, rounds=4):
-    """Triangles T with every open-edge component closed except the one with most edges (the outline; U186 (a),
-    s81 prototype, FINDINGS §46). Per hole: Delaunay of its border vertices in their best-fit plane, triangles
+    """Triangles T with every open-edge component closed except, in each edge-connected piece of the mesh, the one
+    with most edges (that piece's outline; U186 (a), s81 prototype, FINDINGS §46; one outline per piece: s83, a
+    single outline for all pieces covered a whole second piece with a false sheet, FINDINGS §49). Per hole: Delaunay of its border vertices in their best-fit plane, triangles
     added shortest perimeter first when they touch the hole border, give no edge a 3rd triangle and their
     centroid lies in no triangle already at their vertices (own choice). Repeated while triangles are added."""
     from scipy.sparse import coo_matrix
@@ -846,13 +847,30 @@ def fill_inner_holes(V, T, rounds=4):
             break
         g = coo_matrix((np.ones(len(op)), (op[:, 0], op[:, 1])), shape=(len(V), len(V)))
         lab = connected_components(g, directed=False)[1][op[:, 0]]
+        Ta = np.array(T)
+        adj = edge_adjacency(Ta)
+        k = np.flatnonzero(adj.ravel() >= 0)
+        piece = connected_components(coo_matrix((np.ones(len(k)), (k // 3, adj.ravel()[k])),
+                                                shape=(len(Ta), len(Ta))), directed=False)[1]
+        bk = np.flatnonzero(adj.ravel() < 0)                               # open edges as (triangle, e)
+        be = np.sort(np.column_stack([Ta[bk // 3, bk % 3], Ta[bk // 3, (bk % 3 + 1) % 3]]), axis=1)
+        piece_of_edge = dict(zip(map(tuple, be), piece[bk // 3]))
+        comp_piece = {}
+        for e, c in zip(map(tuple, op), lab):
+            comp_piece.setdefault(c, piece_of_edge[e])
         comps, sizes = np.unique(lab, return_counts=True)
+        outline = {}
+        for c, n in zip(comps, sizes):                                     # most edges per piece = its outline
+            pc = comp_piece[c]
+            if n > outline.get(pc, (-1, 0))[1]:
+                outline[pc] = (c, n)
+        keep = {c for c, _ in outline.values()}
         inc = {}
         for i, t in enumerate(T):
             for v in t:
                 inc.setdefault(v, []).append(i)
         added = 0
-        for c in comps[comps != comps[sizes.argmax()]]:
+        for c in (c for c in comps if c not in keep):
             H = np.unique(op[lab == c].ravel())
             if len(H) < 3:
                 continue

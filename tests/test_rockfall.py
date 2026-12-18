@@ -645,3 +645,17 @@ def test_fill_inner_holes_closes_hole_keeps_outline_s83():
     assert np.isclose(np.abs(np.cross(V[T2[:, 1]] - V[T2[:, 0]], V[T2[:, 2]] - V[T2[:, 0]])[:, 2]).sum() / 2, 49.0)
     open_edges = [e for e, c in rf._edge_counts(T2).items() if c == 1]
     assert len(open_edges) == 28  # outline only
+
+
+def test_fill_inner_holes_keeps_each_piece_outline_s83():
+    """Two separate grids (as an unscanned band splits the Perozzo strip): neither outline is filled."""
+    xs, ys = np.meshgrid(np.arange(4.0), np.arange(4.0))
+    G = np.column_stack([xs.ravel(), ys.ravel(), np.zeros(16)])
+    V = np.vstack([G, G + [0, 10, 0]])
+    T = []
+    for off in (0, 16):
+        for i in range(3):
+            for j in range(3):
+                a = off + i * 4 + j
+                T += [(a, a + 1, a + 5), (a, a + 5, a + 4)]
+    assert len(rf.fill_inner_holes(V, np.array(T))) == 36
