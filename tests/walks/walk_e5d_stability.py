@@ -36,19 +36,17 @@ def main(name="s69"):
     walk, dse, _out = start_clustered(name)
     try:
         dse.set_focus()
-        menu = Desktop(backend="win32").window(title_re=cc_walk.DSE_TITLE)
-        menu.menu_select("Tools->Kinematics (rock blocks)...")
+        cc_walk.tools_menu(walk, "Kinematics (rock blocks)...")
         kin = cc_walk.wait_window(r"^Kinematics$", timeout=30)
         keyboard.send_keys("{ENTER}")  # Run has the focus
         line = wait_log(start, ("Kinematics:", "Kinematics failed"))
         print("kinematics log:", line)
         assert "block(s)" in line, line
         time.sleep(2)
-        print("kinematics:", walk.shot(Desktop(backend="uia").window(title="Kinematics", control_type="Window",
-                                                                     found_index=0), "kinematics_results"))
+        print("kinematics:", walk.shot(cc_walk.wait_window(r"^Kinematics$"), "kinematics_results"))
         start = LOG.stat().st_size
-        st = Desktop(backend="uia").window(title="Kinematics", control_type="Window", found_index=0)
-        st.child_window(title="Compute FS", control_type="Button").invoke()  # section in the Kinematics window
+        st = cc_walk.wait_window(r"^Kinematics$")
+        cc_walk.tk_button(walk, "Kinematics", "Compute FS")  # section in the Kinematics window
         line = wait_log(start, ("Stability:", "Stability failed"), timeout=300)
         print("stability log:", line)
         time.sleep(2)

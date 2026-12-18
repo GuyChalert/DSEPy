@@ -24,7 +24,8 @@ import cc_walk  # noqa: E402
 from synthetic import planar_slope, save_xyz  # noqa: E402
 
 DRIVER = r'''
-import json, traceback, pycc
+import json, logging, os, traceback, pycc
+logging.getLogger().addHandler(logging.FileHandler(STATUS + ".pylog"))  # DSEPy warnings (s78), handlers kept
 __file__ = MAIN
 _src = open(MAIN, encoding="utf-8").read().rstrip()
 assert _src.endswith("root.mainloop()")
@@ -59,7 +60,57 @@ def _walk_steps():
     with open(STATUS, "w") as f:
         json.dump(status, f)
 
+def _walk_widgets(title):
+    tops, todo = [], [root]
+    while todo:
+        w = todo.pop(0)
+        todo.extend(w.winfo_children())
+        if isinstance(w, (tk.Tk, tk.Toplevel)) and w.title() == title:
+            tops.append(w)
+    out, todo = [], list(tops)
+    while todo:
+        w = todo.pop(0)
+        out.append(w)
+        todo.extend(w.winfo_children())
+    return out
+
+def _walk_do(f):
+    if f[0] == "MENU":
+        i = app.tools_menu.index(f[1])
+        app.tools_menu.invoke(i)
+    elif f[0] == "BTN":
+        w = next(w for w in _walk_widgets(f[1]) if "text" in w.keys() and str(w.cget("text")) == f[2]
+                 and hasattr(w, "invoke"))
+        w.invoke()
+    elif f[0] == "ENTRY":  # the entry right of the label f[2] in the same grid row (index: f[2] is a number)
+        ws = _walk_widgets(f[1])
+        if f[2].lstrip("-").isdigit():
+            e = [w for w in ws if w.winfo_class() in ("Entry", "TEntry")][int(f[2])]
+        else:
+            lab = next(w for w in ws if w.winfo_class() in ("Label", "TLabel") and str(w.cget("text")) == f[2])
+            g = lab.grid_info()
+            e = lab.master.grid_slaves(row=int(g["row"]), column=int(g["column"]) + 1)[0]
+        e.delete(0, "end")
+        e.insert(0, f[3])
+        e.focus_set()
+        e.event_generate("<Return>")
+
+def _walk_poll():  # cc_walk.tk_command: MENU / BTN / ENTRY lines from the walk
+    root.after(500, _walk_poll)
+    cmd = os.path.join(os.path.dirname(STATUS), "walk_cmd.txt")
+    if os.path.exists(cmd):
+        f = open(cmd, encoding="utf-8").read().strip().split("\t")
+        os.remove(cmd)
+        try:
+            with open(STATUS + ".log", "a") as log:
+                log.write(f"{f}\n")
+            _walk_do(f)
+        except Exception:
+            with open(STATUS + ".err", "a") as log:
+                log.write(f"{f}\n" + traceback.format_exc())
+
 root.after(3000, _walk_steps)
+root.after(3500, _walk_poll)
 root.mainloop()
 '''
 
@@ -119,14 +170,12 @@ def main(name="s09"):
     walk, dse, out = start_clustered(name)
     try:
         dse.set_focus()
-        dse_w32 = Desktop(backend="win32").window(title_re=cc_walk.DSE_TITLE)
-        dse_w32.menu_select("Tools->Export Facets (DXF + CSV)...")  # the real Tk (native Win32) menu
+        cc_walk.tools_menu(walk, "Export Facets (DXF + CSV)...")  # the real Tk (native Win32) menu
         dlg = cc_walk.wait_window(r"Export Facets", timeout=30)
         print("dialog:", walk.shot(dlg, "export_dialog"))
         keyboard.send_keys("{ENTER}")  # Export button has the focus; Enter runs it
         time.sleep(3)  # the dialog closes, then the done message (same title) opens
-        done = Desktop(backend="uia").window(title="Export Facets", control_type="Window")
-        done.wait("visible", timeout=120)
+        done = cc_walk.wait_window(r"^Export Facets$", timeout=120)
         print("done message:", walk.shot(done, "export_done"))
         keyboard.send_keys("{ENTER}")
         with open(out / "facets.csv", newline="") as f:

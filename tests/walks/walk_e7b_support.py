@@ -26,29 +26,28 @@ def main(name="s72"):
     walk, dse, _out = start_clustered(name)
     try:
         dse.set_focus()
-        menu = Desktop(backend="win32").window(title_re=cc_walk.DSE_TITLE)
-        menu.menu_select("Tools->Kinematics (rock blocks)...")
+        cc_walk.tools_menu(walk, "Kinematics (rock blocks)...")
         cc_walk.wait_window(r"^Kinematics$", timeout=30)
         keyboard.send_keys("{ENTER}")  # Run has the focus
         line = wait_log(start, ("Kinematics:", "Kinematics failed"))
         assert "block(s)" in line, line
         time.sleep(2)
         start = LOG.stat().st_size
-        kin = Desktop(backend="uia").window(title="Kinematics", control_type="Window", found_index=0)
-        kin.child_window(title="Compute FS", control_type="Button").invoke()
+        kin = cc_walk.wait_window(r"^Kinematics$")
+        cc_walk.tk_button(walk, "Kinematics", "Compute FS")
         line = wait_log(start, ("Stability:", "Stability failed"), timeout=300)
         print("stability log:", line)
         assert "block(s):" in line, line
         start = LOG.stat().st_size
         dse.set_focus()
-        menu.menu_select("Tools->Support (rock bolts)...")
+        cc_walk.tools_menu(walk, "Support (rock bolts)...")
         sup = cc_walk.wait_window(r"^Support$", timeout=30)
         print("support window:", walk.shot(sup, "support_window"))
-        keyboard.send_keys("{ENTER}")  # Design has the focus
+        cc_walk.tk_button(walk, "Support", "Design")
         line = wait_log(start, ("Support:", "Support failed"), timeout=600)
         print("support log:", line)
         time.sleep(2)
-        sup = Desktop(backend="uia").window(title="Support", control_type="Window", found_index=0)
+        sup = cc_walk.wait_window(r"^Support$")
         print("results:", walk.shot(sup, "support_results"))
         print("CloudCompare:", walk.shot(walk.main, "support_bolts_db_tree"))
         assert "with bolts" in line and " 0 with bolts" not in line, line

@@ -5,6 +5,7 @@ Starts CloudCompare (GUI) on a cloud, opens the Python plugin REPL, runs DSEPy's
 """
 import ctypes
 import os
+import re
 import subprocess
 import sys
 import time
@@ -20,10 +21,52 @@ DSE_TITLE = r"DSE - Discontinuity Set Extractor.*"  # main_gui.py root.title
 
 
 def wait_window(title_re, timeout=60):
-    """Top-level window (any process) whose title matches, once visible."""
-    w = Desktop(backend="uia").window(title_re=title_re)
-    w.wait("visible", timeout=timeout)
-    return w
+    """Top-level window (any process) whose title matches, once visible. Several matches (Tk keeps a hidden or
+    small twin of DSEPy's root, s78): the largest visible one, pinned by its handle."""
+    deadline = time.monotonic() + timeout
+    while True:
+        found = Desktop(backend="uia").windows(title_re=title_re, visible_only=True)
+        if not found:  # owned (transient) windows sit under their owner in UIA, e.g. DSE > Kinematics > stereogram (s78)
+            pat = re.compile(title_re)
+            found = [c for top in Desktop(backend="uia").windows(visible_only=True)
+                     for c in top.descendants(control_type="Window") if c.is_visible() and pat.match(c.window_text())]
+        if found:
+            best = max(found, key=lambda w: w.rectangle().width() * w.rectangle().height())
+            return Desktop(backend="uia").window(handle=best.handle)
+        if time.monotonic() >= deadline:
+            raise TimeoutError(f"no visible window matching {title_re!r} after {timeout} s")
+        time.sleep(0.5)
+
+
+def tk_command(walk, *fields, timeout=30):
+    """One command line for the walk driver (walk_e1_facet_export.DRIVER polls walk_cmd.txt in Tk's loop); waits
+    until the driver has taken it. Tk widgets show no names to UI Automation and Tk menu items with icons are
+    owner-drawn (s78), so walks press them through Tk; the mouse path is in the user's W-release walk."""
+    cmd = walk.shots / "walk_cmd.txt"
+    deadline = time.monotonic() + timeout
+    while cmd.exists():  # the previous command not yet taken
+        if time.monotonic() >= deadline:
+            raise TimeoutError(f"walk driver did not take {cmd.read_text(encoding='utf-8')!r}")
+        time.sleep(0.2)
+    cmd.write_text("\t".join(fields), encoding="utf-8")
+    while cmd.exists() and time.monotonic() < deadline:
+        time.sleep(0.2)
+
+
+def tools_menu(walk, label):
+    """DSEPy's Tools menu entry `label` (English UI)."""
+    tk_command(walk, "MENU", label)
+
+
+def tk_button(walk, window_title, text):
+    """Invoke the Tk button / radio / check button with this text inside the Tk window titled window_title."""
+    tk_command(walk, "BTN", window_title, text)
+
+
+def tk_entry(walk, window_title, index, value):
+    """Set an entry field of that Tk window to value, then press Return in it. index: the text of the grid label
+    left of the entry, or its number among the window's entries (creation order)."""
+    tk_command(walk, "ENTRY", window_title, str(index), value)
 
 
 class CCWalk:

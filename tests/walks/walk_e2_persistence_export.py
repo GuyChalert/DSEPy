@@ -23,7 +23,7 @@ def main(name="s13"):
     walk, dse, out = start_clustered(name)
     try:
         dse.set_focus()
-        Desktop(backend="win32").window(title_re=cc_walk.DSE_TITLE).menu_select("Tools->Persistence...")
+        cc_walk.tools_menu(walk, "Persistence...")
         dlg = cc_walk.wait_window(r"Persistence.*", timeout=30)
         dlg.set_focus()
         keyboard.send_keys("{TAB 4}{SPACE}")

@@ -14,7 +14,7 @@ def test_walk_kills_own_pid_when_window_never_shows(monkeypatch, tmp_path):
     proc, killed = object(), []
     monkeypatch.setattr(cc_walk, "BENCH_DIR", tmp_path)
     monkeypatch.setattr(cc_walk.subprocess, "run", lambda *a, **k: type("R", (), {"stdout": ""})())
-    monkeypatch.setattr(cc_walk, "start_cc", lambda args: proc)
+    monkeypatch.setattr(cc_walk, "start_cc", lambda args, **k: proc)
     monkeypatch.setattr(cc_walk, "stop_cc", killed.append)
 
     def no_window(*a, **k):

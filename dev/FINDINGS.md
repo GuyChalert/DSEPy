@@ -1,6 +1,12 @@
 # DSEPy-plus findings (newest § on top, simple words)
 
-## §40 Why the walks never had enough RAM (s78, 2026-12-18 07:15)
+## §42 First real CloudCompare walks of every new window (s78, 2026-12-18)
+- All 9 agent walks pass on the small synthetic slope: E0 start, E1 facet export (5 facets, every DXF there), E2 persistence export, E3f Kinematics (3 blocks), E3g stereogram + volume plot + 3D painting, E4c key blocks, E5d Stability, E6d Rockfall (100 runs), E7b Support (1 bolt).
+- Real bug found: in the Stability section a marginal block showed "unknown". The bolt-force calculation mixed up a face's name (label) with its place in the list, so on real blocks (labels like 7, 12) it crashed and the block lost its status. Fixed; the table and the Stability section now agree, and Support designs its bolt.
+- Layout bug found: in the Rockfall window the two "Impact law" choices were drawn on top of each other. Fixed.
+- Why the walks never ran before (besides RAM): CloudCompare asks how to read a PLY file, the walk clicked "Show REPL" too early and pasted into nowhere, and DSEPy's Tk buttons and menu items (with icons) have no names Windows automation can see. The walks now press DSEPy's buttons and menus through Tk itself (the same commands the clicks run); the real mouse clicks stay in the user's W-release walk.
+
+## §41 Why the walks never had enough RAM (s78, 2026-12-18 07:15)
 - Measured with the PC idle: 1.4 GB free, 5.5 GB headroom (walk floor: 2 GB free and 6 GB headroom).
 - Biggest users: the OLED Care screensaver (1.7 GB while it runs), Windows memory compression (1.4 GB), Windows Terminal (1.2 GB), Edge WebView windows (0.7 GB). No leftover DSEPy / CloudCompare / python process from the chain was running.
 - So the screensaver alone keeps the PC under the floor whenever nobody is at it. U15 lets a walk switch it off and back on; Windows Terminal's 1.2 GB drops when old tabs are closed.

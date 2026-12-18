@@ -25,7 +25,7 @@ def main(name="s54"):
     walk, dse, _out = start_clustered(name)
     try:
         dse.set_focus()
-        Desktop(backend="win32").window(title_re=cc_walk.DSE_TITLE).menu_select("Tools->Kinematics (rock blocks)...")
+        cc_walk.tools_menu(walk, "Kinematics (rock blocks)...")
         cc_walk.wait_window(r"^Kinematics$", timeout=30)
         keyboard.send_keys("{ENTER}")  # Run has the focus
         line, deadline = "", time.monotonic() + 900
@@ -36,9 +36,9 @@ def main(name="s54"):
         print("log:", line)
         assert "block(s)" in line, line
         time.sleep(2)
-        kin = Desktop(backend="uia").window(title="Kinematics", control_type="Window", found_index=0)
+        kin = cc_walk.wait_window(r"^Kinematics$")
         print("block table:", walk.shot(kin, "e4c_block_table"))
-        kin.child_window(title="Key blocks...", control_type="Button").click_input()  # Tk buttons: real click, no UIA Invoke
+        cc_walk.tk_button(walk, "Kinematics", "Key blocks...")
         kb = cc_walk.wait_window(r"^Key blocks \(block theory\)$", timeout=30)
         time.sleep(1)
         print("key blocks:", walk.shot(kb, "e4c_key_blocks"))

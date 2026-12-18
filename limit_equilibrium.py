@@ -403,7 +403,7 @@ def required_force(block, A, props, target=TARGET_FS, max_iter=50):
     for it in range(1, max_iter + 1):
         if fs["mode"] not in ("single", "double"):
             break
-        idx = list(fs["faces"])
+        idx = [fs["labels"].index(lab) for lab in fs["faces"]]  # fs["faces"] holds labels, not positions (s78)
         M = np.array([faces[i]["m"] for i in idx])
         if fs["mode"] == "single":
             n = -M  # N = -A.m

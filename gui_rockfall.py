@@ -193,9 +193,11 @@ class _RockfallMixin:
         settings = ttk.LabelFrame(win, text=" " + self.tr("rockfall.settings") + " ")
         settings.pack(fill=tk.X, padx=8, pady=4)
         tk.Label(settings, text=self.tr("rockfall.law")).grid(row=0, column=0, sticky="w", padx=6)
-        for c, value in enumerate(("pb1989", "constant"), 1):
-            tk.Radiobutton(settings, text=self.tr(f"rockfall.law_{value}"), variable=v["law"], value=value
-                           ).grid(row=0, column=c, columnspan=2 if c == 1 else 1, sticky="w")
+        laws = tk.Frame(settings)  # one row of radios across the entry columns (s78: the 2nd overlapped the 1st)
+        laws.grid(row=0, column=1, columnspan=3, sticky="w")
+        for value in ("pb1989", "constant"):
+            tk.Radiobutton(laws, text=self.tr(f"rockfall.law_{value}"), variable=v["law"], value=value
+                           ).pack(side=tk.LEFT, padx=(0, 12))
         entries(settings, SETTINGS, 1)
 
         src = ttk.LabelFrame(win, text=" " + self.tr("rockfall.sources") + " ")

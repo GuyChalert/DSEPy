@@ -119,6 +119,18 @@ def test_required_force_double_face():
         assert fs["mode"] == "double" and fs["FS"] == pytest.approx(target, rel=1e-9)
 
 
+def test_required_force_face_labels_not_positions():
+    """s78 walk bug: real blocks have joint labels like 7, 12 (not 0, 1). Relabelled [SWv] P6 wedge gives the same
+    T* as the 0 / 1 labels (1e-12); before the fix it raised IndexError ("list index out of range")."""
+    b = priest_wedge((47, 203), (52, 287), (5, 225), (60, 230), 6.7978)
+    A = le.loads(b, 26.0, water={0: 5.0, 1: 15.0}, external=[180.0 * le.line_vector(168, 70)])["A"]
+    ref = le.required_force(b, A, {0: (40.0, 10.0), 1: (35.0, 20.0)}, 2.0)["T"]
+    new = {0: 12, 1: 7}
+    b2 = dict(b, faces=[dict(f, label=new.get(f["label"], f["label"])) for f in b["faces"]])
+    T = le.required_force(b2, A, {12: (40.0, 10.0), 7: (35.0, 20.0)}, 2.0)["T"]
+    assert np.allclose(T, ref, rtol=0, atol=1e-12 * np.linalg.norm(ref))
+
+
 # ------------------------------------------------------------------ toppling (DESIGN_E5 3.2, T9; U46)
 def rect_block(b, h, psi, dipdir=180.0, w=1.0):
     """b (down-dip) x h x w box resting on a joint (label 0) dipping psi."""

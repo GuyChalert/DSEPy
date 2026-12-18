@@ -25,7 +25,7 @@ def main(name="s45"):
     walk, dse, _out = start_clustered(name)
     try:
         dse.set_focus()
-        Desktop(backend="win32").window(title_re=cc_walk.DSE_TITLE).menu_select("Tools->Kinematics (rock blocks)...")
+        cc_walk.tools_menu(walk, "Kinematics (rock blocks)...")
         kin = cc_walk.wait_window(r"^Kinematics$", timeout=30)
         print("parameters:", walk.shot(kin, "kinematics_window"))
         keyboard.send_keys("{ENTER}")  # Run has the focus
@@ -36,7 +36,7 @@ def main(name="s45"):
             line = next((s for s in new.splitlines() if "Kinematics:" in s or "Kinematics failed" in s), "")
         print("log:", line)
         time.sleep(2)
-        kin = Desktop(backend="uia").window(title="Kinematics", control_type="Window", found_index=0)
+        kin = cc_walk.wait_window(r"^Kinematics$")
         print("results:", walk.shot(kin, "kinematics_results"))
         assert "block(s)" in line, line
         if " 0 block(s)" not in line:

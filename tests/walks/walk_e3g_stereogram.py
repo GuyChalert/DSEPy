@@ -42,7 +42,7 @@ def main(name="s63"):
     walk, dse, _out = start_clustered(name)
     try:
         dse.set_focus()
-        Desktop(backend="win32").window(title_re=cc_walk.DSE_TITLE).menu_select("Tools->Kinematics (rock blocks)...")
+        cc_walk.tools_menu(walk, "Kinematics (rock blocks)...")
         cc_walk.wait_window(r"^Kinematics$", timeout=30)
         keyboard.send_keys("{ENTER}")  # Run has the focus
         lines = _wait_log(start, 1)
@@ -54,27 +54,24 @@ def main(name="s63"):
         assert painted, "no 3D painting line"
         print("3D painting:", walk.shot(walk.main, "e3g_paint_mechanism"))
         time.sleep(2)
-        kin = Desktop(backend="uia").window(title="Kinematics", control_type="Window", found_index=0)
+        kin = cc_walk.wait_window(r"^Kinematics$")
         print("block table:", walk.shot(kin, "e3g_block_table"))
-        kin.child_window(title="Stereogram...", control_type="Button").click_input()  # Tk: real click
+        cc_walk.tk_button(walk, "Kinematics", "Stereogram...")
         st = cc_walk.wait_window(r"^Kinematics stereogram$", timeout=30)
         time.sleep(2)
         print("stereogram:", walk.shot(st, "e3g_stereogram"))
-        lam = Desktop(backend="uia").window(title="Kinematics stereogram", control_type="Window",
-                                            found_index=0).descendants(control_type="Edit")[0]
-        lam.click_input()
-        keyboard.send_keys("^a30{ENTER}")
+        cc_walk.tk_entry(walk, "Kinematics stereogram", 0, "30")
         time.sleep(2)
         print("stereogram lam 30:", walk.shot(st, "e3g_stereogram_lam30"))
         keyboard.send_keys("{ESC}")
         time.sleep(1)
-        kin.child_window(title="Volume plot...", control_type="Button").click_input()
+        cc_walk.tk_button(walk, "Kinematics", "Volume plot...")
         vp = cc_walk.wait_window(r"^Block volumes$", timeout=30)
         time.sleep(2)
         print("volume plot:", walk.shot(vp, "e3g_volume_plot"))
         keyboard.send_keys("{ESC}")
-        kin.child_window(title="Key-block class", control_type="RadioButton").click_input()
-        kin.child_window(title="Run", control_type="Button").click_input()
+        cc_walk.tk_button(walk, "Kinematics", "Key-block class")
+        cc_walk.tk_button(walk, "Kinematics", "Run")
         lines = _wait_log(start, 2)
         painted = [s for s in lines if "3D:" in s]
         print("second paint log:", painted)

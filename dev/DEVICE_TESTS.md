@@ -16,7 +16,7 @@
   5. Tick both export boxes: one folder prompt; report, histograms and facets all land there.
   6. Force a failure (read-only folder): the facet error is logged; the report and histograms still appear.
 - **E3f Kinematics window** (s45)
-  1. Agent walk `tests/walks/walk_e3f_kinematics.py` (pending, low RAM).
+  1. Agent walk `tests/walks/walk_e3f_kinematics.py`: PASS s78 2026-12-18 (3 blocks, 0 unstable, 1 marginal).
   2. On a real cloud: Tools > Kinematics..., Run with the defaults; check the progress dialog cancels.
   3. Select a row, right-click > φ / c..., enter 40 / 0: FS and status change for every block of those sets.
   4. Right-click > Tension crack: none / a face, with water fill 0.5: FS changes.
@@ -36,11 +36,11 @@
   5. Export CSV: rockfall_<id>.csv, rockfall_<id>_paths.csv, rockfall_params.json.
   6. Tick CSF and run again (a second CloudCompare runs).
   7. Switch the language: the menu label follows.
-  8. Agent walk `tests/walks/walk_e6d_rockfall.py` (pending, low RAM).
+  8. Agent walk `tests/walks/walk_e6d_rockfall.py`: PASS s78 (100 runs of 1 source, ground mesh 1405 triangles). Found and fixed: the two Impact law radio labels overlapped.
 - **E3g Stereogram + Volume plot** (s61)
   1. Kinematics > Stereogram: change λ to 30, Enter -> the red zone widens; toggle ignore on a block -> its poles disappear.
   2. Kinematics > Volume plot: untick a mechanism -> its bars disappear; set min volume -> the left bars go.
-  3. Agent walk `tests/walks/walk_e3g_stereogram.py` (written, not run, low RAM).
+  3. Agent walk `tests/walks/walk_e3g_stereogram.py`: PASS s78.
 - **E3g 3D painting** (s63)
   1. Run Kinematics twice with Paint in 3D ticked (Mechanism, then Key-block class).
   2. The DB tree must have exactly one 'Kinematics blocks - <cloud>' group, and the cloud one of each of the 3 fields (Block id, Mechanism, Key-block class).
@@ -49,11 +49,11 @@
   1. Run Kinematics, then Compute FS in the Stability section: the table and the 'E5 FS' field appear on the cloud.
   2. Set kh 0.1 (trend empty), Compute: FS drops and the log gives counts.
   3. Export CSV + DXF... with only 'unstable' ticked: stability.csv has only unstable rows; stability.dxf opens in a CAD viewer with layer E5_UNSTABLE only.
-  4. Agent walk `tests/walks/walk_e5d_stability.py` (written, not run, low RAM).
+  4. Agent walk `tests/walks/walk_e5d_stability.py`: PASS s78 after the required-force fix (the marginal block showed "unknown" before).
 - **E7b Support window** (s72)
   1. Run Kinematics, then Compute FS.
   2. Tools > Support: the catalogue shows price statuses; select a bar, type a price, Save price: status 'user <today>', still there after reopening. Empty price + Save: the shipped status comes back.
   3. Design: the table lists blocks with bolts, length and cost; group 'Support - <cloud>' holds red bolt lines; Design again replaces the group.
   4. Select a bar of a maker used in the design, Draft quote request: the text lists metres and bolts; Save as .txt.
   5. Export CSV + DXF: three files; the DXF has E7_* layers with lines.
-  6. Agent walk `tests/walks/walk_e7b_support.py` (written, not run, low RAM; the synthetic slope may have no unstable/marginal block).
+  6. Agent walk `tests/walks/walk_e7b_support.py`: PASS s78 (1 marginal block, 1 bolt, 4.9 m).
