@@ -67,7 +67,7 @@ root.mainloop()
 def lighter_run_floor():
     """CLAUDE.md RAM floor; after the 45-min wait, a lighter run (this small cloud) if >= 2 GB are free."""
     try:
-        cc_bench.wait_ram_floor()
+        cc_bench.wait_ram_floor(commit_gb=cc_bench.WALK_COMMIT_GB)
     except RuntimeError as exc:
         avail, commit = cc_bench.free_memory_gb()
         if avail < cc_bench.MIN_AVAIL_GB:

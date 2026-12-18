@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from cc_bench import BENCH_DIR, start_cc, stop_cc, write_plane_ply  # noqa: E402
+from cc_bench import BENCH_DIR, WALK_COMMIT_GB, start_cc, stop_cc, write_plane_ply  # noqa: E402
 
 
 def run(script, timeout=180):
@@ -23,7 +23,7 @@ def run(script, timeout=180):
     cloud = out / "input.ply"
     xyz = write_plane_ply(cloud)
     proc = start_cc(["-SILENT", "-AUTO_SAVE", "OFF", "-O", cloud, "-PYTHON_SCRIPT", script],
-                    env={"DSEPY_SMOKE_OUT": str(out), "DSEPY_SMOKE_IN": str(cloud)})
+                    env={"DSEPY_SMOKE_OUT": str(out), "DSEPY_SMOKE_IN": str(cloud)}, commit_gb=WALK_COMMIT_GB)
     try:
         proc.wait(timeout=timeout)
     except Exception:

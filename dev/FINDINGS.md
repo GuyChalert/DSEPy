@@ -4,6 +4,9 @@
 - Measured with the PC idle: 1.4 GB free, 5.5 GB headroom (walk floor: 2 GB free and 6 GB headroom).
 - Biggest users: the OLED Care screensaver (1.7 GB while it runs), Windows memory compression (1.4 GB), Windows Terminal (1.2 GB), Edge WebView windows (0.7 GB). No leftover DSEPy / CloudCompare / python process from the chain was running.
 - So the screensaver alone keeps the PC under the floor whenever nobody is at it. U15 lets a walk switch it off and back on; Windows Terminal's 1.2 GB drops when old tabs are closed.
+- Later the same morning Windows Terminal held 6.3 GB of private memory (old tabs, long history): the biggest single user.
+- Bug found: the walk helper waited for 8 GB headroom, not the 6 GB the user allows for tiny walk clouds (U26). Fixed (tests/cc_bench.py WALK_COMMIT_GB, used by cc_walk, walk_e1 and run_smoke).
+- Stopping the OLED Care screensaver leaves the Windows lock screen: walks refuse to type on a locked desktop (correct), so all 9 walks stopped with 'desktop busy' at 07:45 even though RAM was fine (2.4 GB / 8.1 GB). Walks need the PC unlocked (Chrome Remote Desktop) and the screensaver kept off while they run.
 
 ## §39 Bolt price file saved by Excel (s74)
 - If you edit your bolt price file in Excel, Excel may add a hidden mark at the start of the file or use ';' between columns. DSEPy now reads both. Before s74, saving a price could wipe the bar names in that file.

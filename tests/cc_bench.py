@@ -16,6 +16,7 @@ REPO = Path(__file__).resolve().parents[1]
 
 # CLAUDE.md "Build habits": start CloudCompare only with >= 2 GB available RAM and >= 8 GB commit headroom.
 MIN_AVAIL_GB, MIN_COMMIT_GB = 2.0, 8.0
+WALK_COMMIT_GB = 6.0  # tiny smoke / walk clouds: >= 2 GB available AND >= 6 GB headroom (user U26, 2026-12-17)
 
 
 class _MemStatus(ctypes.Structure):
@@ -32,12 +33,12 @@ def free_memory_gb():
     return s.ullAvailPhys / 2**30, s.ullAvailPageFile / 2**30
 
 
-def wait_ram_floor(max_wait_s=45 * 60, step_s=300):
+def wait_ram_floor(max_wait_s=45 * 60, step_s=300, commit_gb=MIN_COMMIT_GB):
     """Block until the RAM floor holds; raise RuntimeError after max_wait_s ("not run: low RAM")."""
     deadline = time.monotonic() + max_wait_s
     while True:
         avail, commit = free_memory_gb()
-        if avail >= MIN_AVAIL_GB and commit >= MIN_COMMIT_GB:
+        if avail >= MIN_AVAIL_GB and commit >= commit_gb:
             return avail, commit
         if time.monotonic() >= deadline:
             raise RuntimeError(f"not run: low RAM ({avail:.1f} GB avail, {commit:.1f} GB headroom)")
@@ -58,9 +59,9 @@ def write_plane_ply(path, n=200, seed=0):
     return xyz
 
 
-def start_cc(args, env=None):
+def start_cc(args, env=None, commit_gb=MIN_COMMIT_GB):
     """Start CloudCompare.exe with args after the RAM floor; returns the Popen (kill only this PID)."""
-    wait_ram_floor()
+    wait_ram_floor(commit_gb=commit_gb)
     return subprocess.Popen([str(CC_EXE), *map(str, args)], env={**os.environ, **(env or {})})
 
 

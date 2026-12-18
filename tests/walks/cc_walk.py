@@ -14,7 +14,7 @@ import win32clipboard  # pywin32, installed with pywinauto
 from pywinauto import Desktop, keyboard
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from cc_bench import BENCH_DIR, REPO, start_cc, stop_cc  # noqa: E402
+from cc_bench import BENCH_DIR, REPO, WALK_COMMIT_GB, start_cc, stop_cc  # noqa: E402
 
 DSE_TITLE = r"DSE - Discontinuity Set Extractor.*"  # main_gui.py root.title
 
@@ -37,7 +37,7 @@ class CCWalk:
                                capture_output=True, text=True).stdout.lower()
         if ".scr\"" in tasks or "logonui.exe" in tasks:
             raise RuntimeError("not run: desktop busy (screensaver or lock screen active)")
-        self.proc = start_cc([cloud])  # a bare file argument opens the GUI with the cloud loaded
+        self.proc = start_cc([cloud], commit_gb=WALK_COMMIT_GB)  # a bare file argument opens the GUI with the cloud loaded
         try:
             self.main = wait_window(r".*CloudCompare.*", timeout=90)
         except Exception:  # callers only close() a built walk: kill our PID here or it is left running
