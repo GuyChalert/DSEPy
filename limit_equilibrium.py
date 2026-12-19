@@ -283,11 +283,13 @@ def barton_bandis_phi(sigma_n, phi_r, jrc, jcs, i=0.0, ratio_cap=BB_RATIO_CAP, p
     """Mobilised friction angle (deg) of Barton-Bandis: tau = sigma_n tan(phi_r + JRC log10(JCS / sigma_n))
     (Barton & Choubey 1977 via Hoek [PRE] "Shear strength of rock discontinuities" eq. 6 p. 5 (PDF p. 79)
     and the Figure 9 spreadsheet p. 13 (PDF p. 87); [SWt] 5.2.2 p. 19),
-    plus a waviness angle i (Patton phi_b + i, [PRE] same chapter eq. 4;
-    DESIGN_U8 7.3). Caps U25: JCS / sigma_n <= ratio_cap, total angle <= phi_cap. sigma_n, JCS same units.
+    and a waviness angle i NOT added to the JRC-JCS peak but to the residual angle only: phi = max(peak, phi_r + i)
+    (ISRM 1978 Suggested methods ... discontinuities, IJRMMS 15 p. 345-346; user s90b, 1l-J3 DESIGN_J3 §2.5;
+    before s90c i was added to the peak). Caps U25: JCS / sigma_n <= ratio_cap, total angle <= phi_cap.
+    sigma_n, JCS same units.
     """
     ratio = min(jcs / sigma_n, ratio_cap) if sigma_n > 0 else ratio_cap
-    return min(phi_r + jrc * np.log10(ratio) + i, phi_cap)
+    return min(max(phi_r + jrc * np.log10(ratio), phi_r + i), phi_cap)
 
 
 BB_KEYS = ("phi_r", "jrc", "jcs")

@@ -1,5 +1,10 @@
 # DSEPy-plus findings (newest § on top, simple words)
 
+## §55 Joint roughness split into waviness (i) and unevenness (JRC) (s90c, 1l-J3)
+- Each down-dip line of points is now split in two: the long, smooth shape (waviness, over a window W = the size of the blocks along the joint, else 1 m) and what is left (unevenness). JRC comes from what is left, measured on W-long pieces and capped at 20, never blank. The waviness angle i is how steeply the long shape climbs in the direction the block slides (falling parts ignored).
+- Strength: i no longer adds to the Barton peak angle; friction = the larger of (phi_r + JRC log10(JCS / sigma_n)) and (phi_r + i) (ISRM 1978, user's choice).
+- On the Perozzo 20 m crop stand-in clusters (37 facets): JRC median 9.2 -> 4.2, max 19.7 -> 8.5, blanks 4 -> 0; waviness i median 1.2 deg, max 6.6 deg. 35 of 37 JRC values are under the noise floor (median 16): on a 6 cm drone cloud the JRC is an upper bound, the waviness i is the more trustworthy number.
+
 ## §54 Joint roughness (JRC) measured the way Barton's chart wants it (s86)
 - The Barton JRC of a facet now comes from straight-edge gaps along each down-dip line of points (as with a ruler laid on the rock), then the middle value over the lines. Before, it used the highest-to-lowest spread of the whole patch, which also counts any bend of the joint and gave values too high.
 - New CSV columns: how many patches were too rough for the chart (JRC above 20; if they hold more than half the points the facet JRC is left blank), and the smallest JRC the scan can see above its noise.

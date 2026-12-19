@@ -89,6 +89,20 @@ def gather_persistence_facets(cloud, d_tolerance, family_ids=None, facet_fn=None
     return out
 
 
+def waviness_windows(spacing_results):
+    """{set name "J_<family>": detrend window W (m)} for facet_export (1l-J3, U212 own reading): the in-situ block
+    size along a facet = the smallest mean normal spacing of the OTHER sets (stereonet.analyze_normal_spacing
+    "mean", Tools > Normal Spacing). Sets with no finite other spacing are left out (facet_export.WAVINESS_W)."""
+    means = {int(r["family_id"]): float(r["mean"]) for r in spacing_results or ()
+             if np.isfinite(r.get("mean", np.nan)) and r["mean"] > 0}
+    out = {}
+    for fam in means:
+        others = [m for f, m in means.items() if f != fam]
+        if others:
+            out[f"J_{fam}"] = min(others)
+    return out
+
+
 class _FacetExportMixin:
     def open_facet_export_tool(self):
         cloud = self._analysis_cloud()
@@ -168,7 +182,13 @@ class _FacetExportMixin:
     def _write_facets(self, facets, out_dir, **kw):
         if not facets:
             raise ValueError(self.tr("dialog.facets_missing"))
-        csv_path, rows = facet_export.export_facets(facets, out_dir, **kw)
+        spacing = (getattr(self, "report_records", None) or {}).get("spacing") or {}
+        windows = waviness_windows(spacing.get("results"))
+        for name in sorted({f[0] for f in facets}):
+            self.log(self.tr("facet_export.waviness_window", name=name,
+                             w=f"{windows.get(name, facet_export.WAVINESS_W):.3g}",
+                             note="" if name in windows else self.tr("facet_export.waviness_default")))
+        csv_path, rows = facet_export.export_facets(facets, out_dir, windows=windows, **kw)
         skipped = [r for r in rows if r["status"] != "ok"]
         for r in skipped:  # U32 / U34: each skipped facet is logged with its reason
             self.log(self.tr("facet_export.skipped_facet", name=f"{r['set']}_{r['facet']}", reason=r["status"]))

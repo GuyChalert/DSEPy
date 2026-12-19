@@ -39,10 +39,13 @@ def test_barton_bandis_hoek_spreadsheet(sig, tau):
 
 def test_barton_bandis_caps():
     """U25: JCS/sigma_n capped at 100 (29 + 16.9 x 2 = 62.8 deg at sigma 0.5 MPa, ratio 192), total <= 70 deg,
-    waviness i added before the cap (exact)."""
+    waviness i only against the residual angle (1l-J3, ISRM 1978 p. 345-346): max(peak, phi_r + i), both branches
+    (exact)."""
     assert le.barton_bandis_phi(0.5, 29.0, 16.9, 96.0) == pytest.approx(62.8, abs=1e-12)
-    assert le.barton_bandis_phi(9.6, 29.0, 16.9, 96.0, i=5.0) == pytest.approx(50.9, abs=1e-12)
-    assert le.barton_bandis_phi(0.5, 29.0, 20.0, 96.0, i=5.0) == 70.0
+    assert le.barton_bandis_phi(9.6, 29.0, 16.9, 96.0, i=5.0) == pytest.approx(45.9, abs=1e-12)  # peak governs
+    assert le.barton_bandis_phi(9.6, 29.0, 16.9, 96.0, i=20.0) == pytest.approx(49.0, abs=1e-12)  # phi_r + i
+    assert le.barton_bandis_phi(0.5, 29.0, 20.0, 96.0, i=5.0) == 69.0
+    assert le.barton_bandis_phi(0.5, 29.0, 20.0, 96.0, i=50.0) == 70.0
     assert le.barton_bandis_phi(0.0, 29.0, 16.9, 96.0) == pytest.approx(62.8, abs=1e-12)
 
 

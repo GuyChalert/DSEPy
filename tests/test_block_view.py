@@ -72,3 +72,50 @@ def test_stability_colours():
     assert kc.block_colours(rows, by="stability") == {i: (255, 215, 0) for i in range(6)}
     assert gk.parse_params(dict(gk.DEFAULTS, colour_by="stability"))["colour_by"] == "stability"
     assert gk.parse_params(dict(gk.DEFAULTS, colour_by="x"))["colour_by"] == "mechanism"
+
+
+def test_front_view_basis_and_faces_1db(kin):
+    """1d-b (DESIGN_1d §3): rect_block on psi 35, dip direction 180: largest free patch = the 10 x 1 top face,
+    outward normal = the joint's upward normal n (1e-12); e1 horizontal, e2 up the face; the top and the joint face
+    project to the same 1 x 10 rectangle (1e-9), the joint (set J1) lies farther than the top; set colours as the
+    main window's tab10 order."""
+    import numpy as np
+    from tests.synthetic import plane_normal
+    blk = kin["blocks"][0]
+    b = bv.view_basis(blk)
+    n = np.asarray(plane_normal(35.0, 180.0), float)
+    assert np.allclose(b["m"], n / np.linalg.norm(n), atol=1e-12) and abs(b["e1"][2]) < 1e-12
+    assert np.allclose([b["e1"] @ b["e2"], b["e1"] @ b["m"], b["e2"] @ b["m"]], 0, atol=1e-12) and b["e2"][2] > 0
+    faces = bv.face_polygons_2d(blk, b, set_ids=[1])
+    joint = next(f for f in faces if f["label"] == 0)
+    top = max((f for f in faces if f["label"] != 0), key=lambda f: f["depth"])
+    assert joint["set"] == 1 and joint["depth"] < top["depth"] and faces[0]["depth"] <= faces[-1]["depth"]
+    for f in (joint, top):
+        assert np.ptp(f["xy"][:, 0]) == pytest.approx(1.0, abs=1e-9) and np.ptp(f["xy"][:, 1]) == pytest.approx(10.0, abs=1e-9)
+    pts = np.vstack([b["c"], b["c"] + 50 * b["m"]])
+    assert len(bv.ground_points(pts, b, 5.0)) == 1
+    assert bv.set_colour(1) == "C0" and bv.set_colour(11) == "C0" and bv.set_colour(3) == "C2" and bv.set_colour(None) == "0.5"
+
+
+def test_block_window_front_view_offscreen_1db(kin):
+    """1d-b: the Block window builds its front view with a fake app (no CloudCompare): one filled joint patch in
+    J1's colour, ground points from the adopted cloud when its id matches the run's."""
+    import numpy as np
+    import tkinter as tk
+    try:
+        root = tk.Tk()
+    except tk.TclError:
+        pytest.skip("no display")
+    root.withdraw()
+    try:
+        cloud = types.SimpleNamespace(getUniqueID=lambda: 3, points=lambda: np.random.default_rng(1).normal(0, 3, (500, 3)))
+        app = types.SimpleNamespace(root=root, tr=lambda k, **kw: k, log=lambda *_: None,
+                                    kinematics_result=dict(kin, disc=dict(set_ids=np.array([1]))),
+                                    get_selected_cloud=lambda verbose=True: cloud)
+        win = gui_block.open_window(app, 0)
+        ax = win.block_figure.axes[0]
+        assert ax.get_title() == "block.front_view" and len(ax.collections) == 1
+        filled = [p for p in ax.patches if p.get_fill() and p.get_facecolor()[3] > 0]
+        assert len(filled) == 1 and [t.get_text() for t in ax.get_legend().get_texts()] == ["J1"]
+    finally:
+        root.destroy()

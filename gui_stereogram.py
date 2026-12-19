@@ -25,6 +25,7 @@ stereogram_data) have no Tk and are unit tested (tests/test_stereogram.py).
 import numpy as np
 
 import keyblock
+import block_view
 import kinematics
 import stereonet
 
@@ -137,7 +138,7 @@ def draw(ax, data, tr, word, projection="Equal-angle"):
         face = "{:.0f}/{:03.0f}".format(*data["face"])
         ax.plot(*data["face_circle"], "k-", lw=2.2, zorder=8, label=tr("stereogram.face", face=face))
         ax.plot(*data["face_xy"], "k^", ms=8, zorder=9)
-    colours = [f"C{i % 10}" for i in range(len(data["sets"]))]
+    colours = [block_view.set_colour(s) for s in data["sets"]]  # main window's set colours (DESIGN_1d §3)
     for (s, d), c in zip(data["sets"].items(), colours):
         flags = [word(w) for w in ("planar", "toppling") if d[w]]
         ax.plot(*d["circle"], "-", color=c, lw=1.2, zorder=7)

@@ -93,7 +93,8 @@ def test_rectangle_exact_metrics(tmp_path, mode):
     for key, want in (("area_m2", A * B), ("L_strike_m", A), ("L_dip_m", B), ("L_max_m", np.hypot(A, B))):
         assert r[key] == pytest.approx(want, rel=1e-6), key
     assert r["roughness_std_m"] < 1e-9 and r["roughness_p2v_m"] < 1e-9 and r["roughness_p2v_nc_m"] < 1e-9
-    assert r["jrc_barton_al"] < 1e-6 and r["n_patches_jrc_blank"] == 0  # flat facet -> JRC 0 (U6/U23)
+    assert r["jrc_barton_al"] < 1e-6 and r["waviness_i_deg"] < 1e-6  # flat facet -> JRC 0, i 0 (U6/U23, J3)
+    assert r["waviness_base_m"] == 1.0
     assert np.isnan(r["jrc_z2_dip"])  # 0.1 m profile step > Z2_STEP_MAX: Tse & Cruden blank (s86 J2)
     assert (r["dip"], r["dip_dir"], r["n_points"]) == (DIP, DIPDIR, len(pts))
     assert np.allclose([r["cx"], r["cy"], r["cz"]], pts.mean(axis=0))
@@ -239,24 +240,28 @@ def test_sine_facet_z2_along_dip():
     """Grid 4 x 2.5 m step h 0.05, waviness A sin(2 pi v / lam), A 0.02, lam 1 m, along dip only. Hand Z2 at
     the profile step D = 0.1 m on 2-point cell means: (A / sqrt 2) (2 sin(pi D / lam) / D) cos(pi h / lam)
     = 0.0863; measured within 5 % (median filter and cell binning, own steps U87/U88). JRC from that Z2;
-    Barton a = 2 A over L_dip (5 %)."""
+    J3: with a window W longer than the facet (capped at L_dip) the 1 m sine is mostly unevenness: Barton a ~ 2 A
+    over L_dip (20 %: the local quadratic over 2.5 m still bends with the wave); with W = 1 m (one wavelength) the local quadratic takes most of it as waviness (U213)."""
     A_, lam = 0.02, 1.0
     pts = rect_grid(step=0.05)
     v = (pts - pts[0]) @ strike_dip_vectors(DIP, DIPDIR)[1]
     pts = pts + (A_ * np.sin(2 * np.pi * v / lam))[:, None] * info_of()["normal"]
-    r = facet_metrics(pts, DIP, DIPDIR, *mesh_points(pts))
+    r = facet_metrics(pts, DIP, DIPDIR, *mesh_points(pts), W=10.0)
     D, h = 0.1, 0.05
     z2 = A_ / np.sqrt(2) * 2 * np.sin(np.pi * D / lam) / D * np.cos(np.pi * h / lam)
     assert r["z2_dip"] == pytest.approx(z2, rel=0.05)
     assert np.isnan(r["jrc_z2_dip"])  # step 0.1 m > Z2_STEP_MAX (s86 J2)
-    assert r["jrc_barton_al"] == pytest.approx(jrc_barton_amplitude(2 * A_, r["L_dip_m"]), rel=0.05)
+    assert r["jrc_barton_al"] == pytest.approx(jrc_barton_amplitude(2 * A_, r["L_dip_m"]), rel=0.2)
+    r1 = facet_metrics(pts, DIP, DIPDIR, *mesh_points(pts), W=1.0)
+    assert r1["jrc_barton_al"] < 0.5 * jrc_barton_amplitude(2 * A_, 1.0)
+    assert r1["waviness_i_deg"] == pytest.approx(np.degrees(np.arctan(2 * 0.8 * A_)), abs=0.2)  # ~80 % of A kept
 
 
 def test_scattered_cluster_roughness_per_patch_s81():
     """U183: two flat 1 x 1 m patches of one set, 10 m apart and 2 m offset along the normal (one DSE cluster
     on real data). Whole-cluster p2v would be ~2 m and JRC far above 20; per patch both are 0 (1e-9),
-    n_patches 2, L_strike still the whole cluster's extent. A sine patch (A 0.05 m, lam 1 m) has Barton
-    JRC ~ 450 x 0.1 / 1 = 45 > 20 -> blanked (NaN) and counted (s86 J2); Z2 stays (its JRC is blank: step)."""
+    n_patches 2, L_strike still the whole cluster's extent. A sine patch (A 0.2 m, lam 1 m = W): the ~20 % left in
+    the residual still gives Barton JRC ~ 450 x 0.08 / 1 = 36 > 20 -> capped at 20, never blank (U201, J3)."""
     g = rect_grid(1.0, 1.0, step=0.05)
     nrm = np.asarray(info_of()["normal"])
     s, d = strike_dip_vectors(DIP, DIPDIR)
@@ -266,9 +271,9 @@ def test_scattered_cluster_roughness_per_patch_s81():
     assert r["roughness_p2v_m"] < 1e-9 and r["roughness_p2v_nc_m"] < 1e-9 and r["jrc_barton_al"] < 1e-6
     assert r["L_strike_m"] == pytest.approx(11.0, abs=0.06)
     v = (g - g[0]) @ d
-    rough = g + (0.05 * np.sin(2 * np.pi * v))[:, None] * nrm
+    rough = g + (0.2 * np.sin(2 * np.pi * v))[:, None] * nrm
     r = facet_metrics(rough, DIP, DIPDIR, *mesh_points(g))
-    assert r["n_patches"] == 1 and np.isnan(r["jrc_barton_al"]) and r["n_patches_jrc_blank"] == 1
+    assert r["n_patches"] == 1 and r["jrc_barton_al"] == 20.0
     assert r["z2_dip"] > 0.1
 
 
@@ -290,7 +295,7 @@ def test_barton_jrc_per_profile_not_whole_patch_s86():
     u = (g - g[0]) @ s
     pts = g + (0.2 * (u / np.ptp(u)) ** 2)[:, None] * np.asarray(info_of()["normal"])
     r = facet_metrics(pts, DIP, DIPDIR, *mesh_points(g))
-    assert r["roughness_p2v_nc_m"] > 0.02 and r["jrc_barton_al"] < 0.5
+    assert r["roughness_p2v_nc_m"] > 0.02 and r["jrc_barton_al"] < 1.0  # J3: 1 m pieces, was < 0.5 over 2.5 m
 
 
 def test_jrc_noise_floor_and_z2_fine_step_s86():
@@ -307,3 +312,37 @@ def test_jrc_noise_floor_and_z2_fine_step_s86():
     v = (g - g[0]) @ strike_dip_vectors(DIP, DIPDIR)[1]
     r = facet_metrics(g + (0.0005 * np.sin(2 * np.pi * v / 0.02))[:, None] * nrm, DIP, DIPDIR, *mesh_points(g))
     assert r["jrc_z2_dip"] == pytest.approx(jrc_tse_cruden(r["z2_dip"])) and r["jrc_z2_dip"] > 0
+
+
+def test_profile_waviness_split_j3():
+    """1l-J3 (DESIGN_J3 §3): long wave lam 4 m, A 0.2 m + unevenness lam 0.1 m, A 1 mm, W 1 m, 12 m profile.
+    Residual = the short wave: JRC of a = 2 mm over 1 m (10 %). i: on each 1 m piece where the long wave rises,
+    arctan(rise / 1 m) by hand from the long sine (median, 0.5 deg); falling pieces ignored. Flat: JRC 0, i 0."""
+    from facet_export import profile_jrc_waviness
+    v = np.linspace(0, 12, 6001)
+    lw = 0.2 * np.sin(2 * np.pi * v / 4)
+    jrcs, lengths, i = profile_jrc_waviness(v, lw + 0.001 * np.sin(2 * np.pi * v / 0.1), 1.0)
+    assert np.median(jrcs) == pytest.approx(jrc_barton_amplitude(0.002, 1.0), rel=0.1)
+    e = np.arange(13.0)
+    rise = np.diff(0.2 * np.sin(2 * np.pi * e / 4))
+    assert i == pytest.approx(np.median(np.degrees(np.arctan(rise[rise > 0]))), abs=0.5)
+    jrcs, _, i = profile_jrc_waviness(v, np.zeros_like(v), 1.0)
+    assert max(jrcs) < 1e-9 and i == 0.0
+
+
+def test_waviness_counts_only_rising_against_sliding_j3():
+    """Saw teeth of 10 deg, 4 m period, on an 8 m facet, W 1 m: the 1 m pieces rising down-dip (toward the block
+    side) give i ~ 10 deg (1 deg: the local quadratic rounds the tooth tips), falling pieces are ignored; a uniform
+    ramp is taken by the best-fit plane (i ~ 0)."""
+    g = rect_grid(4.0, 8.0, step=0.05)
+    s, d = strike_dip_vectors(DIP, DIPDIR)
+    up = np.cross(d, s)
+    v = (g - g[0]) @ d
+    tooth = np.tan(np.radians(10)) * np.minimum(v % 4.0, 4.0 - v % 4.0)  # up 2 m, down 2 m
+    r = facet_metrics(g + tooth[:, None] * up, DIP, DIPDIR, *mesh_points(g), W=1.0)
+    assert r["waviness_i_deg"] == pytest.approx(10.0, abs=1.0)
+    ramp = np.tan(np.radians(10)) * v
+    r = facet_metrics(g - ramp[:, None] * up, DIP, DIPDIR, *mesh_points(g), W=1.0)
+    assert r["waviness_i_deg"] < 0.5  # best-fit plane takes out a uniform ramp: no waviness either way
+    r = facet_metrics(g + tooth[:, None] * up, DIP, DIPDIR, *mesh_points(g), W=2.0)
+    assert r["waviness_base_m"] == 2.0

@@ -94,6 +94,9 @@ def _walk_do(f):
         e.insert(0, f[3])
         e.focus_set()
         e.event_generate("<Return>")
+    elif f[0] == "BLOCK":  # 1d-b: Block window of the first Kinematics row (as a double-click on it)
+        import gui_block
+        gui_block.open_window(app, int(app.kinematics_result["rows"][0]["id"]))
     elif f[0] == "DUMP":  # pickle the stored results (E3-E7) to f[1] for checks outside CloudCompare (s79)
         import pickle
         keep = {}

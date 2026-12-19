@@ -81,6 +81,7 @@ def test_export_logs_skipped_degenerate_facets(tmp_path):
     app.tr = lambda key, **kw: (key, kw)
     _, rows = app._export_cluster_facets(_Cloud(coords, js, cl), str(tmp_path), "points")
     assert [(r["facet"], r["status"][:8]) for r in rows] == [("CL_1", "ok"), ("CL_2", "skipped:"), ("CL_1", "ok")]
+    logs = [x for x in logs if x[0] != "facet_export.waviness_window"]  # J3: one W line per set
     assert [k for k, _ in logs] == ["facet_export.skipped_facet", "facet_export.skipped_count"]
     assert logs[0][1]["name"] == "J_1_CL_2" and logs[1][1] == {"count": 1}
 
@@ -97,7 +98,7 @@ def test_planar_mode_uses_settings_facet_shape(tmp_path):
     pts = coords[10:20]
     r = np.linalg.norm(pts[:, :2] - pts[:, :2].mean(axis=0), axis=1).max()
     # 64-gon inscribed in the enclosing circle: area = 32 r^2 sin(2 pi / 64), exact to 1e-9 relative
-    assert rows[1]["area_m2"] == pytest.approx(32 * r * r * np.sin(2 * np.pi / 64), rel=1e-9) and logs == []
+    assert rows[1]["area_m2"] == pytest.approx(32 * r * r * np.sin(2 * np.pi / 64), rel=1e-9) and set(logs) <= {"facet_export.waviness_window"}
 
 
 def test_language_refresh_relabels_facet_export_entry():
@@ -155,7 +156,7 @@ def test_export_persistence_facets_writes_dxf_and_csv(tmp_path):
     app._canonical_facet_type = lambda: "convex"
     for mode in ("points", "planar"):  # U35: both modes
         csv_path, rows = app._export_persistence_facets(_persistence_cloud(), str(tmp_path), 1e-5, [1], mode)
-        assert csv_path.endswith("persistence_facets.csv") and logs == []
+        assert csv_path.endswith("persistence_facets.csv") and set(logs) <= {"facet_export.waviness_window"}
         with open(csv_path, newline="") as f:
             got = list(csv.DictReader(f))
         assert [(r["file"], r["layer"], r["status"]) for r in got] == [
@@ -199,3 +200,13 @@ def test_cloud_folder_from_container_name(tmp_path):
     assert app._facet_export_folder(cloud) == str(tmp_path)
     app.facet_export_dir = "last"  # a folder picked in this session wins (U68)
     assert app._facet_export_folder(cloud) == "last"
+
+
+def test_waviness_windows_smallest_other_set_j3():
+    """1l-J3 / U212: W of a set = smallest mean spacing of the OTHER sets; NaN or missing spacing ignored; a set
+    alone gets no entry (facet_export.WAVINESS_W)."""
+    from gui_facet_export import waviness_windows
+    res = [{"family_id": 1, "mean": 0.8}, {"family_id": 2, "mean": 2.5}, {"family_id": 3, "mean": 1.2},
+           {"family_id": 4, "mean": float("nan")}]
+    assert waviness_windows(res) == {"J_1": 1.2, "J_2": 0.8, "J_3": 0.8}
+    assert waviness_windows(res[:1]) == {} and waviness_windows(None) == {}

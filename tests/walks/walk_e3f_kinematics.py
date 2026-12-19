@@ -5,7 +5,7 @@
 Steps 1-3 on the synthetic slope as walk_e1 (start_clustered); then the real Tools menu entry, Enter on the
 focused Run button with the default parameters (progress dialog), waits for the "Kinematics: ... block(s)" line
 in DSE_execution_log.txt, then Space (ignore toggle on the selected first row) and Shift+F10 (the row's
-context menu: ignore, phi / c, tension crack), Escape. Screenshots: %LOCALAPPDATA%/claude-dsepy-chain/shots/<name, default s45>/.
+context menu: ignore, phi / c, tension crack), Escape; then (1d-b) the Block window of the first row with its front view. Screenshots: %LOCALAPPDATA%/claude-dsepy-chain/shots/<name, default s45>/.
 """
 import sys
 import time
@@ -48,6 +48,8 @@ def main(name="s45"):
             kin.capture_as_image().save(walk.shots / "zz_kinematics_context_menu.png")  # no set_focus: keeps the menu
             print("context menu:", walk.shots / "zz_kinematics_context_menu.png")
             keyboard.send_keys("{ESC}")
+            cc_walk.tk_command(walk, "BLOCK")
+            print("block window:", walk.shot(cc_walk.wait_window(r"^Block "), "block_window"))
         print(f"PASS: {line}")
         return 0
     except Exception:

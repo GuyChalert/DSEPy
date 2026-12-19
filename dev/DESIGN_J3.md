@@ -1,4 +1,4 @@
-# 1l-J3 JRC + waviness angle i (s90 design note, no code yet)
+# 1l-J3 JRC + waviness angle i (s90 design note; built s90d, deviations in SPEC §5 U213)
 
 User answers: U201 (2026-12-19: no facet JRC blank; split the long-wave shape off as waviness i), s90 (SPEC §5
 's90b'). Research: dev/research_s82/J3_waviness.md (sources tagged read / secondary / unverified; texts cached in

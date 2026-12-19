@@ -1,4 +1,4 @@
-# 1d Block window (s90 design note, no code yet)
+# 1d Block window (s90 design note; built s90b (1d-a) and s90e (1d-b))
 
 User asks (2026-12-18, SPEC §5 's87' and 's90'): blocks in the CloudCompare 3D view as closed meshes carrying
 their characteristics, coloured by stability; picking one opens a 'Block' window with its characteristics and a

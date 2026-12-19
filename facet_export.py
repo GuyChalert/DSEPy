@@ -46,9 +46,10 @@ PATCH_K = EDGE_K  # own choice (to confirm, s81): points closer than PATCH_K x m
 #                   spacing are one patch, the same gap the points mesh bridges (EDGE_K)
 MIN_PATCH_POINTS = MEDIAN_K + 1  # own choice: a patch needs a full median-filter neighbourhood
 JRC_MAX = 20.0  # Barton's JRC scale 0-20 (Barton & Choubey 1977, the 10 profiles; Hoek PRE Fig. 6 p. 8):
-#                 a JRC above it is outside both charts and is left blank (NaN), not capped (U183)
-JRC_BLANK_MAX = 0.5  # own choice (to confirm, s86 J2 / dev/research_s82/C I2): the facet JRC is blank when more
-#                      than half its points lie in patches whose JRC was blanked (else the rest is averaged)
+#                 a JRC above it is capped at 20, never blank (U201, 1l-J3; was blanked s81-s89)
+WAVINESS_W = 1.0  # m, detrend window when no set spacing is known (user s90b; Piteau 0.9 m / Hack 1 m straight
+#                   edges, dev/research_s82/J3_waviness.md §1, secondary). The GUI passes the in-situ block size
+#                   (smallest mean spacing of the other sets, U212) per set: export_facets(windows=...)
 NOISE_K = 3.0  # own choice (to confirm, s86 J2 / C I3): smallest visible amplitude = 3 x the noise std left in the
 #                median-filtered heights: sigma_f = sigma sqrt(pi / (2 MEDIAN_K)), sigma = std(points - filtered),
 #                asymptotic variance of the median of n normal samples pi sigma^2 / (2 n) (standard result, e.g.
@@ -59,7 +60,7 @@ Z2_STEP_MAX = 0.002  # own choice (to confirm, s86 J2 / C I4): Tse & Cruden fitt
 
 CSV_COLUMNS = ["set", "facet", "n_points", "dip", "dip_dir", "area_m2", "roughness_std_m", "roughness_p2v_m",
                "roughness_p2v_nc_m", "jrc_barton_al", "jrc_min_detectable", "z2_dip", "jrc_z2_dip",
-               "n_patches", "n_patches_jrc_blank", "L_max_m", "L_strike_m", "L_dip_m", "cx", "cy", "cz", "file", "layer", "status"]
+               "waviness_i_deg", "waviness_base_m", "n_patches", "L_max_m", "L_strike_m", "L_dip_m", "cx", "cy", "cz", "file", "layer", "status"]
 
 
 def _plane_basis(normal):
@@ -172,28 +173,76 @@ def straight_edge_amplitude(x, h):
     return max(gap(h), gap(-h))
 
 
-def _roughness(points, dist, strike, down):
-    """Noise-corrected peak-to-valley, Barton JRC per down-dip profile, noise floor and Z2 (dict of CSV
-    columns). Profiles: strips PROFILE_STEP_K x spacing wide along strike, heights median-filtered (MEDIAN_K).
-    J1 (s86): jrc_barton_al = median over profiles (>= 3 points) of jrc_barton_amplitude(straight-edge
-    amplitude, profile length); before s86 it took the 3D p2v of the whole patch (biased high, research_s82 C I1)."""
+def long_wave(x, h, W):
+    """Long-wave shape of a profile (x sorted): at each point the local least-squares QUADRATIC over the points
+    within W / 2, evaluated there (1l-J3, DESIGN_J3 §2.2). Own choice (to confirm, U213): the design said a local
+    line; a line leaves a curvature bias h'' W^2 / 24 (20 mm on a 4 m-long, 0.2 m wave at W = 1 m, ten times a
+    1 mm unevenness), the quadratic is exact on it. Moments by cumulative sums, so O(n log n)."""
+    x, h = np.asarray(x, float), np.asarray(h, float)
+    t = x - x.mean()
+    lo, hi = np.searchsorted(x, x - W / 2, "left"), np.searchsorted(x, x + W / 2, "right")
+    cum = lambda y: np.concatenate([[0.0], np.cumsum(y)])
+    m = [cum(t ** k) for k in range(5)]
+    r = [cum(h * t ** k) for k in range(3)]
+    S = lambda c: c[hi] - c[lo]
+    M = np.stack([np.stack([S(m[i + j]) for j in range(3)], -1) for i in range(3)], -2)
+    rhs = np.stack([S(c) for c in r], -1)[..., None]
+    coef = (np.linalg.pinv(M) @ rhs)[..., 0]  # pinv: a window with < 3 distinct x falls back to the LS line / mean
+    return coef[:, 0] + coef[:, 1] * t + coef[:, 2] * t ** 2
+
+
+def profile_jrc_waviness(v, h, W):
+    """JRC and waviness i (deg) of one down-dip profile (v down-dip position, h height toward the block) for the
+    detrend window W (1l-J3, DESIGN_J3 §2): residual = h - long_wave; pieces W long (W capped at the profile
+    length, pieces shorter than half of it dropped); per piece JRC = jrc_barton_amplitude(straight-edge amplitude
+    of the residual, piece length); i of a piece = arctan(climb / length), climb = sum of the long wave's rises
+    down-dip (the face the block climbs): net rise on a monotone piece, Barton's arctan(2a / L) on one whole wave
+    (own reading of DESIGN_J3 §2.4, U213); pieces with no climb ignored. Returns (list of piece JRCs, list of piece lengths, profile i = median over rising pieces or 0)."""
+    o = np.argsort(v, kind="stable")
+    v, h = np.asarray(v, float)[o], np.asarray(h, float)[o]
+    W = min(W, float(np.ptp(v)))
+    lw = long_wave(v, h, W)
+    res = h - lw
+    jrcs, lengths, rises = [], [], []
+    piece = np.minimum(np.floor((v - v[0]) / W).astype(int), max(int(np.ptp(v) / W) - 1, 0))
+    for p in np.split(np.arange(len(v)), np.flatnonzero(np.diff(piece)) + 1):
+        L = float(np.ptp(v[p])) if len(p) >= 3 else 0.0
+        if L <= 0 or L < 0.5 * W:
+            continue
+        jrcs.append(jrc_barton_amplitude(straight_edge_amplitude(v[p], res[p]), L))
+        lengths.append(L)
+        climb = float(np.clip(np.diff(lw[p]), 0, None).sum())
+        if climb > 1e-6 * L:  # 1 um per m: float noise on a falling piece is not a climb
+            rises.append(np.degrees(np.arctan(climb / L)))
+    return jrcs, lengths, float(np.median(rises)) if rises else 0.0
+
+
+def _roughness(points, dist, strike, down, W=WAVINESS_W):
+    """Noise-corrected peak-to-valley, Barton JRC and waviness i per down-dip profile, noise floor and Z2 (dict of
+    CSV columns). Profiles: strips PROFILE_STEP_K x spacing wide along strike, heights median-filtered (MEDIAN_K),
+    `dist` positive toward the block. J1 (s86): JRC per profile, not on the whole patch (research_s82 C I1).
+    J3 (s90c): the long wave over W is split off (profile_jrc_waviness); jrc_barton_al = median over every piece of
+    every profile, capped at JRC_MAX; waviness_i_deg = median over profiles (U201)."""
     k = min(MEDIAN_K, len(points))
     nn, idx = cKDTree(points).query(points, k)
     smooth = np.median(dist[idx], axis=1)
     step = PROFILE_STEP_K * float(np.median(nn[:, 1])) if k > 1 else 0.0
-    z2, jrc, floor = (float("nan"),) * 3
+    z2, jrc, floor, wav = (float("nan"),) * 4
     if step > 0:
         u, v = points @ strike, points @ down
         i = np.floor((u - u.min()) / step).astype(int)
         j = np.floor((v - v.min()) / step).astype(int)
-        jrcs, lengths = [], []
+        jrcs, lengths, waves = [], [], []
         for col in np.split(np.argsort(i, kind="stable"), np.flatnonzero(np.diff(np.sort(i))) + 1):
-            L = float(np.ptp(v[col])) if len(col) >= 3 else 0.0
-            if L > 0:
-                jrcs.append(jrc_barton_amplitude(straight_edge_amplitude(v[col], smooth[col]), L))
-                lengths.append(L)
+            if len(col) >= 3 and np.ptp(v[col]) > 0:
+                pj, pl, pi = profile_jrc_waviness(v[col], smooth[col], W)
+                jrcs += pj
+                lengths += pl
+                if pj:
+                    waves.append(pi)
         if jrcs:
-            jrc = float(np.median(jrcs))
+            jrc = min(float(np.median(jrcs)), JRC_MAX)
+            wav = float(np.median(waves))
             sigma_f = float(np.std(dist - smooth)) * np.sqrt(np.pi / (2 * k))
             floor = jrc_barton_amplitude(NOISE_K * sigma_f, float(np.median(lengths)))
         # grid cells step x step in (strike, dip); one profile per strike column, cell value = mean height
@@ -203,7 +252,9 @@ def _roughness(points, dist, strike, down):
             grid = np.bincount(cell, smooth, minlength=len(n)) / n
         z2 = z2_profile(grid.reshape(i.max() + 1, j.max() + 1), step)
     return {"roughness_p2v_nc_m": float(np.ptp(smooth)), "jrc_barton_al": jrc, "jrc_min_detectable": floor,
-            "z2_dip": z2, "jrc_z2_dip": jrc_tse_cruden(z2) if 0 < step <= Z2_STEP_MAX else float("nan")}
+            "z2_dip": z2,
+            "jrc_z2_dip": min(jrc_tse_cruden(z2), JRC_MAX) if 0 < step <= Z2_STEP_MAX else float("nan"),
+            "waviness_i_deg": wav}
 
 
 def touching_patches(points, k=PATCH_K):
@@ -218,20 +269,18 @@ def touching_patches(points, k=PATCH_K):
     return connected_components(g, directed=False)[1]
 
 
-def _patch_roughness(points, strike, down):
-    """Roughness columns of one patch, measured to the patch's own least-squares plane; JRC > JRC_MAX blank."""
+def _patch_roughness(points, strike, down, W=WAVINESS_W):
+    """Roughness columns of one patch, measured to the patch's own least-squares plane, heights positive on the
+    block side (the side the DSEPy normal with an upward component points to, so 'rising' = against sliding)."""
     c, n = best_fit_plane(points)
+    if n @ np.cross(down, strike) < 0:  # cross(down, strike) = upward normal of the DSEPy plane
+        n = -n
     dist = (points - c) @ n
-    r = {"roughness_std_m": float(dist.std()), "roughness_p2v_m": float(np.ptp(dist)),
-         **_roughness(points, dist, strike, down)}
-    r["n_patches_jrc_blank"] = int(r["jrc_barton_al"] > JRC_MAX)
-    for key in ("jrc_barton_al", "jrc_z2_dip"):
-        if r[key] > JRC_MAX:
-            r[key] = float("nan")
-    return r
+    return {"roughness_std_m": float(dist.std()), "roughness_p2v_m": float(np.ptp(dist)),
+            **_roughness(points, dist, strike, down, W)}
 
 
-def facet_metrics(points, dip, dip_dir, vertices, triangles):
+def facet_metrics(points, dip, dip_dir, vertices, triangles, W=WAVINESS_W):
     """E1 metrics of one facet (dict with the CSV column names, without set / facet / file).
 
     dip, dip_dir: DSEPy's values, copied (not recomputed). area_m2: sum of the mesh triangle areas.
@@ -241,8 +290,9 @@ def facet_metrics(points, dip, dip_dir, vertices, triangles):
     over the dip length, the sliding direction); z2_dip / jrc_z2_dip = Z2 of the profiles along dip (grid step
     PROFILE_STEP_K x spacing) and jrc_tse_cruden. U183: these roughness columns are measured on each touching
     patch (touching_patches, >= MIN_PATCH_POINTS points; the whole facet when none is that big) to its own
-    plane and down-dip length, JRC > JRC_MAX blanked, then averaged weighted by points over the finite
-    values; n_patches = patches used. L_strike / L_dip: extents of all the points along the strike and
+    plane and down-dip length, then averaged weighted by points over the finite values; n_patches = patches
+    used. J3: JRC after removing the long wave over W (m, the set's in-situ block size, else WAVINESS_W), capped at
+    JRC_MAX, never blank; waviness_i_deg = rising long-wave angle; waviness_base_m = W. L_strike / L_dip: extents of all the points along the strike and
     down-dip directions of the DSEPy plane. L_max: max Feret length. Centre: centroid of all the points.
     """
     points = np.asarray(points, float)
@@ -251,17 +301,14 @@ def facet_metrics(points, dip, dip_dir, vertices, triangles):
     counts = np.bincount(labels)
     big = np.flatnonzero(counts >= MIN_PATCH_POINTS)
     parts = [points[labels == i] for i in big] if len(big) else [points]
-    rows = [_patch_roughness(p, s, d) for p in parts]
+    rows = [_patch_roughness(p, s, d, W) for p in parts]
     w = np.array([len(p) for p in parts], float)
     rough = {}
-    blank = np.array([r.pop("n_patches_jrc_blank") for r in rows], bool)  # J2: count, do not hide
     for key in rows[0]:
         v = np.array([r[key] for r in rows])
         ok = np.isfinite(v)
         rough[key] = float(np.average(v[ok], weights=w[ok])) if ok.any() else float("nan")
-    rough["n_patches_jrc_blank"] = int(blank.sum())
-    if w[blank].sum() > JRC_BLANK_MAX * w.sum():
-        rough["jrc_barton_al"] = float("nan")
+    rough["waviness_base_m"] = float(W)
     c = points.mean(axis=0)
     return {"n_points": len(points), "dip": float(dip), "dip_dir": float(dip_dir),
             "area_m2": float(triangle_areas(vertices, triangles).sum()), **rough, "n_patches": len(parts),
@@ -301,7 +348,7 @@ def write_facet_dxf(path, items):
     return path
 
 
-def export_facet(points, info, set_name, facet_name, mode="points", k=EDGE_K, facet=None):
+def export_facet(points, info, set_name, facet_name, mode="points", k=EDGE_K, facet=None, W=WAVINESS_W):
     """Mesh and measure one DSEPy facet; returns (CSV row dict, DXF item (layer, vertices, triangles, xdata)).
 
     info: DSEPy plane dict ("normal", "dip", "dipdir"); mode: "points" (mesh of the points, default,
@@ -322,7 +369,7 @@ def export_facet(points, info, set_name, facet_name, mode="points", k=EDGE_K, fa
     if len(tris) == 0:
         raise FacetSkipped("no triangle")
     row = {"set": str(set_name), "facet": str(facet_name),
-           **facet_metrics(points, info["dip"], info["dipdir"], verts, tris)}
+           **facet_metrics(points, info["dip"], info["dipdir"], verts, tris, W)}
     return row, (f"{set_name}_{facet_name}", verts, tris, dict(row))
 
 
@@ -335,17 +382,19 @@ def write_csv(path, rows):
     return path
 
 
-def export_facets(facets, out_dir, csv_name="facets.csv", **kw):
+def export_facets(facets, out_dir, csv_name="facets.csv", windows=None, **kw):
     """Export an iterable of (set_name, facet_name, points, info) or (..., info, facet) tuples into ONE DXF
     (same name as the CSV, one layer "<set>_<facet>" per facet, U5) and one CSV; returns (csv path, rows).
     kw goes to export_facet (mode, k). Every facet has a row; a facet that cannot be exported (degenerate,
-    NaN, no shape) gets status "skipped: <reason>" and no layer (U32 / U34)."""
+    NaN, no shape) gets status "skipped: <reason>" and no layer (U32 / U34). windows: {set name: detrend window W
+    in m} (J3, U212), sets missing from it use WAVINESS_W."""
     os.makedirs(out_dir, exist_ok=True)
     dxf_name = os.path.splitext(csv_name)[0] + ".dxf"
     rows, items = [], []
     for f in facets:
         try:
-            row, item = export_facet(f[2], f[3], f[0], f[1], facet=f[4] if len(f) > 4 else None, **kw)
+            row, item = export_facet(f[2], f[3], f[0], f[1], facet=f[4] if len(f) > 4 else None,
+                                     W=(windows or {}).get(str(f[0]), WAVINESS_W), **kw)
         except (FacetSkipped, QhullError) as exc:  # Qhull: collinear / coincident points, no surface
             rows.append({"set": str(f[0]), "facet": str(f[1]),
                          "status": "skipped: " + (str(exc).strip().splitlines() or [type(exc).__name__])[0]})

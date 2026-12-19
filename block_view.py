@@ -36,6 +36,57 @@ def geometry(block):
                 joints=sorted({int(f["label"]) for f in faces if f["label"] >= 0}))
 
 
+def set_colour(set_id):
+    """Matplotlib colour of joint set J<set_id> as in the main window's pole plot (main_gui: tab10 at
+    (set_id - 1) % 10, i.e. "C<(set_id - 1) % 10>"); shared by the Kinematics stereogram and the Block front view
+    (DESIGN_1d §3). Unknown set (None / < 1): grey."""
+    return f"C{(int(set_id) - 1) % 10}" if set_id is not None and int(set_id) >= 1 else "0.5"
+
+
+def view_basis(block):
+    """Front-view frame (DESIGN_1d §3, user s90: camera along the main free-face normal, looking into the slope):
+    m = outward normal of the largest free-face patch (bolt_design.free_face_groups, area-weighted), e1 = z x m
+    normalised (horizontal, the viewer's right; m vertical -> x), e2 = m x e1 (up the face), c = geometry centre.
+    No free face: m = the block's outward direction with the largest face area (any label). -> dict(c, e1, e2, m)."""
+    faces = bolt_design._faces(block)
+    free = [f for f in faces if f["label"] == GROUND] or faces
+    best = max(bolt_design.free_face_groups(free), key=lambda g: sum(polygon_area(f["polygon"]) for f in g))
+    m = -sum(polygon_area(f["polygon"]) * np.asarray(f["m"], float) for f in best)  # f["m"] points into the block
+    m = m / np.linalg.norm(m)
+    e1 = np.cross([0.0, 0.0, 1.0], m)
+    e1 = e1 / np.linalg.norm(e1) if np.linalg.norm(e1) > 1e-9 else np.array([1.0, 0.0, 0.0])
+    return dict(c=geometry(block)["centre"], e1=e1, e2=np.cross(m, e1), m=m)
+
+
+def project(P, basis):
+    """(N, 3) points -> (N, 2) view coordinates ((p - c) . e1, (p - c) . e2) and (N,) depth (p - c) . m (larger =
+    nearer the viewer)."""
+    Q = np.asarray(P, float).reshape(-1, 3) - basis["c"]
+    return np.c_[Q @ basis["e1"], Q @ basis["e2"]], Q @ basis["m"]
+
+
+def face_polygons_2d(block, basis, set_ids=None):
+    """Faces of the block for the front view, far to near (painter order, depth of the face centre):
+    list of dict(label, set (set id of a joint face from set_ids[label], else None), xy (k, 2), depth)."""
+    out = []
+    for f in bolt_design._faces(block):
+        xy, d = project(f["polygon"], basis)
+        lab = int(f["label"])
+        sid = int(set_ids[lab]) if set_ids is not None and 0 <= lab < len(set_ids) else None
+        out.append(dict(label=lab, set=sid, xy=xy, depth=float(d.mean())))
+    return sorted(out, key=lambda f: f["depth"])
+
+
+def ground_points(points, basis, radius, max_points=20000, seed=0):
+    """Cloud points within radius of the view centre, randomly subsampled to max_points (fixed seed), as view
+    coordinates (DESIGN_1d §3: transparent topography around the block)."""
+    P = np.asarray(points, float).reshape(-1, 3)
+    P = P[np.einsum("ij,ij->i", P - basis["c"], P - basis["c"]) <= radius * radius]
+    if len(P) > max_points:
+        P = P[np.random.default_rng(seed).choice(len(P), max_points, replace=False)]
+    return project(P, basis)[0]
+
+
 def block_summary(bid, kin, support=None, rockfall=None):
     """Rows (group, key, value text) for the Block window. kin: kinematics_result (blocks, rows, kb, stability);
     support: support_result; rockfall: rockfall_result. A step not run for this block gives one row
