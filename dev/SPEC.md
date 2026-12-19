@@ -256,6 +256,12 @@ CloudCompare → agent walk → docs.
 
 ## 5. Open questions (answer in an interactive session; they also go to the chain's `questions.md`)
 
+### Answers (user 2026-12-19, s88: bolt package 1l-B design, dev/DESIGN_E7.md §3)
+- **U202** France preset (NF P94-282 / NF P94-270 / TA 2020, paid, not read): the user will provide the standards; the France preset stays empty until then.
+- **U203** passive dowels: user choice per run, a 'grout the free length' tick in the Support window (default: full-length grout, bond inside the block = stripping check, SWedge F3); unticked = 1e/1f free length kept and the head plate (plate_kN) is the stripping check.
+- **U204** EN 1997-1: the user picks the design approach DA1 (C2: A2+M2), DA2 (A1+M1, earth resistance factor, Table A.14 to read) or DA3 in the preset.
+- **Italy NTC 2018**: block A2+M2 with design FS >= gamma_R 1.1 (Tab. 6.8.I, editable); anchors R_ak = R_a,c / xi_a3 with a 'number of investigation profiles' field (default 1 -> 1.80, Tab. 6.6.III), or xi_a1 / xi_a2 from pull tests (Tab. 6.6.II), then / gamma_R 1.1 temporary or 1.2 permanent (Tab. 6.6.I).
+
 ### Answers (user 2026-12-19)
 - **U201** (s86 JRC): user asks why any JRC is blanked ("any rock joint surface can have one"). Decision: no facet JRC left blank. A profile whose Barton a/L JRC exceeds 20 holds waviness / steps, not only roughness: remove the long-wave shape from each down-dip profile, JRC from the residual (capped at 20), new column waviness angle i (Barton & Bandis: phi = phi_r + JRC log10(JCS/sigma_n) + i); the strength uses JRC + i (task J3). Below the noise floor: keep the measured JRC and the jrc_min_detectable column (as built); the report says values under the floor are upper-bound estimates. Other s86 choices (median over profiles, straight-edge gap, jrc_z2_dip blank above 2 mm) OK.
 - **Next package**: bolts B1-B4 + 1g. **B3**: keep plunge_min 0 deg (no minimum); the report adds a note that holes flatter than ~5-10 deg need a grout tube or resin.

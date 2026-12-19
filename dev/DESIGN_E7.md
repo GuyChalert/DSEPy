@@ -75,3 +75,74 @@ cost (EUR, NaN without price), price status and source.
 
 Skipped in E7a (named): bar-grout bond check, bolt shear (dowel) resistance, moments of the real bolt positions
 in the toppling check (forces act through the centroid as E5), several free faces per block (largest only).
+
+## 3. Package 1l-B: bolt modes, capacity checks, bolt kinds, design method (s88 design note, no code yet)
+
+Tasks B1-B4 (dev/DESIGN_S82.md §1) + 1g; answers SPEC §5 "user 2026-12-19". Research: dev/research_s82/
+A_bolting_blocks.md (A §n below). Code sources read s88 (text in %LOCALAPPDATA%\claude-dsepy-chain\src-cache\):
+- **NTC 2018** (D.M. 17-01-2018, G.U. S.O. n. 8, 20-02-2018, ANCE copy): Tab. 6.2.I actions (A1: G1 unfav. 1.3,
+  fav. 1.0; A2: G1 1.0), Tab. 6.2.II (M2: tan phi 1.25, c' 1.4), §6.6.2 anchors pull-out with A1+M1+R3,
+  Tab. 6.6.I gamma_R 1.1 temporary / 1.2 permanent, Tab. 6.6.II xi_a1 / xi_a2 by number of test anchors
+  (1: 1.5 / 1.5; 2: 1.4 / 1.3; >2: 1.3 / 1.2), Tab. 6.6.III xi_a3 / xi_a4 by number of investigation profiles
+  (1: 1.80 / 1.80; 2: 1.75 / 1.70; 3: 1.70 / 1.65; 4: 1.65 / 1.60; >=5: 1.60 / 1.55), "no M factor on the ground
+  in the analytical pull-out resistance (M1)"; steel gamma_s 1.15 for every steel (§4.1.2.1.1.3). Tab. 6.8.I
+  gamma_R 1.1 (A2+M2+R2) is for fills and cut faces; natural slopes (§6.3) have no fixed factor.
+- **EN 1997-1:2004** Annex A, tables as reproduced by GeoStru QuickEC7 help (images read s88): Table A.3 (A1: G unfav.
+  1.35, fav. 1.0; A2: 1.0 / 1.0), Table A.4 (M2: tan phi' 1.25, c' 1.25), Table A.12 pre-stressed anchorages
+  gamma_a;t / gamma_a;p = 1.1 / 1.1 (R1, R2, R4), 1.0 / 1.0 (R3). EN 1997-1:2004 gives no xi for a CALCULATED anchor
+  resistance (it relies on EN 1537 tests).
+- **France NF P94-282 / NF P94-270** (and TA 2020): paid standards, NOT read. Values to be given by the user (U202).
+
+### 3.1 Bolt mode (B1)
+`mode` = `passive` (default, every block) or `tensioned` (ticked per run, or per block in the table).
+| | passive dowel | tensioned anchor |
+|---|---|---|
+| free length | max(free_min 0.5 m, rear joint + free_margin 0.5 m) (s85, user values) | max(3 m bar / 4.5 m strand, rear joint + 1.5 m) (NZGS 2023 §4.2.3 p. 11; PTI 15 ft; AASHTO / GEC 4 5 ft, A §1.2) |
+| bond length | >= l_bond_min 1.52 m (Hubbell, s70) | 3 m <= L_b <= 10 m (NZGS p. 18, A §1.3) |
+| lock-off | none (bolt carries t_req / n when the block moves) | t_req / n |
+| steel limit, FS method | 0.7 x yield (U171) | 0.60 x ultimate (PTI via UFGS 31 68 13 §1.1.3.1 p. 9, B4) |
+Values under a tensioned minimum are allowed with a "below code minimum" warning in the table and CSV.
+
+### 3.2 Capacity of one bolt (B2)
+R = min(R_steel, R_grout-bar, R_grout-rock), each in kN, for the bonded length L_b behind the rear joint:
+- R_steel: as 3.1 (FS method) or f_yk A / gamma_s = yield / 1.15 (limit-state method; NTC §4.1.2.1.1.3).
+- R_grout-bar = pi d_bar L_b tau_gb / FS_gb; tau_gb 2.0 MPa deformed bar / strand, 1.0 plain bar, 5.0 coarse
+  threadbar (NZGS §5.4.1.7 p. 18); FS_gb 2 (= NZGS reduction factor 0.5). Hollow bar: d = outer diameter.
+- R_grout-rock = pi d_hole L_b tau_gr / FS_gr (as s70, FS_gr 3, rock table BOND_ULT_KPA).
+- L_b = smallest length with R >= the load it must carry (bond_for "bar" or "force", s80), then the minimum of 3.1.
+- Stripping (SWedge F3), U203 answered: Support tick "grout the free length" per run. Ticked (default, passive):
+  grout over the whole hole, the bond inside the block (head -> rear joint, tau_gr and tau_gb as above) is the
+  stripping resistance and must also carry the bolt load. Unticked: 1e / 1f free length kept, the block can only
+  slide off over the HEAD: check plate capacity column `plate_kN` (empty = not checked, note in the table).
+  Tensioned anchors always keep the free length (3.1).
+
+### 3.3 Design method (U188)
+`method` = `FS` (today: target FS 1.5 on the block, factors of 3.1 / 3.2) or `limit state` with a preset:
+| preset | block statics | bolt pull-out resistance R_d | steel |
+|---|---|---|---|
+| EN 1997-1 recommended | user picks the design approach (U204): DA1-C2 and DA3 = A2 + M2 (tan phi, c' / 1.25), FS_d >= 1.0; DA2 = A1 + M1, earth resistance / gamma_R;e (Table A.14, to read before coding) | R_k / gamma_a 1.1 (Table A.12: R1, R2, R4 all 1.1; R3 1.0) | yield / 1.15 |
+| Italy NTC 2018 | A2 + M2 (tan phi / 1.25, c' / 1.4), FS_d >= gamma_R 1.1 (Tab. 6.8.I, editable; natural slopes §6.3 have no fixed value) | R_ak / gamma_R 1.1 temp / 1.2 perm, R_ak = R_a,c / xi_a3 with field "investigation profiles" (default 1 -> 1.80, Tab. 6.6.III), or R_a,m / xi_a1, xi_a2 with field "pull tests" (Tab. 6.6.II) | yield / 1.15 |
+| France NF P94-282 / -270 | empty until the user provides the standards (U202) | idem | idem |
+Every factor is editable; the preset only fills the fields. In limit-state mode the bolt force t_req is the force that
+brings the FACTORED block (M2 strengths, A2 weight / water) to FS_d; n = ceil(t_req / R_d).
+
+### 3.4 Bolt kinds (1g)
+Catalogue new columns: `kind` (grouted_bar, resin_bar, hollow_bar, strand, split_set, swellex, expansion_shell),
+`bond_kN_per_m` (friction kinds), `anchor_kN` (expansion shell), `plate_kN`, `permanent` (yes / no).
+- grouted / resin / hollow bar / strand: 3.2. Strand: tensioned free length 4.5 m.
+- split set / Swellex: no grout; R = min(steel break x load factor, q x L_beyond) beyond the rear joint and
+  q x L_inside inside the block (stripping); whole length bonded (SWedge model, A §2). Defaults, indicative: Split Set
+  SS-39 break 124.5 kN (Hoek PRE Table 1 p. 9); Swellex 98-245 kN/m medium-hard rock (Charette, A §2); offered only
+  with the "temporary support" tick (U189).
+- expansion shell: R = min(steel, anchor_kN) (user value, no default; Hoek PRE pp. 2-4: 17.3 mm rod, 80-90 kN);
+  tensioned; temporary unless grouted (Hoek PRE p. 14).
+Grout table (user-editable, saved next to the user catalogue): cement (UCS 40 MPa, tau_gb 2.0 MPa, NZGS) and resin
+(tau_gb from maker data sheets, flagged "maker value"; to be read in the coding session, U205).
+
+### 3.5 Report note (B3)
+plunge_min stays 0 deg. A bolt flatter than 10 deg gets the note "hole flatter than ~5-10 deg: use a grout tube
+(fill from the bottom of the hole) or resin" (A §5, unverified range, user decision 2026-12-19).
+
+### 3.6 Slices
+B-a numerics (bolt_design, bolt_catalogue, catalogue rows, tests on hand-worked cases); B-b Support window fields
+(mode, grout-the-free-length tick, method + preset + DA / profiles / pull-test fields, temporary tick, grout table) + CSV columns + walk_e7b_support rerun.
