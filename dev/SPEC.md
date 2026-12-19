@@ -256,6 +256,12 @@ CloudCompare → agent walk → docs.
 
 ## 5. Open questions (answer in an interactive session; they also go to the chain's `questions.md`)
 
+### Answers (user 2026-12-19, s91: 1i rockfall ground zones, dev/DESIGN_1i.md)
+- **Rebound law with the Rockyfor3D table**: keep all three, user's choice per run: (1) the full Rockyfor3D rebound (manual eqs. 5.6-5.18: Rn +-10 % per rebound + speed scaling, Rt from roughness rg70 / rg20 / rg10 and penetration depth, spin and energy caps); (2) Rockyfor3D Rn + roughness Rt (eq. 5.12) inside today's Pfeiffer & Bowen law; (3) Rockyfor3D Rn + a constant Rt from the RocFall table rows.
+- **Roughness defaults** (Rockyfor3D): user's choice between the Annex III photo examples per soil type and the 'rapid' rule (soil type + roughness from the slope angle, low or medium roughness) for the ground outside the drawn zones.
+- **Friction angle**: 30 deg for every class (RocFall3 default), editable per class.
+- **RocFall table**: a short default list + a 'library' picker with every row of the Rocscience 'Coefficient of Restitution Table' and its reference (read 2026-12-19, src-cache/s91/rocfall_cor_table.txt).
+
 ### Answers (user 2026-12-19, s90e)
 - **U213** confirmed: long wave = local least-squares quadratic over W; i = arctan(climb / piece length).
 - **U211** confirmed: zone vs set joint strength precedence = facet > set-in-zone > zone > set > global.
