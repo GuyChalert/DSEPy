@@ -256,6 +256,12 @@ CloudCompare → agent walk → docs.
 
 ## 5. Open questions (answer in an interactive session; they also go to the chain's `questions.md`)
 
+### Answers (user 2026-12-19, s90b: JRC + waviness 1l-J3, dev/DESIGN_J3.md)
+- **Detrend window**: W = the set spacing (in-situ block size), else 1 m. Own reading to confirm **U212**: L_n = smallest mean spacing of the other sets.
+- **Waviness i**: only the long-wave slopes rising against sliding, no cap.
+- **Strength with i** (after ISRM 1978 p. 345-346, user's Drive copy: i is not added to the JRC-JCS peak, only to the residual angle): phi = max(phi_r + JRC log10(JCS/sigma_n), phi_r + i).
+- **Sources**: check Drive first (ISRM 1978 found there); the user provides Barton & Bandis 1990, Barton & Choubey 1977 and Bandis 1993 if not found (queue task).
+
 ### Answers (user 2026-12-19, s90: bolt slice B-b, dev/DESIGN_E7.md §3.8)
 - **U209** confirmed: load share 'equal' by default ('sum' stays a choice).
 - **U210**: the expansion shell anchored length becomes a Support field (default 0.3 m).
