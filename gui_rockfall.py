@@ -22,7 +22,8 @@ import rockfall
 
 LOG = logging.getLogger(__name__)
 _P, _M, _C = rockfall.PARAMS_DEFAULT, rockfall.MATERIALS_DEFAULT[rockfall.DEFAULT_MATERIAL], rockfall.CSF_DEFAULT
-DEFAULTS = dict(csf=False, flip_normals=False, csf_resolution=repr(_C["resolution"]), csf_threshold=repr(_C["threshold"]),
+DEFAULTS = dict(csf=False, flip_normals=False, rn_scaling=_P["rn_scaling"],
+                csf_resolution=repr(_C["resolution"]), csf_threshold=repr(_C["threshold"]),
                 csf_iterations=str(_C["iterations"]), smooth="", material=rockfall.DEFAULT_MATERIAL,
                 Rn=repr(_M["Rn"]), Rn_sd=repr(_M["Rn_sd"]), Rt=repr(_M["Rt"]), Rt_sd=repr(_M["Rt_sd"]),
                 phi=repr(_M["phi"]), theta_r=repr(_M["theta_r"]), law=_P["law"], runs=str(_P["runs"]), seed="0",
@@ -64,7 +65,7 @@ def parse_params(raw):
                     theta_r=_number(raw, "theta_r", 0, 89.9))
     params = dict(law="constant" if raw.get("law") == "constant" else "pb1989",
                   runs=_number(raw, "runs", 1, integer=True), v_slide=_number(raw, "v_slide", 0, strict_lo=True),
-                  v_stop=_number(raw, "v_stop", 0))
+                  v_stop=_number(raw, "v_stop", 0), rn_scaling=bool(raw.get("rn_scaling")))
     return dict(csf=csf, smooth=_number(raw, "smooth", 0, strict_lo=True, blank=True), material=material,
                 flip_normals=bool(raw.get("flip_normals")),
                 params=params, seed=_number(raw, "seed", 0, integer=True),
@@ -193,6 +194,8 @@ class _RockfallMixin:
         combo.bind("<<ComboboxSelected>>",
                    lambda _e: [v[k].set(x) for k, x in material_values(v["material"].get()).items()])
         entries(mat, MATERIAL, 1)
+        tk.Checkbutton(mat, text=self.tr("rockfall.rn_scaling"), variable=v["rn_scaling"]
+                       ).grid(row=20, column=0, columnspan=4, sticky="w", padx=6)  # R1, U191
         settings = ttk.LabelFrame(win, text=" " + self.tr("rockfall.settings") + " ")
         settings.pack(fill=tk.X, padx=8, pady=4)
         tk.Label(settings, text=self.tr("rockfall.law")).grid(row=0, column=0, sticky="w", padx=6)

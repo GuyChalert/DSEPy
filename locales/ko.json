@@ -819,6 +819,7 @@
     "rockfall.ground": "지표면",
     "rockfall.csf": "CSF 지표면 필터 (CloudCompare를 하나 더 실행)",
     "rockfall.flip_normals": "법선 반전 (지면 메시의 법선이 암반 안쪽을 향하는 경우)",
+    "rockfall.rn_scaling": "빠른 충돌에서 법선 반발 계수 Rn 낮추기 (Rockyfor3D)",
     "rockfall.csf_resolution": "천 해상도 (m)",
     "rockfall.csf_threshold": "클래스 임계값 (m)",
     "rockfall.csf_iterations": "반복 횟수",

@@ -819,6 +819,7 @@
     "rockfall.ground": "Terrein",
     "rockfall.csf": "CSF-grondfilter (start een tweede CloudCompare)",
     "rockfall.flip_normals": "Normalen omkeren (als de normalen van het terreinnet de rots in wijzen)",
+    "rockfall.rn_scaling": "Normale restitutie Rn verlagen bij snelle inslagen (Rockyfor3D)",
     "rockfall.csf_resolution": "Doekresolutie (m)",
     "rockfall.csf_threshold": "Klassedrempel (m)",
     "rockfall.csf_iterations": "Iteraties",

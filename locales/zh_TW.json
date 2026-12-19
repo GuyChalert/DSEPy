@@ -819,6 +819,7 @@
     "rockfall.ground": "地表面",
     "rockfall.csf": "CSF 地面濾波（會再啟動一個 CloudCompare）",
     "rockfall.flip_normals": "反轉法線（如果地面網格的法線指向岩體內部）",
+    "rockfall.rn_scaling": "高速撞擊時降低法向恢復係數 Rn (Rockyfor3D)",
     "rockfall.csf_resolution": "布料解析度 (m)",
     "rockfall.csf_threshold": "分類閾值 (m)",
     "rockfall.csf_iterations": "迭代次數",

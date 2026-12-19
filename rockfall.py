@@ -228,7 +228,10 @@ def ray_mesh_hits(origins, dirs, V, T, grid, t_max=np.inf):
     return t_out, tri_out
 
 
-def impact(v, w, n, Rn, Rt, r, M, I=None, law="pb1989"):
+RN_SCALE_V = 9.144  # m/s (30 ft/s), Rockyfor3D manual (Dorren, Nov 2026 ed.) eq. 5.14 p. 29, after Pfeiffer & Bowen 1989
+
+
+def impact(v, w, n, Rn, Rt, r, M, I=None, law="pb1989", rn_scaling=False):
     """Outgoing (v', w') of a lumped mass hitting a plane of unit normal n (v.n < 0 on arrival).
 
     Frame (n, t1, t2), t2 = n x t1 ([RF3-V] p. 19 conversion matrix): "all incoming tangential rotations are
@@ -236,6 +239,9 @@ def impact(v, w, n, Rn, Rt, r, M, I=None, law="pb1989"):
     velocity ([RF3-V] p. 19, impact 1). This choice is the one that reproduces [RF3-V] Table 2-5 impacts 2-3
     (t1 along the tangential velocity gives the same energy but a 1.3 deg different outgoing direction).
     I default 2/5 M r2 ([RF3-LM] p. 6).
+    rn_scaling (R1, U191): v'n = -vn Rn / (1 + (vn / RN_SCALE_V)^2) (Rockyfor3D manual eq. 5.14 p. 29: fracturing
+      and cratering make hard impacts less elastic). Only the normal rebound uses the scaled Rn; the tangential SF
+      keeps the material Rn (own choice, to confirm U199). Off here (RocFall3 benchmark), on in simulate.
     law "constant" ([RF3-LM] eq. 2.1a p. 5): v'n = -Rn vn, v't = Rt vt, w unchanged.
     law "pb1989" ([RF3-LM] eq. 2.1b p. 5, eq. 2.2 p. 6; Pfeiffer & Bowen 1989 in 3D):
       v'n = -Rn vn; v't1 = sqrt(r2 (I wt2^2 + M vt1^2) f(F) SF / (I + M r2)), v't2 likewise with (wt1, vt2);
@@ -247,8 +253,9 @@ def impact(v, w, n, Rn, Rt, r, M, I=None, law="pb1989"):
     v, w, n = (np.asarray(x, float) for x in (v, w, n))
     vn = v @ n
     vt = v - vn * n
+    Rn_out = Rn / (1 + (vn / RN_SCALE_V) ** 2) if rn_scaling else Rn
     if law == "constant":
-        return -Rn * vn * n + Rt * vt, w.copy()
+        return -Rn_out * vn * n + Rt * vt, w.copy()
     if law != "pb1989":
         raise ValueError(f"unknown impact law {law!r}")
     if I is None:
@@ -273,7 +280,7 @@ def impact(v, w, n, Rn, Rt, r, M, I=None, law="pb1989"):
     k = r * r * fF * SF / (I + M * r * r)
     u1 = np.copysign(np.sqrt(k * (I * wt2 ** 2 + M * vt1 ** 2)), M * r * vt1 + I * wt2)
     u2 = np.copysign(np.sqrt(k * (I * wt1 ** 2 + M * vt2 ** 2)), M * r * vt2 - I * wt1)
-    return -Rn * vn * n + u1 * t1 + u2 * t2, wn * n - (u2 / r) * t1 + (u1 / r) * t2
+    return -Rn_out * vn * n + u1 * t1 + u2 * t2, wn * n - (u2 / r) * t1 + (u1 / r) * t2
 
 
 def energy(z, v, w, M, I):
@@ -351,7 +358,7 @@ def _fan_triangle(tri, p, v, mesh):
     k = next((int(k) for k in np.flatnonzero((T == vi).any(axis=1)) if _moves_over(int(k), V[vi], v, mesh)), None)
     return k, V[vi]
 PARAMS_DEFAULT = dict(law="pb1989", runs=100, v_slide=0.5, v_stop=0.1, max_impacts=500, max_edges=2000,
-                      t_max=600.0, dt_slide=0.25, jitter=True)
+                      t_max=600.0, dt_slide=0.25, jitter=True, rn_scaling=True)  # rn_scaling: R1, U191
 # Rn, Rt (sd) from RocFall 2D help "Coefficient of Restitution Table" (web, read 2026-12-17), which quotes Hoek
 # (unpublished notes), Pfeiffer & Bowen 1989 and Robotham et al. 1995; sd 0.04 of the Hoek rows applied by us.
 # phi 30 deg = [RF3-V] p. 15; phi_sd 0 and theta_r 0 deg (roughness tilt off) are own defaults (U60).
@@ -577,7 +584,7 @@ def simulate_run(p0, tri0, src, mesh, mats, params, rng, v0=(0, 0, 0), w0=(0, 0,
             n, k = N[tri], matid[tri]
             if v @ n < 0:
                 v, w = impact(v, w, tilt_normal(n, v, mats["theta_r"][k], rng), mats["Rn"][k], mats["Rt"][k],
-                              r, M, I, params["law"])
+                              r, M, I, params["law"], params["rn_scaling"])
                 rec("rebound")
                 n_imp += 1
                 if n_imp >= params["max_impacts"]:

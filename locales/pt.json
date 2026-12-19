@@ -819,6 +819,7 @@
     "rockfall.ground": "Terreno",
     "rockfall.csf": "Filtro de solo CSF (inicia um segundo CloudCompare)",
     "rockfall.flip_normals": "Inverter as normais (se as normais da malha do terreno apontarem para dentro da rocha)",
+    "rockfall.rn_scaling": "Reduzir a restituição normal Rn nos impactos rápidos (Rockyfor3D)",
     "rockfall.csf_resolution": "Resolução do tecido (m)",
     "rockfall.csf_threshold": "Limiar de classe (m)",
     "rockfall.csf_iterations": "Iterações",

@@ -819,6 +819,7 @@
     "rockfall.ground": "Teren",
     "rockfall.csf": "Filtr gruntu CSF (uruchamia drugi CloudCompare)",
     "rockfall.flip_normals": "Odwróć normalne (jeśli normalne siatki terenu skierowane są do wnętrza skały)",
+    "rockfall.rn_scaling": "Zmniejsz normalny współczynnik restytucji Rn przy szybkich uderzeniach (Rockyfor3D)",
     "rockfall.csf_resolution": "Rozdzielczość tkaniny (m)",
     "rockfall.csf_threshold": "Próg klasy (m)",
     "rockfall.csf_iterations": "Iteracje",

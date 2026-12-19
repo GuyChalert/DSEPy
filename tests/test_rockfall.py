@@ -78,6 +78,20 @@ def test_constant_law_2_1a_option():
         rf.impact(v, w, n, 0.3, 0.7, 0.4, 100.0, law="other")
 
 
+def test_rn_speed_scaling_eq_5_14_s84():
+    """R1 / U191, Rockyfor3D manual eq. 5.14 p. 29: v'n = -vn Rn / (1 + (vn / 9.144)^2). At vn = -9.144 m/s the
+    effective Rn is Rn / 2 (both laws); the tangential part is unchanged by the option; off by default; 1e-12."""
+    n = np.array([0.0, 0.0, 1.0])
+    v, w = np.array([2.0, 0.0, -9.144]), np.zeros(3)
+    for law in ("constant", "pb1989"):
+        off = rf.impact(v, w, n, 0.4, 0.8, 0.5, 100.0, law=law)[0]
+        on = rf.impact(v, w, n, 0.4, 0.8, 0.5, 100.0, law=law, rn_scaling=True)[0]
+        assert off[2] == pytest.approx(0.4 * 9.144, abs=1e-12)
+        assert on[2] == pytest.approx(0.2 * 9.144, abs=1e-12)
+        np.testing.assert_allclose(on[:2], off[:2], atol=1e-12)
+    assert rf.PARAMS_DEFAULT["rn_scaling"] is True
+
+
 # ------------------------------------------------------------------ tests 2, 3: analytic planes
 def _plane_mesh(beta_deg, n=30, size=60.0):
     """Plane z = -tan(beta) y (dips toward +y) as an n x n grid of 2 n^2 triangles centred on 0."""

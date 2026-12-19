@@ -13,13 +13,15 @@ import rockfall
 def test_parse_params_defaults():
     p = gr.parse_params(gr.DEFAULTS)
     assert p["csf"] is None and p["smooth"] is None and p["seed"] == 0 and p["c_stat"] == 1.0 and p["gamma"] == 27.0
-    assert p["params"] == dict(law="pb1989", runs=100, v_slide=0.5, v_stop=0.1)
+    assert p["params"] == dict(law="pb1989", runs=100, v_slide=0.5, v_stop=0.1, rn_scaling=True)
     m = rockfall.MATERIALS_DEFAULT[rockfall.DEFAULT_MATERIAL]
     assert p["material"] == dict(m, phi_sd=0.0)
 
 
 def test_parse_params_options_and_errors():
     assert gr.parse_params(gr.DEFAULTS)["flip_normals"] is False
+    assert gr.parse_params(gr.DEFAULTS)["params"]["rn_scaling"] is True
+    assert gr.parse_params(dict(gr.DEFAULTS, rn_scaling=False))["params"]["rn_scaling"] is False
     raw = dict(gr.DEFAULTS, csf=True, smooth="0,8", law="constant", csf_iterations="200", flip_normals=True)
     p = gr.parse_params(raw)
     assert p["csf"] == dict(scene="SLOPE", proc_slope=True, resolution=0.5, threshold=0.5, iterations=200)

@@ -819,6 +819,7 @@
     "rockfall.ground": "Terén",
     "rockfall.csf": "Filtr terénu CSF (spustí druhý CloudCompare)",
     "rockfall.flip_normals": "Obrátit normály (pokud normály sítě terénu směřují do horniny)",
+    "rockfall.rn_scaling": "Snížit normálový koeficient restituce Rn při rychlých dopadech (Rockyfor3D)",
     "rockfall.csf_resolution": "Rozlišení látky (m)",
     "rockfall.csf_threshold": "Práh třídy (m)",
     "rockfall.csf_iterations": "Iterace",

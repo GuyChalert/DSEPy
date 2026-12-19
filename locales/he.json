@@ -819,6 +819,7 @@
     "rockfall.ground": "פני הקרקע",
     "rockfall.csf": "מסנן קרקע CSF (מפעיל CloudCompare נוסף)",
     "rockfall.flip_normals": "הפוך את הנורמלים (אם הנורמלים של רשת הקרקע מצביעים אל תוך הסלע)",
+    "rockfall.rn_scaling": "הקטנת מקדם ההחזרה הניצב Rn בפגיעות מהירות (Rockyfor3D)",
     "rockfall.csf_resolution": "רזולוציית הבד (מ')",
     "rockfall.csf_threshold": "סף מחלקה (מ')",
     "rockfall.csf_iterations": "איטרציות",

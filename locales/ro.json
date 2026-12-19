@@ -819,6 +819,7 @@
     "rockfall.ground": "Teren",
     "rockfall.csf": "Filtru de sol CSF (pornește un al doilea CloudCompare)",
     "rockfall.flip_normals": "Inversează normalele (dacă normalele rețelei terenului sunt îndreptate spre interiorul rocii)",
+    "rockfall.rn_scaling": "Reduceți restituția normală Rn la impacturile rapide (Rockyfor3D)",
     "rockfall.csf_resolution": "Rezoluția pânzei (m)",
     "rockfall.csf_threshold": "Prag de clasă (m)",
     "rockfall.csf_iterations": "Iterații",

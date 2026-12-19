@@ -819,6 +819,7 @@
     "rockfall.ground": "Maasto",
     "rockfall.csf": "CSF-maasuodatin (käynnistää toisen CloudComparen)",
     "rockfall.flip_normals": "Käännä normaalit (jos maanpintaverkon normaalit osoittavat kallion sisään)",
+    "rockfall.rn_scaling": "Pienennä normaalia palautuskerrointa Rn nopeissa iskuissa (Rockyfor3D)",
     "rockfall.csf_resolution": "Kankaan tarkkuus (m)",
     "rockfall.csf_threshold": "Luokkaraja (m)",
     "rockfall.csf_iterations": "Iteraatiot",

@@ -819,6 +819,7 @@
     "rockfall.ground": "地表面",
     "rockfall.csf": "CSF地表フィルター（CloudCompareをもう1つ起動）",
     "rockfall.flip_normals": "法線を反転（地表メッシュの法線が岩の内側を向いている場合）",
+    "rockfall.rn_scaling": "高速衝突時に法線方向反発係数 Rn を下げる (Rockyfor3D)",
     "rockfall.csf_resolution": "布の解像度 (m)",
     "rockfall.csf_threshold": "クラスしきい値 (m)",
     "rockfall.csf_iterations": "反復回数",

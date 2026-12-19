@@ -819,6 +819,7 @@
     "rockfall.ground": "Gelände",
     "rockfall.csf": "CSF-Bodenfilter (startet ein zweites CloudCompare)",
     "rockfall.flip_normals": "Normalen umkehren (falls die Normalen des Geländenetzes in den Fels zeigen)",
+    "rockfall.rn_scaling": "Normale Restitution Rn bei schnellen Aufprallen verringern (Rockyfor3D)",
     "rockfall.csf_resolution": "Gewebeauflösung (m)",
     "rockfall.csf_threshold": "Klassenschwelle (m)",
     "rockfall.csf_iterations": "Iterationen",

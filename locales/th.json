@@ -819,6 +819,7 @@
     "rockfall.ground": "ผิวดิน",
     "rockfall.csf": "ตัวกรองพื้นดิน CSF (เปิด CloudCompare อีกหนึ่งตัว)",
     "rockfall.flip_normals": "กลับทิศเวกเตอร์ตั้งฉาก (ถ้าเวกเตอร์ตั้งฉากของเมชพื้นชี้เข้าไปในหิน)",
+    "rockfall.rn_scaling": "ลดค่าสัมประสิทธิ์การคืนตัวแนวตั้งฉาก Rn เมื่อกระแทกเร็ว (Rockyfor3D)",
     "rockfall.csf_resolution": "ความละเอียดผ้า (ม.)",
     "rockfall.csf_threshold": "เกณฑ์ชั้น (ม.)",
     "rockfall.csf_iterations": "จำนวนรอบ",

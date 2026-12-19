@@ -819,6 +819,7 @@
     "rockfall.ground": "Zemin",
     "rockfall.csf": "CSF zemin filtresi (ikinci bir CloudCompare başlatır)",
     "rockfall.flip_normals": "Normalleri ters çevir (zemin ağının normalleri kayanın içine doğru bakıyorsa)",
+    "rockfall.rn_scaling": "Hızlı çarpmalarda normal geri sıçrama katsayısı Rn'yi düşür (Rockyfor3D)",
     "rockfall.csf_resolution": "Kumaş çözünürlüğü (m)",
     "rockfall.csf_threshold": "Sınıf eşiği (m)",
     "rockfall.csf_iterations": "Yineleme",

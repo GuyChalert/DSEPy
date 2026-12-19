@@ -821,6 +821,7 @@
     "rockfall.ground": "Ground",
     "rockfall.csf": "CSF ground filter (runs a second CloudCompare)",
     "rockfall.flip_normals": "Reverse the normals (if the ground mesh normals point into the rock)",
+    "rockfall.rn_scaling": "Lower the normal restitution Rn at fast impacts (Rockyfor3D)",
     "rockfall.csf_resolution": "Cloth resolution (m)",
     "rockfall.csf_threshold": "Class threshold (m)",
     "rockfall.csf_iterations": "Iterations",

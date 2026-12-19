@@ -819,6 +819,7 @@
     "rockfall.ground": "Рельеф",
     "rockfall.csf": "Фильтр земли CSF (запускает второй CloudCompare)",
     "rockfall.flip_normals": "Обратить нормали (если нормали сетки рельефа направлены внутрь породы)",
+    "rockfall.rn_scaling": "Снижать нормальный коэффициент восстановления Rn при быстрых ударах (Rockyfor3D)",
     "rockfall.csf_resolution": "Разрешение ткани (м)",
     "rockfall.csf_threshold": "Порог класса (м)",
     "rockfall.csf_iterations": "Итерации",

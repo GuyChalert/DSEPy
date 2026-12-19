@@ -819,6 +819,7 @@
     "rockfall.ground": "भूमि",
     "rockfall.csf": "CSF भूमि फ़िल्टर (दूसरा CloudCompare चलाता है)",
     "rockfall.flip_normals": "नॉर्मल उलटें (यदि ज़मीन मेश के नॉर्मल चट्टान के अंदर की ओर हों)",
+    "rockfall.rn_scaling": "तेज़ टक्करों पर सामान्य प्रत्यावस्थान Rn घटाएँ (Rockyfor3D)",
     "rockfall.csf_resolution": "कपड़े का रिज़ॉल्यूशन (m)",
     "rockfall.csf_threshold": "वर्ग सीमा (m)",
     "rockfall.csf_iterations": "पुनरावृत्तियाँ",
