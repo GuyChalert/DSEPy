@@ -961,6 +961,8 @@
     "support.s_max": "Шаг макс (м)",
     "support.fs_bond": "Коэффициент запаса сцепления",
     "support.l_bond_min": "Длина сцепления мин (м)",
+    "support.free_min": "Свободная длина мин (м)",
+    "support.free_margin": "Свободная длина за задней трещиной (м)",
     "support.hole_factor": "Диаметр скважины / стержня",
     "support.tau": "Прочность сцепления (кПа)",
     "support.diameter": "Фиксированный диаметр (мм)",

@@ -961,6 +961,8 @@
     "support.s_max": "Jako maks (m)",
     "support.fs_bond": "Tartunnan varmuuskerroin",
     "support.l_bond_min": "Tartuntapituus min (m)",
+    "support.free_min": "Vapaa pituus min (m)",
+    "support.free_margin": "Vapaa pituus takaraon jälkeen (m)",
     "support.hole_factor": "Reiän / sauvan halkaisija",
     "support.tau": "Tartuntalujuus (kPa)",
     "support.diameter": "Kiinteä halkaisija (mm)",

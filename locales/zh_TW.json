@@ -961,6 +961,8 @@
     "support.s_max": "間距最大值 (m)",
     "support.fs_bond": "握裹安全係數",
     "support.l_bond_min": "握裹長度最小值 (m)",
+    "support.free_min": "自由段長度最小值 (m)",
+    "support.free_margin": "後緣結構面以外自由段長度 (m)",
     "support.hole_factor": "鑽孔 / 桿體直徑",
     "support.tau": "握裹強度 (kPa)",
     "support.diameter": "固定直徑 (mm)",

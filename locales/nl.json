@@ -961,6 +961,8 @@
     "support.s_max": "Hart-op-hartafstand max (m)",
     "support.fs_bond": "Veiligheidsfactor hechting",
     "support.l_bond_min": "Hechtlengte min (m)",
+    "support.free_min": "Vrije lengte min (m)",
+    "support.free_margin": "Vrije lengte voorbij achterste voeg (m)",
     "support.hole_factor": "Boorgat- / staafdiameter",
     "support.tau": "Hechtsterkte (kPa)",
     "support.diameter": "Vaste diameter (mm)",

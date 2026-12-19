@@ -29,7 +29,8 @@ def run():
 def test_parse_params_defaults_and_errors():
     """Defaults round-trip to BOLT_DEFAULTS (tau of sandstone 100 psi = 689.5 kPa, entry rounded to 1 kPa)."""
     p = gs.parse_params(gs.DEFAULTS)
-    for k in ("load_factor", "plunge_min", "plunge_max", "s_min", "s_max", "fs_bond", "hole_factor", "rock"):
+    for k in ("load_factor", "plunge_min", "plunge_max", "s_min", "s_max", "fs_bond", "hole_factor", "rock",
+              "free_min", "free_margin"):
         assert p["bolt"][k] == bd.BOLT_DEFAULTS[k]
     assert p["bolt"]["l_bond_min"] == pytest.approx(bd.BOLT_DEFAULTS["l_bond_min"], abs=1e-3)
     assert p["bolt"]["bond_table"]["sandstone"] == pytest.approx(689.5, abs=0.5)
@@ -38,7 +39,8 @@ def test_parse_params_defaults_and_errors():
     assert (p["goal"], p["diameter_mm"], p["type_text"], p["bolt"]["bond_table"]["sandstone"]) == (
         "length", 32.0, "R32N", 1000.5)
     for key, bad in (("load_factor", "0"), ("load_factor", "1.2"), ("plunge_max", "-10"), ("s_max", "0.5"),
-                     ("tau", "0"), ("fs_bond", "x"), ("diameter", "-3")):
+                     ("tau", "0"), ("fs_bond", "x"), ("diameter", "-3"), ("free_min", "-0.1"),
+                     ("free_margin", "x")):
         with pytest.raises(ValueError) as e:
             gs.parse_params(dict(gs.DEFAULTS, **{key: bad}))
         assert e.value.args[0] == key
@@ -104,6 +106,8 @@ def test_volume_and_bolt_rows(run):
         assert np.allclose([x["head_x"], x["head_y"], x["head_z"]], h)
         assert math.dist((x["head_x"], x["head_y"], x["head_z"]), (x["end_x"], x["end_y"], x["end_z"])) == \
             pytest.approx(L, rel=1e-12)
+        assert x["free_length_m"] + x["bond_length_m"] == pytest.approx(L, rel=1e-12)
+    assert v[0]["free_min_m"] == 0.5 and v[0]["free_margin_m"] == 0.5
     empty = se.volume_rows({0: []}, [row])
     assert empty[0]["n"] == 0 and gs.volume_values(empty[0])[3] == 0 and se.bolt_rows({0: []}) == []
 

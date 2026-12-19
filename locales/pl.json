@@ -961,6 +961,8 @@
     "support.s_max": "Rozstaw maks (m)",
     "support.fs_bond": "Współczynnik bezpieczeństwa przyczepności",
     "support.l_bond_min": "Długość zakotwienia min (m)",
+    "support.free_min": "Długość wolna min (m)",
+    "support.free_margin": "Długość wolna za tylną nieciągłością (m)",
     "support.hole_factor": "Średnica otworu / pręta",
     "support.tau": "Wytrzymałość przyczepności (kPa)",
     "support.diameter": "Stała średnica (mm)",

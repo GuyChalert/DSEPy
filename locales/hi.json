@@ -961,6 +961,8 @@
     "support.s_max": "अंतराल अधिकतम (m)",
     "support.fs_bond": "बंध सुरक्षा गुणांक",
     "support.l_bond_min": "बंध लंबाई न्यूनतम (m)",
+    "support.free_min": "मुक्त लंबाई न्यूनतम (m)",
+    "support.free_margin": "पिछले जोड़ के पार मुक्त लंबाई (m)",
     "support.hole_factor": "छिद्र / छड़ व्यास",
     "support.tau": "बंध सामर्थ्य (kPa)",
     "support.diameter": "स्थिर व्यास (mm)",

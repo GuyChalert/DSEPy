@@ -52,8 +52,24 @@ def test_planar_bolts_reach_target(planar):
         assert o["lock_off_kN"] <= o["design_load_kN"] and o["lock_off_kN"] * o["n"] == pytest.approx(hand, rel=1e-6)
         u = le.line_vector(o["trend"], o["plunge"])
         assert le.factor_of_safety(blk, A + o["n"] * o["lock_off_kN"] * u, PROPS)["FS"] == pytest.approx(F, rel=1e-6)
-        exits = o["heads"] + (o["lengths"] - o["bond_length_m"])[:, None] * u
+        exits = o["heads"] + (o["lengths"] - o["bond_length_m"] - o["free_margin_m"])[:, None] * u
         assert np.allclose(exits @ n_base, 0.0, atol=1e-9)  # base joint plane through the origin
+
+
+def test_free_length_min_and_margin(planar):
+    """Tasks 1e / 1f (user 2026-12-18): free length = max(free_min, distance to the rear joint face + free_margin),
+    total = free + bond, so the grout starts free_margin past the joint (1e-9 m). Both 0 gives the s84 bolts; a large
+    free_min governs over the joint distance."""
+    blk, row, cat = planar
+    kw = dict(diameter_mm=32, type_text="threadbar 500/550")
+    s84 = bd.design_block(blk, row, PROPS, cat, bolt=dict(free_min=0.0, free_margin=0.0), **kw)[0]
+    through = s84["lengths"] - s84["bond_length_m"]
+    o = bd.design_block(blk, row, PROPS, cat, **kw)[0]
+    assert o["free_min_m"] == 0.5 and o["free_margin_m"] == 0.5 and o["n"] == s84["n"]
+    assert np.allclose(o["free_lengths"], np.maximum(0.5, through + 0.5), atol=1e-9)
+    assert np.allclose(o["lengths"], o["free_lengths"] + o["bond_length_m"], atol=1e-9)
+    big = bd.design_block(blk, row, PROPS, cat, bolt=dict(free_min=through.max() + 2.0, free_margin=0.0), **kw)[0]
+    assert np.allclose(big["free_lengths"], through.max() + 2.0, atol=1e-9)
 
 
 def test_unclamped_direction_is_required_force(planar):

@@ -59,6 +59,10 @@ the E5 functions (`loads`, `water_forces`, `seismic_vector`) and checked against
    rock anchors" tech sheet 2023, p. 2 table and notes 1, 5, 9, values from PTI + FHWA). d_hole = 2 x bar
    diameter (own choice). All to confirm **U172** (Littlejohn & Bruce 1975 / BS 8081 / FHWA-IF-99-015 Table 6
    not reachable this session: FHWA and ROSAP returned 403).
+   **s85 (tasks 1e / 1f, user 2026-12-18):** L = L_free + L_bond with
+   L_free = max(free_min, distance head -> rear joint face + free_margin), so the grout never starts inside the
+   block and the bond lies at least free_margin into the rock mass behind it. Defaults free_min 0.5 m and
+   free_margin 0.5 m are the user's values (no published source); both may be set to 0 (both 0 = s84 lengths).
 6. **Choice.** Every catalogue row with a yield (filtered by a fixed diameter and/or type text if asked) is
    designed; options sorted by: fits, then least cost (priced rows first), then least total length.
    Goal "length" sorts by total length only.

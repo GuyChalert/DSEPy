@@ -961,6 +961,8 @@
     "support.s_max": "Espaciamiento máx (m)",
     "support.fs_bond": "Factor de seguridad de adherencia",
     "support.l_bond_min": "Longitud de adherencia mín (m)",
+    "support.free_min": "Longitud libre mín (m)",
+    "support.free_margin": "Longitud libre tras la junta posterior (m)",
     "support.hole_factor": "Diámetro del barreno / barra",
     "support.tau": "Resistencia de adherencia (kPa)",
     "support.diameter": "Diámetro fijo (mm)",

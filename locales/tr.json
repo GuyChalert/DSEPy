@@ -961,6 +961,8 @@
     "support.s_max": "Aralık maks (m)",
     "support.fs_bond": "Aderans güvenlik faktörü",
     "support.l_bond_min": "Aderans boyu min (m)",
+    "support.free_min": "Serbest boy min (m)",
+    "support.free_margin": "Arka süreksizlik ötesi serbest boy (m)",
     "support.hole_factor": "Delik / çubuk çapı",
     "support.tau": "Aderans dayanımı (kPa)",
     "support.diameter": "Sabit çap (mm)",

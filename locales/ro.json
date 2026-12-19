@@ -961,6 +961,8 @@
     "support.s_max": "Distanță max (m)",
     "support.fs_bond": "Factor de siguranță la aderență",
     "support.l_bond_min": "Lungime de aderență min (m)",
+    "support.free_min": "Lungime liberă min (m)",
+    "support.free_margin": "Lungime liberă după rostul din spate (m)",
     "support.hole_factor": "Diametrul găurii / barei",
     "support.tau": "Rezistența de aderență (kPa)",
     "support.diameter": "Diametru fix (mm)",

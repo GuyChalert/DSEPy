@@ -961,6 +961,8 @@
     "support.s_max": "التباعد الأقصى (m)",
     "support.fs_bond": "معامل أمان الترابط",
     "support.l_bond_min": "طول الترابط الأدنى (m)",
+    "support.free_min": "الطول الحر الأدنى (m)",
+    "support.free_margin": "الطول الحر بعد الفاصل الخلفي (m)",
     "support.hole_factor": "قطر الثقب / القضيب",
     "support.tau": "مقاومة الترابط (kPa)",
     "support.diameter": "قطر ثابت (mm)",

@@ -961,6 +961,8 @@
     "support.s_max": "Avstand maks (m)",
     "support.fs_bond": "Sikkerhetsfaktor for heft",
     "support.l_bond_min": "Heftlengde min (m)",
+    "support.free_min": "Fri lengde min (m)",
+    "support.free_margin": "Fri lengde forbi bakre sprekk (m)",
     "support.hole_factor": "Hull- / stangdiameter",
     "support.tau": "Hefteevne (kPa)",
     "support.diameter": "Fast diameter (mm)",

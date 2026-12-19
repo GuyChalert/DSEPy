@@ -961,6 +961,8 @@
     "support.s_max": "Interasse max (m)",
     "support.fs_bond": "Fattore di sicurezza dell'aderenza",
     "support.l_bond_min": "Lunghezza di aderenza min (m)",
+    "support.free_min": "Lunghezza libera min (m)",
+    "support.free_margin": "Lunghezza libera oltre il giunto posteriore (m)",
     "support.hole_factor": "Diametro foro / barra",
     "support.tau": "Resistenza di aderenza (kPa)",
     "support.diameter": "Diametro fisso (mm)",

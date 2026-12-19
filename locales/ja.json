@@ -961,6 +961,8 @@
     "support.s_max": "間隔最大 (m)",
     "support.fs_bond": "定着の安全率",
     "support.l_bond_min": "定着長最小 (m)",
+    "support.free_min": "自由長最小 (m)",
+    "support.free_margin": "背面節理からの自由長 (m)",
     "support.hole_factor": "孔径 / 鉄筋径",
     "support.tau": "定着強度 (kPa)",
     "support.diameter": "固定直径 (mm)",

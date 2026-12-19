@@ -961,6 +961,8 @@
     "support.s_max": "간격 최대 (m)",
     "support.fs_bond": "정착 안전율",
     "support.l_bond_min": "정착 길이 최소 (m)",
+    "support.free_min": "자유장 최소 (m)",
+    "support.free_margin": "후면 절리 이후 자유장 (m)",
     "support.hole_factor": "천공 / 철근 직경",
     "support.tau": "정착 강도 (kPa)",
     "support.diameter": "고정 직경 (mm)",

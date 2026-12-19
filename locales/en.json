@@ -961,6 +961,8 @@
     "support.s_max": "Spacing max (m)",
     "support.fs_bond": "Bond safety factor",
     "support.l_bond_min": "Bond length min (m)",
+    "support.free_min": "Free length min (m)",
+    "support.free_margin": "Free length past rear joint (m)",
     "support.hole_factor": "Hole / bar diameter",
     "support.tau": "Bond strength (kPa)",
     "support.diameter": "Fixed diameter (mm)",

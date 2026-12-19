@@ -961,6 +961,8 @@
     "support.s_max": "ระยะห่างสูงสุด (m)",
     "support.fs_bond": "ตัวคูณความปลอดภัยของแรงยึดเหนี่ยว",
     "support.l_bond_min": "ความยาวยึดเหนี่ยวต่ำสุด (m)",
+    "support.free_min": "ความยาวอิสระต่ำสุด (m)",
+    "support.free_margin": "ความยาวอิสระเลยรอยแตกด้านหลัง (m)",
     "support.hole_factor": "เส้นผ่านศูนย์กลางหลุม / เหล็กเส้น",
     "support.tau": "กำลังยึดเหนี่ยว (kPa)",
     "support.diameter": "เส้นผ่านศูนย์กลางคงที่ (mm)",

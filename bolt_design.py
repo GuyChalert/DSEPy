@@ -35,6 +35,10 @@ BOLT_DEFAULTS = dict(
     hole_factor=2.0,  # d_hole = 2 x bar diameter. Own choice, U172
     load_factor=bc.LOAD_FACTOR,  # P_d = 0.7 x yield, U31 / U171
     bond_for="bar",  # "bar": bond for the bar's design load P_d; "force": for the lock-off t_req / n (user s80)
+    # free (not grouted) length from the collar = max(free_min, distance to the rear joint face + free_margin):
+    # the grout never starts inside the block. 0.5 m: user values 2026-12-18 (tasks 1e / 1f), no published source.
+    free_min=0.5,  # m, user minimum free length (0 allowed)
+    free_margin=0.5,  # m, bond starts at least this far past the rear joint face (0 allowed: today's s84 behaviour)
 )
 
 
@@ -192,7 +196,8 @@ def design_option(block, row, fs_of, cat_row, bolt):
     opt = dict(type=cat_row["type"], maker=cat_row["maker"], diameter_mm=cat_row["diameter_mm"], design_load_kN=Pd,
                trend=trend, plunge=plunge, t_required_kN=t_req, n=0, lock_off_kN=math.nan, FS_before=row["FS"], FS_after=math.nan,
                spacing_m=math.nan, heads=np.zeros((0, 3)), ends=np.zeros((0, 3)), lengths=np.zeros(0),
-               bond_length_m=L_b, total_length_m=math.nan, cost_eur=math.nan,
+               bond_length_m=L_b, free_min_m=bolt["free_min"], free_margin_m=bolt["free_margin"],
+               free_lengths=np.zeros(0), total_length_m=math.nan, cost_eur=math.nan,
                price_status=cat_row.get("price_status", "none"), price_source=cat_row.get("source_url", ""),
                price_date=cat_row.get("date", ""), ok=False, note="")
     if not n_force:
@@ -221,11 +226,12 @@ def design_option(block, row, fs_of, cat_row, bolt):
     if bolt.get("bond_for") == "force":  # user s80: bond sized for the force each bolt carries, still x FS_b
         L_b = bond_length(t_req / n, bolt["hole_factor"] * cat_row["diameter_mm"] / 1000.0, tau, bolt["fs_bond"],
                           bolt["l_bond_min"])
-    lengths = through + L_b
+    free_lengths = np.maximum(bolt["free_min"], through + bolt["free_margin"])
+    lengths = free_lengths + L_b
     total = float(lengths.sum())
     # lock-off t_req / n per bolt (<= P_d), not P_d: a larger active force can push the block up-dip and lower FS
     opt.update(n=n, lock_off_kN=t_req / n, bond_length_m=L_b, FS_after=float(fs_of(t_req * u)), spacing_m=float(s), heads=heads,
-               ends=heads + lengths[:, None] * u, lengths=lengths, total_length_m=total,
+               ends=heads + lengths[:, None] * u, lengths=lengths, free_lengths=free_lengths, total_length_m=total,
                cost_eur=total * cat_row["unit_price_per_m"], ok=True)
     return opt
 

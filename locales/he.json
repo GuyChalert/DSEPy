@@ -961,6 +961,8 @@
     "support.s_max": "מרווח מקסימלי (m)",
     "support.fs_bond": "מקדם ביטחון להדבקה",
     "support.l_bond_min": "אורך הדבקה מינימלי (m)",
+    "support.free_min": "אורך חופשי מינימלי (m)",
+    "support.free_margin": "אורך חופשי מעבר לסדק האחורי (m)",
     "support.hole_factor": "קוטר חור / מוט",
     "support.tau": "חוזק הדבקה (kPa)",
     "support.diameter": "קוטר קבוע (mm)",

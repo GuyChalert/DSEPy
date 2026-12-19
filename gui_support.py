@@ -32,12 +32,13 @@ DEFAULTS = dict(load_factor=repr(_B["load_factor"]), plunge_min=repr(_B["plunge_
                 plunge_max=repr(_B["plunge_max"]), s_min=repr(_B["s_min"]), s_max=repr(_B["s_max"]),
                 fs_bond=repr(_B["fs_bond"]), l_bond_min=f"{_B['l_bond_min']:.3f}", hole_factor=repr(_B["hole_factor"]),
                 rock=_B["rock"], tau=f"{bd.BOND_ULT_KPA[_B['rock']]:.0f}", goal="cost", diameter="", type_text="",
-                bond_for=_B["bond_for"])
+                bond_for=_B["bond_for"], free_min=repr(_B["free_min"]), free_margin=repr(_B["free_margin"]))
 ENTRIES = (("load_factor", "support.load_factor"), ("plunge_min", "support.plunge_min"),
            ("plunge_max", "support.plunge_max"), ("s_min", "support.s_min"), ("s_max", "support.s_max"),
            ("fs_bond", "support.fs_bond"), ("l_bond_min", "support.l_bond_min"),
            ("hole_factor", "support.hole_factor"), ("tau", "support.tau"), ("diameter", "support.diameter"),
-           ("type_text", "support.type_text"))
+           ("type_text", "support.type_text"), ("free_min", "support.free_min"),
+           ("free_margin", "support.free_margin"))
 LABELS = dict(ENTRIES, price="support.price")
 CAT_COLUMNS = ("type", "maker", "diameter", "yield", "price", "price_status")
 RESULT_COLUMNS = ("id", "status", "fs", "n", "bar", "angle", "length", "cost", "warning")
@@ -59,13 +60,14 @@ def _number(raw, key, lo, hi=None, strict_lo=False, blank=False):
 def parse_params(raw):
     """Tk values (keys of DEFAULTS) -> dict(bolt (bolt_design BOLT_DEFAULTS keys), goal, diameter_mm, type_text);
     ValueError(key) on a bad field. load factor in (0, 1] (U31/U171), plunges -90..90 with min <= max,
-    0 < s_min <= s_max, FS_b >= 1, bond tau > 0 kPa (one value for the chosen rock, U172)."""
+    0 < s_min <= s_max, FS_b >= 1, free length min and margin >= 0 m (tasks 1e / 1f), bond tau > 0 kPa (one value for the chosen rock, U172)."""
     bolt = dict(load_factor=_number(raw, "load_factor", 0, 1, strict_lo=True),
                 plunge_min=_number(raw, "plunge_min", -90, 90), plunge_max=_number(raw, "plunge_max", -90, 90),
                 s_min=_number(raw, "s_min", 0, strict_lo=True), s_max=_number(raw, "s_max", 0, strict_lo=True),
                 fs_bond=_number(raw, "fs_bond", 1), l_bond_min=_number(raw, "l_bond_min", 0),
                 hole_factor=_number(raw, "hole_factor", 1), rock=raw.get("rock") or _B["rock"],
-                bond_for="force" if raw.get("bond_for") == "force" else "bar")
+                bond_for="force" if raw.get("bond_for") == "force" else "bar",
+                free_min=_number(raw, "free_min", 0), free_margin=_number(raw, "free_margin", 0))
     if bolt["plunge_max"] < bolt["plunge_min"]:
         raise ValueError("plunge_max")
     if bolt["s_max"] < bolt["s_min"]:

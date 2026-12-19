@@ -961,6 +961,8 @@
     "support.s_max": "Espaçamento máx (m)",
     "support.fs_bond": "Fator de segurança da aderência",
     "support.l_bond_min": "Comprimento de aderência mín (m)",
+    "support.free_min": "Comprimento livre mín (m)",
+    "support.free_margin": "Comprimento livre além da junta traseira (m)",
     "support.hole_factor": "Diâmetro do furo / barra",
     "support.tau": "Resistência de aderência (kPa)",
     "support.diameter": "Diâmetro fixo (mm)",

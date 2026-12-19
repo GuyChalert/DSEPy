@@ -961,6 +961,8 @@
     "support.s_max": "Espaiat màx (m)",
     "support.fs_bond": "Factor de seguretat d'adherència",
     "support.l_bond_min": "Longitud d'adherència mín (m)",
+    "support.free_min": "Longitud lliure mín (m)",
+    "support.free_margin": "Longitud lliure després de la junta posterior (m)",
     "support.hole_factor": "Diàmetre del forat / barra",
     "support.tau": "Resistència d'adherència (kPa)",
     "support.diameter": "Diàmetre fix (mm)",

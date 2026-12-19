@@ -11,9 +11,11 @@ import os
 import numpy as np
 
 VOLUME_COLUMNS = ("id", "status", "FS_before", "FS_after", "n", "type", "maker", "diameter_mm", "design_load_kN",
-                  "trend", "plunge", "t_required_kN", "lock_off_kN", "spacing_m", "bond_length_m", "total_length_m",
+                  "trend", "plunge", "t_required_kN", "lock_off_kN", "spacing_m", "bond_length_m", "free_min_m",
+                  "free_margin_m", "total_length_m",
                   "cost_eur", "price_status", "price_source", "price_date", "note")
-BOLT_COLUMNS = ("id", "bolt", "head_x", "head_y", "head_z", "end_x", "end_y", "end_z", "length_m", "trend", "plunge",
+BOLT_COLUMNS = ("id", "bolt", "head_x", "head_y", "head_z", "end_x", "end_y", "end_z", "length_m", "free_length_m",
+                "bond_length_m", "trend", "plunge",
                 "type", "maker", "diameter_mm", "lock_off_kN")
 
 
@@ -41,10 +43,10 @@ def bolt_rows(results):
     for bid, o in best(results).items():
         if o is None or not o["ok"]:
             continue
-        for k, (h, e, L) in enumerate(zip(o["heads"], o["ends"], o["lengths"]), 1):
+        for k, (h, e, L, Lf) in enumerate(zip(o["heads"], o["ends"], o["lengths"], o["free_lengths"]), 1):
             out.append(dict(id=bid, bolt=k, head_x=h[0], head_y=h[1], head_z=h[2], end_x=e[0], end_y=e[1],
-                            end_z=e[2], length_m=L, **{c: o[c] for c in ("trend", "plunge", "type", "maker",
-                                                                          "diameter_mm", "lock_off_kN")}))
+                            end_z=e[2], length_m=L, free_length_m=Lf, **{c: o[c] for c in (
+                                "bond_length_m", "trend", "plunge", "type", "maker", "diameter_mm", "lock_off_kN")}))
     return out
 
 

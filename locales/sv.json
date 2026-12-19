@@ -961,6 +961,8 @@
     "support.s_max": "Avstånd max (m)",
     "support.fs_bond": "Säkerhetsfaktor för vidhäftning",
     "support.l_bond_min": "Vidhäftningslängd min (m)",
+    "support.free_min": "Fri längd min (m)",
+    "support.free_margin": "Fri längd bortom bakre spricka (m)",
     "support.hole_factor": "Håls- / stångdiameter",
     "support.tau": "Vidhäftningshållfasthet (kPa)",
     "support.diameter": "Fast diameter (mm)",

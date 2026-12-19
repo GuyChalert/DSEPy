@@ -961,6 +961,8 @@
     "support.s_max": "间距最大值 (m)",
     "support.fs_bond": "粘结安全系数",
     "support.l_bond_min": "粘结长度最小值 (m)",
+    "support.free_min": "自由段长度最小值 (m)",
+    "support.free_margin": "后缘结构面以外自由段长度 (m)",
     "support.hole_factor": "钻孔 / 杆体直径",
     "support.tau": "粘结强度 (kPa)",
     "support.diameter": "固定直径 (mm)",

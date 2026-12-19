@@ -961,6 +961,8 @@
     "support.s_max": "Espacement max (m)",
     "support.fs_bond": "Facteur de sécurité du scellement",
     "support.l_bond_min": "Longueur de scellement min (m)",
+    "support.free_min": "Longueur libre min (m)",
+    "support.free_margin": "Longueur libre au-delà du joint arrière (m)",
     "support.hole_factor": "Diamètre du trou / de la barre",
     "support.tau": "Résistance d'adhérence (kPa)",
     "support.diameter": "Diamètre fixe (mm)",

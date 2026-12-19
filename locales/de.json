@@ -961,6 +961,8 @@
     "support.s_max": "Abstand max (m)",
     "support.fs_bond": "Sicherheitsfaktor Verbund",
     "support.l_bond_min": "Verbundlänge min (m)",
+    "support.free_min": "Freie Länge min (m)",
+    "support.free_margin": "Freie Länge hinter der Rückkluft (m)",
     "support.hole_factor": "Bohrloch- / Stabdurchmesser",
     "support.tau": "Verbundfestigkeit (kPa)",
     "support.diameter": "Fester Durchmesser (mm)",

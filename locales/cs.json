@@ -961,6 +961,8 @@
     "support.s_max": "Rozteč max (m)",
     "support.fs_bond": "Součinitel bezpečnosti soudržnosti",
     "support.l_bond_min": "Délka soudržnosti min (m)",
+    "support.free_min": "Volná délka min (m)",
+    "support.free_margin": "Volná délka za zadní puklinou (m)",
     "support.hole_factor": "Průměr vrtu / tyče",
     "support.tau": "Pevnost soudržnosti (kPa)",
     "support.diameter": "Pevný průměr (mm)",
