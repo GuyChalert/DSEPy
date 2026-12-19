@@ -261,6 +261,9 @@ CloudCompare → agent walk → docs.
 - **U210**: the expansion shell anchored length becomes a Support field (default 0.3 m).
 - **Limit state**: also re-check the E5-stable removable blocks with the factored strengths; those failing FS_d get bolts (built s90).
 - **1d front view**: camera along the block's main free-face normal, looking into the slope, ground transparent.
+- **1d characteristics** (all four groups): geometry (id, volume, weight, sets / facets that cut it, free-face area, height), kinematics + key-block class (mechanism, removable), stability (FS sliding / toppling, governing mode, water / seismic case, required force and direction), support + rockfall (bolts n / bar / length / cost; runout / energy when the block was a rockfall source).
+- **1h zones**: drawn as polygons (CloudCompare polylines named after the zone). Properties per zone: unit weight, bolt grout-rock bond, rockfall rebound, and joint strength 'per geological zone and/or per joint set' (user words). Open **U211**: when a face has both a zone strength and a set strength, which wins (proposal: facet > set-in-zone > zone > set > global)?
+- **Order**: after 1l-J3 and 1d, next package = 1i rockfall ground zones.
 
 ### Answers (user 2026-12-19, s89: bolt slice B-a, dev/DESIGN_E7.md §3.7)
 - **DA2** (EN 1997-1): DA2* on the effects: driving x 1.35, resistance / gamma_R;e 1.1 (Table A.14 R2 = 1.1, read in the JRC 2013 EC7 worked examples Table 3.2.2 p. 20), so FS_d = 1.485 on the unfactored block.
