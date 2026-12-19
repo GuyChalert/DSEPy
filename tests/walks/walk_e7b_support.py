@@ -4,7 +4,8 @@
 
 Steps 1-3 on the synthetic slope as walk_e1 (start_clustered); Tools > Kinematics, Enter on Run, then the
 Stability section's Compute FS (as walk_e5d); then Tools > Support, Enter on Design (default settings, shipped +
-user catalogue), waits for the "Support:" log line. PASS needs at least one block with bolts.
+user catalogue), waits for the "Support:" log line; then the 'Limit state' radio and Design again (s90, 1l-B
+fields). PASS needs at least one block with bolts in the first run and no failure in the second.
 Screenshots (Support window with catalogue and results, CloudCompare with the "Support - <cloud>" group):
 %LOCALAPPDATA%/claude-dsepy-chain/shots/<name, default s72>/.
 Price entry, quote request window and CSV / DXF export (file dialogs): human steps in W-release.
@@ -51,6 +52,15 @@ def main(name="s72"):
         print("results:", walk.shot(sup, "support_results"))
         print("CloudCompare:", walk.shot(walk.main, "support_bolts_db_tree"))
         assert "with bolts" in line and " 0 with bolts" not in line, line
+        # s90 (1l-B B-b): limit state with the default preset fields (EN 1997-1 DA1-C2), second Design
+        start = LOG.stat().st_size
+        cc_walk.tk_button(walk, "Support", "Limit state (partial factors)")
+        cc_walk.tk_button(walk, "Support", "Design")
+        line = wait_log(start, ("Support:", "Support failed"), timeout=600)
+        print("limit state log:", line)
+        time.sleep(2)
+        print("limit state:", walk.shot(cc_walk.wait_window(r"^Support$"), "support_limit_state"))
+        assert "Support failed" not in line, line
         print(f"PASS: {line}")
         return 0
     except Exception:

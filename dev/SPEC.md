@@ -256,6 +256,12 @@ CloudCompare → agent walk → docs.
 
 ## 5. Open questions (answer in an interactive session; they also go to the chain's `questions.md`)
 
+### Answers (user 2026-12-19, s90: bolt slice B-b, dev/DESIGN_E7.md §3.8)
+- **U209** confirmed: load share 'equal' by default ('sum' stays a choice).
+- **U210**: the expansion shell anchored length becomes a Support field (default 0.3 m).
+- **Limit state**: also re-check the E5-stable removable blocks with the factored strengths; those failing FS_d get bolts (built s90).
+- **1d front view**: camera along the block's main free-face normal, looking into the slope, ground transparent.
+
 ### Answers (user 2026-12-19, s89: bolt slice B-a, dev/DESIGN_E7.md §3.7)
 - **DA2** (EN 1997-1): DA2* on the effects: driving x 1.35, resistance / gamma_R;e 1.1 (Table A.14 R2 = 1.1, read in the JRC 2013 EC7 worked examples Table 3.2.2 p. 20), so FS_d = 1.485 on the unfactored block.
 - **Water and seismic** loads in limit-state mode: factor 1.0 (water permanent, seismic accidental).

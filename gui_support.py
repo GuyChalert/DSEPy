@@ -32,16 +32,29 @@ DEFAULTS = dict(load_factor=repr(_B["load_factor"]), plunge_min=repr(_B["plunge_
                 plunge_max=repr(_B["plunge_max"]), s_min=repr(_B["s_min"]), s_max=repr(_B["s_max"]),
                 fs_bond=repr(_B["fs_bond"]), l_bond_min=f"{_B['l_bond_min']:.3f}", hole_factor=repr(_B["hole_factor"]),
                 rock=_B["rock"], tau=f"{bd.BOND_ULT_KPA[_B['rock']]:.0f}", goal="cost", diameter="", type_text="",
-                bond_for=_B["bond_for"], free_min=repr(_B["free_min"]), free_margin=repr(_B["free_margin"]))
+                bond_for=_B["bond_for"], free_min=repr(_B["free_min"]), free_margin=repr(_B["free_margin"]),
+                shell_length=repr(_B["shell_length"]),
+                # 1l-B (dev/DESIGN_E7.md 3): mode, load share, grout, temporary, method + preset fields, grout table
+                mode=_B["mode"], share=_B["share"], grout_free="1" if _B["grout_free"] else "0",
+                temporary="1" if _B["temporary"] else "0", method=_B["method"], preset=_B["preset"], profiles="1",
+                **{k: repr(_B[k]) for k in ("gamma_tanphi", "gamma_c", "fs_d", "gamma_a", "xi", "gamma_s")},
+                tau_gb_cement=f"{bd.GROUT['cement']['tau_gb_kpa']:g}",
+                tau_gb_threadbar=f"{bd.GROUT['cement']['tau_gb_threadbar_kpa']:g}",
+                tau_gb_resin=f"{bd.GROUT['resin']['tau_gb_kpa']:g}")
 ENTRIES = (("load_factor", "support.load_factor"), ("plunge_min", "support.plunge_min"),
            ("plunge_max", "support.plunge_max"), ("s_min", "support.s_min"), ("s_max", "support.s_max"),
            ("fs_bond", "support.fs_bond"), ("l_bond_min", "support.l_bond_min"),
            ("hole_factor", "support.hole_factor"), ("tau", "support.tau"), ("diameter", "support.diameter"),
            ("type_text", "support.type_text"), ("free_min", "support.free_min"),
-           ("free_margin", "support.free_margin"))
-LABELS = dict(ENTRIES, price="support.price")
+           ("free_margin", "support.free_margin"), ("shell_length", "support.shell_length"))
+LS_ENTRIES = (("gamma_tanphi", "support.gamma_tanphi"), ("gamma_c", "support.gamma_c"), ("fs_d", "support.fs_d"),
+              ("gamma_a", "support.gamma_a"), ("xi", "support.xi"), ("gamma_s", "support.gamma_s"))
+GROUT_ENTRIES = (("tau_gb_cement", "support.tau_gb_cement"), ("tau_gb_threadbar", "support.tau_gb_threadbar"),
+                 ("tau_gb_resin", "support.tau_gb_resin"))
+LABELS = dict(ENTRIES + LS_ENTRIES + GROUT_ENTRIES, price="support.price", profiles="support.profiles",
+              preset="support.preset")
 CAT_COLUMNS = ("type", "maker", "diameter", "yield", "price", "price_status")
-RESULT_COLUMNS = ("id", "status", "fs", "n", "bar", "angle", "length", "cost", "warning")
+RESULT_COLUMNS = ("id", "status", "fs", "n", "mode", "bar", "angle", "length", "cost", "warning")
 
 
 def _number(raw, key, lo, hi=None, strict_lo=False, blank=False):
@@ -67,24 +80,51 @@ def parse_params(raw):
                 fs_bond=_number(raw, "fs_bond", 1), l_bond_min=_number(raw, "l_bond_min", 0),
                 hole_factor=_number(raw, "hole_factor", 1), rock=raw.get("rock") or _B["rock"],
                 bond_for="force" if raw.get("bond_for") == "force" else "bar",
-                free_min=_number(raw, "free_min", 0), free_margin=_number(raw, "free_margin", 0))
+                free_min=_number(raw, "free_min", 0), free_margin=_number(raw, "free_margin", 0),
+                shell_length=_number(raw, "shell_length", 0, strict_lo=True))  # U210: user field, default 0.3 m
     if bolt["plunge_max"] < bolt["plunge_min"]:
         raise ValueError("plunge_max")
     if bolt["s_max"] < bolt["s_min"]:
         raise ValueError("s_max")
     bolt["bond_table"] = dict(bd.BOND_ULT_KPA, **{bolt["rock"]: _number(raw, "tau", 0, strict_lo=True)})
+    # 1l-B: partial factors >= 1 (a factor under 1 would raise a resistance), design FS > 0, grout bond > 0 kPa
+    bolt.update(mode="tensioned" if raw.get("mode") == "tensioned" else "passive",
+                share="sum" if raw.get("share") == "sum" else "equal",
+                grout_free=str(raw.get("grout_free", "1")) == "1", temporary=str(raw.get("temporary", "0")) == "1",
+                method="limit_state" if raw.get("method") == "limit_state" else "FS",
+                preset=raw.get("preset") or _B["preset"],
+                fs_d=_number(raw, "fs_d", 0, strict_lo=True),
+                **{k: _number(raw, k, 1) for k in ("gamma_tanphi", "gamma_c", "gamma_a", "xi", "gamma_s")})
+    cem, thr, res = (_number(raw, k, 0, strict_lo=True) for k in ("tau_gb_cement", "tau_gb_threadbar", "tau_gb_resin"))
+    bolt["grout_table"] = {
+        "cement": dict(bd.GROUT["cement"], tau_gb_kpa=cem, tau_gb_threadbar_kpa=thr),
+        "resin": dict(bd.GROUT["resin"], tau_gb_kpa=res, tau_gb_threadbar_kpa=res)}
     return dict(bolt=bolt, goal="length" if raw.get("goal") == "length" else "cost",
                 diameter_mm=_number(raw, "diameter", 0, strict_lo=True, blank=True),
                 type_text=str(raw.get("type_text", "")).strip() or None)
 
 
-def support_rows(res, cloud_id):
+def preset_values(name, temporary, profiles):
+    """Entry texts of a limit-state preset (bolt_design.preset; NTC anchors by temporary / profiles).
+    ValueError(text) for the empty France preset (U202), ValueError("profiles") for a bad count."""
+    try:
+        n = int(str(profiles).strip())
+    except ValueError:
+        raise ValueError("profiles") from None
+    if n < 1:
+        raise ValueError("profiles")
+    return {k: f"{v:.6g}" for k, v in bd.preset(name, temporary, n).items()}  # DA2* 1.35 x 1.1 -> "1.485"
+
+
+def support_rows(res, cloud_id, stable_too=False):
     """E5 rows to bolt: the Stability rows of the Kinematics run on this cloud with status unstable / marginal and
-    not ignored. Another cloud's run, no run or no Compute FS -> []."""
+    not ignored; stable_too (limit state, user 2026-12-19 s90) adds the 'stable' (removable) rows for the factored
+    re-check. Another cloud's run, no run or no Compute FS -> []."""
     if not res or res.get("cloud_id") != cloud_id:
         return []
     ignored = set(res.get("ignored", ()))
-    return [r for r in res.get("stability") or () if r["status"] in ("unstable", "marginal") and r["id"] not in ignored]
+    keep = ("unstable", "marginal", "stable") if stable_too else ("unstable", "marginal")
+    return [r for r in res.get("stability") or () if r["status"] in keep and r["id"] not in ignored]
 
 
 def block_props(block, res):
@@ -150,10 +190,11 @@ def quote_items(results, maker):
 def volume_values(vrow):
     """Result table row (RESULT_COLUMNS) from a support_export.volume_rows dict."""
     if not vrow["n"]:
-        return (vrow["id"], vrow["status"], f"{vrow['FS_before']:.2f}", 0, "-", "-", "-", "-", vrow.get("note", ""))
+        return (vrow["id"], vrow["status"], f"{vrow['FS_before']:.2f}", 0, vrow.get("mode", "-"), "-", "-", "-", "-",
+                vrow.get("note", ""))
     cost = vrow["cost_eur"]
     warn = "; ".join(w for w in (vrow["note"], "no price" if math.isnan(cost) else "") if w)
-    return (vrow["id"], vrow["status"], f"{vrow['FS_before']:.2f} > {vrow['FS_after']:.2f}", vrow["n"],
+    return (vrow["id"], vrow["status"], f"{vrow['FS_before']:.2f} > {vrow['FS_after']:.2f}", vrow["n"], vrow["mode"],
             f"{vrow['type']} {vrow['maker']} {vrow['diameter_mm']:g}",
             f"{vrow['trend']:.0f}/{vrow['plunge']:.0f}", f"{vrow['total_length_m']:.1f}",
             "-" if math.isnan(cost) else f"{cost:.0f}", warn)
@@ -222,6 +263,7 @@ class _SupportMixin:
                            ).grid(row=r, column=c, sticky="w")
         tk.Checkbutton(settings, text=self.tr("support.bond_for_force"), variable=v["bond_for"], onvalue="force",
                        offvalue="bar").grid(row=r + 1, column=0, columnspan=6, sticky="w", padx=6, pady=2)
+        self._support_method_frame(win, v)
 
         buttons = tk.Frame(win)
         buttons.pack(fill=tk.X, padx=8)
@@ -230,16 +272,71 @@ class _SupportMixin:
         run.pack(side=tk.LEFT, pady=6)
         tk.Button(buttons, text=self.tr("support.export"), width=16, command=self._export_support
                   ).pack(side=tk.LEFT, padx=8, pady=6)
+        tk.Button(buttons, text=self.tr("support.toggle_mode"), command=self._toggle_support_mode
+                  ).pack(side=tk.LEFT, padx=8, pady=6)
         run.focus_set()
         frame = tk.Frame(win)
         frame.pack(fill=tk.BOTH, expand=True, padx=8, pady=(0, 8))
         res = ttk.Treeview(frame, columns=RESULT_COLUMNS, show="headings", height=6)
-        for col, chars in zip(RESULT_COLUMNS, (5, 9, 12, 5, 34, 8, 9, 8, 30)):
+        for col, chars in zip(RESULT_COLUMNS, (5, 9, 12, 5, 9, 34, 8, 9, 8, 30)):
             res.heading(col, text=self.tr(f"support.col_{col}"))
             res.column(col, width=chars * em, anchor="w" if col in ("bar", "warning") else "center")
         res.pack(fill=tk.BOTH, expand=True)
         self.support_tree = res
         self._fill_support_results()
+
+    def _support_method_frame(self, win, v):
+        """1l-B fields (dev/DESIGN_E7.md 3): bolt mode, load share, grout / temporary ticks, FS or limit-state method,
+        preset (fills the factor entries, every one editable), NTC investigation profiles, grout-bar bond table."""
+        fr = ttk.LabelFrame(win, text=" " + self.tr("support.method_frame") + " ")
+        fr.pack(fill=tk.X, padx=8, pady=4)
+        radios = (("mode", (("passive", "support.mode_passive"), ("tensioned", "support.mode_tensioned"))),
+                  ("share", (("equal", "support.share_equal"), ("sum", "support.share_sum"))),
+                  ("method", (("FS", "support.method_fs"), ("limit_state", "support.method_ls"))))
+        for r, (key, opts) in enumerate(radios):
+            tk.Label(fr, text=self.tr(f"support.{key}")).grid(row=r, column=0, sticky="w", padx=6, pady=2)
+            for c, (value, label) in enumerate(opts, 1):
+                tk.Radiobutton(fr, text=self.tr(label), variable=v[key], value=value
+                               ).grid(row=r, column=c * 2 - 1, columnspan=2, sticky="w")
+        for r, key in enumerate(("grout_free", "temporary")):
+            tk.Checkbutton(fr, text=self.tr(f"support.{key}"), variable=v[key], onvalue="1", offvalue="0"
+                           ).grid(row=r, column=5, columnspan=3, sticky="w", padx=6)
+        r = len(radios)
+        tk.Label(fr, text=self.tr("support.preset")).grid(row=r, column=0, sticky="w", padx=6, pady=2)
+        combo = ttk.Combobox(fr, textvariable=v["preset"], values=list(bd.PRESETS), state="readonly", width=30)
+        combo.grid(row=r, column=1, columnspan=3, sticky="w", padx=4)
+        tk.Label(fr, text=self.tr("support.profiles")).grid(row=r, column=4, sticky="e", padx=6)
+        prof = tk.Entry(fr, textvariable=v["profiles"], width=4)
+        prof.grid(row=r, column=5, sticky="w", padx=4)
+
+        def fill(_e=None):
+            try:
+                vals = preset_values(v["preset"].get(), v["temporary"].get() == "1", v["profiles"].get())
+            except ValueError as e:
+                msg = (self.tr("support.bad_value", field=self.tr("support.profiles")) if e.args[0] == "profiles"
+                       else self.tr("support.preset_empty"))
+                messagebox.showinfo(self.tr("support.title"), msg, parent=win)
+                return
+            for k, x in vals.items():
+                v[k].set(x)
+        combo.bind("<<ComboboxSelected>>", fill)
+        prof.bind("<Return>", fill)
+        tk.Button(fr, text=self.tr("support.apply_preset"), command=fill).grid(row=r, column=6, sticky="w", padx=6)
+        for i, (key, label) in enumerate(LS_ENTRIES + GROUT_ENTRIES):
+            rr, c = r + 1 + i // 3, (i % 3) * 2
+            tk.Label(fr, text=self.tr(label)).grid(row=rr, column=c, sticky="w", padx=6, pady=2)
+            tk.Entry(fr, textvariable=v[key], width=8).grid(row=rr, column=c + 1, sticky="w", padx=4)
+
+    def _toggle_support_mode(self):
+        """B1 per-block tick: the selected result rows switch between the run's mode and 'tensioned' for the next
+        Design (kept per cloud)."""
+        cid = self.support_cloud.getUniqueID()
+        if getattr(self, "support_tensioned", (None, None))[0] != cid:
+            self.support_tensioned = (cid, set())
+        ids = self.support_tensioned[1]
+        for iid in self.support_tree.selection():
+            ids.symmetric_difference_update({self.support_iids[iid]})
+        self.log(self.tr("support.tensioned_blocks", ids=", ".join(map(str, sorted(ids, key=str))) or "-"))
 
     def _load_support_catalogue(self):
         try:
@@ -311,8 +408,10 @@ class _SupportMixin:
         tree, res = self.support_tree, getattr(self, "support_result", None)
         tree.delete(*tree.get_children())
         if res and res["cloud_id"] == self.support_cloud.getUniqueID():
+            self.support_iids = {}
             for vrow in support_export.volume_rows(res["results"], res["rows"]):
-                tree.insert("", tk.END, values=volume_values(vrow))
+                self.support_iids[str(vrow["id"])] = vrow["id"]
+                tree.insert("", tk.END, iid=str(vrow["id"]), values=volume_values(vrow))
 
     def _run_support(self, raw):
         from gui_progress import DSEProgressDialog
@@ -324,7 +423,7 @@ class _SupportMixin:
             return
         self.support_raw = raw
         kin = getattr(self, "kinematics_result", None)
-        rows = support_rows(kin, cloud.getUniqueID())
+        rows = support_rows(kin, cloud.getUniqueID(), p["bolt"]["method"] == "limit_state")
         if not rows:
             self.log(self.tr("support.no_rows"))
             messagebox.showinfo(title, self.tr("support.no_rows"), parent=win)
@@ -333,6 +432,8 @@ class _SupportMixin:
         params = st["params"] if st and st["cloud_id"] == kin["cloud_id"] else None
         by_id = {b["id"]: b for b in kin["blocks"]}
         dlg, results = None, {}
+        tens = getattr(self, "support_tensioned", (None, set()))
+        tens = tens[1] if tens[0] == cloud.getUniqueID() else set()  # B1: per-block 'tensioned' (toggle button)
         try:
             dlg = DSEProgressDialog(self.root, title)
             dlg.lbl_title.config(text=self.tr("support.progress"))
@@ -340,8 +441,9 @@ class _SupportMixin:
                 if dlg.update_progress(100 * i / len(rows), f"{i}/{len(rows)}") is False:
                     break
                 b = by_id[r["id"]]
+                bolt = dict(p["bolt"], mode="tensioned") if r["id"] in tens else p["bolt"]
                 results[r["id"]] = bd.design_block(b, r, block_props(b, kin), self.support_catalogue, params,
-                                                   p["bolt"], p["goal"], p["diameter_mm"], p["type_text"])
+                                                   bolt, p["goal"], p["diameter_mm"], p["type_text"])
         except Exception as exc:
             LOG.exception("support")
             self.log(self.tr("support.error", error=exc))
@@ -350,6 +452,10 @@ class _SupportMixin:
         finally:
             if dlg is not None:
                 dlg.close()
+        # limit state: E5-stable blocks that meet FS_d unbolted are left out of the table (only the failures count)
+        passed = {r["id"] for r in rows if r["status"] == "stable" and results.get(r["id"])
+                  and results[r["id"]][0]["ok"] and results[r["id"]][0]["n"] == 0}
+        results = {k: o for k, o in results.items() if k not in passed}
         rows = [r for r in rows if r["id"] in results]
         self.support_result = dict(results=results, rows=rows, cloud_id=cloud.getUniqueID())
         self._fill_support_results()

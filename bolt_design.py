@@ -54,7 +54,9 @@ BOLT_DEFAULTS = dict(
     shell_length=0.3,  # m, bonded length of an expansion shell anchor (shell + tail). Own choice
     # limit-state fields (filled by preset(); every one editable)
     gamma_tanphi=1.25, gamma_c=1.25, fs_d=1.0, gamma_a=1.1, xi=1.0, gamma_s=1.15,
+    preset="EN 1997-1 DA1-C2",  # name only, for the CSV / report (the factors above are what the design uses)
 )
+LS_KEYS = ("gamma_tanphi", "gamma_c", "gamma_a", "xi", "gamma_s")
 # Grout-bar ultimate bond tau_gb (kPa). Cement: NZGS 2023 5.4.1.7 p. 18 (2.0 MPa deformed bar / strand; 5.0 coarse
 # threadbar; UCS 40 MPa). Resin: maker value (U205), Minova Lokset J Series TDS (APAC) p. 2: pull-out >= 150 kN for a
 # 21.7 mm bar encapsulated 250 mm in a 35 mm hole -> 150 / (pi 0.0217 0.25) = 8.80 MPa (South African roof bolting
@@ -335,6 +337,7 @@ def _fs_function(block, row, props, params, check=True, passive=False):
         return top if row["mechanism"] == "toppling" else min(slide, top)  # U46: the lower governs
     if check and not np.isclose(fs_of(np.zeros(3)), row["FS"], rtol=1e-6):
         log.warning("block %s: rebuilt FS %.6g differs from the E5 row FS %.6g", row["id"], fs_of(np.zeros(3)), row["FS"])
+    fs_of.A = A  # gravity + water + seismic, for required_force on E5-stable blocks (limit state, s90)
     return fs_of
 
 
@@ -359,7 +362,8 @@ def design_option(block, row, fs_of, cat_row, bolt):
     pb0 = per_bolt(cat_row, bolt, np.zeros(1), steel)
     opt = dict(type=cat_row["type"], maker=cat_row["maker"], diameter_mm=cat_row["diameter_mm"], design_load_kN=steel,
                kind=cat_row["kind"], mode="tensioned" if ten else "passive", method=bolt["method"], share=share,
-               target_FS=target, capacity_kN=math.nan, strip_min_kN=math.nan,
+               target_FS=target, grout_free=bool(bolt["grout_free"]), preset=bolt["preset"] if ls else "",
+               **{k: bolt[k] if ls else math.nan for k in LS_KEYS}, capacity_kN=math.nan, strip_min_kN=math.nan,
                trend=trend, plunge=plunge, t_required_kN=t_req, n=0, lock_off_kN=math.nan, FS_before=fs0, FS_after=math.nan,
                spacing_m=math.nan, heads=np.zeros((0, 3)), ends=np.zeros((0, 3)), lengths=np.zeros(0),
                bond_length_m=pb0["bond"], free_min_m=bolt["free_min"], free_margin_m=bolt["free_margin"],
@@ -424,13 +428,25 @@ def design_block(block, row, props, catalogue, params=None, bolt=None, goal="cos
     """Bolt options for one E5 row (solve_block) of status unstable / marginal, best first (DESIGN_E7 2.6).
     catalogue: bolt_catalogue.load_catalogue rows; only rows with a yield, filtered by diameter_mm and/or a text
     in the type (case-insensitive). goal "cost" (priced options first, then least length) or "length".
+    Limit state (user 2026-12-19, s90): E5 'stable' rows (removable, FS >= target) are re-checked with the factored
+    strengths too; their bolt direction is the active required force T* of the factored block for FS_d
+    (le.required_force; shortcut: sliding only, toppling moments carry no strength factor). A block that meets FS_d
+    gets one ok option with n 0.
     -> list of option dicts ([] if the block needs no bolts or no bar qualifies)."""
-    if row["status"] not in ("unstable", "marginal") or not np.isfinite(row["force_trend"]):
-        return []
     b = dict(BOLT_DEFAULTS, **(bolt or {}))
-    if b["method"] == "limit_state":
-        fs_of = _fs_function(block, row, factored_props(props, b["gamma_tanphi"], b["gamma_c"]), params, check=False,
-                             passive=_passive(b))
+    ls = b["method"] == "limit_state"
+    if row["status"] not in (("unstable", "marginal", "stable") if ls else ("unstable", "marginal")):
+        return []
+    if row["status"] != "stable" and not np.isfinite(row["force_trend"]):
+        return []
+    if ls:
+        fprops = factored_props(props, b["gamma_tanphi"], b["gamma_c"])
+        fs_of = _fs_function(block, row, fprops, params, check=False, passive=_passive(b))
+        if row["status"] == "stable":
+            T = le.required_force(block, fs_of.A, fprops, b["fs_d"])["T"]
+            trend, plunge = le._trend_plunge(T)
+            row = dict(row, force_trend=trend if np.isfinite(trend) else 0.0,
+                       force_plunge=plunge if np.isfinite(plunge) else 0.0, required_force_kN=float(np.linalg.norm(T)))
     else:
         fs_of = _fs_function(block, row, props, params, passive=_passive(b))
     cands = []
@@ -458,7 +474,8 @@ def design_support(blocks, e5_rows, props_by_id, catalogue, params=None, bolt=No
     per_block = per_block or {}
     return {r["id"]: design_block(by_id[r["id"]], r, props_by_id[r["id"]], catalogue, params,
                                   dict(bolt or {}, **per_block.get(r["id"], {})), goal, **choice)
-            for r in e5_rows if r["status"] in ("unstable", "marginal")}
+            for r in e5_rows if r["status"] in ("unstable", "marginal")
+            or (r["status"] == "stable" and dict(bolt or {}).get("method") == "limit_state")}
 
 
 # ---------------------------------------------------------------- Goodman-Bray toe bolts (U96)
