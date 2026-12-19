@@ -22,6 +22,9 @@ COLOURS = {"stable": (150, 150, 150), "falling": (230, 25, 75), "planar": (245, 
 KB_CLASSES = ("not removable", "stable", "potential key block", "key block", "error", "rotation", "unresolved")
 KB_COLOURS = {"not removable": (150, 150, 150), "stable": (150, 150, 150), "potential key block": (255, 127, 14),
               "key block": (214, 39, 40), "error": (0, 0, 0), "rotation": (148, 103, 189), "unresolved": (0, 0, 0)}
+# 1d (user 2026-12-18, dev/DESIGN_1d.md 1): colour by stability. No E5 row or status "unknown" (no value) -> yellow.
+STAB_COLOURS = {"none": (255, 215, 0), "not removable": (44, 160, 44), "stable": (31, 119, 180),
+                "marginal": (255, 127, 14), "unstable": (214, 39, 40)}
 FIELDS = ("Block id", "Mechanism", "Key-block class")
 
 
@@ -96,8 +99,12 @@ def write_block_fields(cloud, blocks, rows, kb_checked=None):
     return ids, fields["Mechanism"]
 
 
-def block_colours(rows, kb_checked=None, by="mechanism"):
-    """{block id: RGB} by mechanism (COLOURS) or by="class" key-block class (KB_COLOURS, no class = error)."""
+def block_colours(rows, kb_checked=None, by="mechanism", stability=None):
+    """{block id: RGB} by mechanism (COLOURS), by="class" key-block class (KB_COLOURS, no class = error) or
+    by="stability" E5 status of the stability rows (STAB_COLOURS, no row / unknown = yellow)."""
+    if by == "stability":
+        st = {r["id"]: r["status"] for r in stability or ()}
+        return {r["id"]: STAB_COLOURS.get(st.get(r["id"]), STAB_COLOURS["none"]) for r in rows}
     if by == "class":
         return {r["id"]: KB_COLOURS[(kb_checked or {}).get(r["id"], {}).get("cls", "error")] for r in rows}
     return {r["id"]: COLOURS[r["mechanism"]] for r in rows}
@@ -129,7 +136,7 @@ def group_name(cloud):
     return f"Kinematics blocks - {cloud.getName()}"
 
 
-def paint(pycc, cloud, blocks, rows, kb_checked=None, by="mechanism"):
+def paint(pycc, cloud, blocks, rows, kb_checked=None, by="mechanism", stability=None):
     """E3g 3D painting of a run -> the new group: FIELDS on the cloud (shown: Mechanism, or Key-block class
     with by="class"), block meshes in the group group_name(cloud) at the DB root. Every root group of that
     name (an earlier run) is removed first, so a second run replaces its fields and group."""
@@ -139,7 +146,7 @@ def paint(pycc, cloud, blocks, rows, kb_checked=None, by="mechanism"):
     for i in reversed(range(root.getChildrenNumber())):
         if root.getChild(i).getName() == name:
             cc.removeFromDB(root.getChild(i))
-    group = block_meshes(pycc, blocks, rows, name, block_colours(rows, kb_checked, by))
+    group = block_meshes(pycc, blocks, rows, name, block_colours(rows, kb_checked, by, stability))
     cloud.setCurrentDisplayedScalarField(cloud.getScalarFieldIndexByName(FIELDS[2 if by == "class" else 1]))
     cloud.showSF(True)
     cc.addToDB(group)

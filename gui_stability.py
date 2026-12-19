@@ -168,6 +168,8 @@ class _StabilityMixin:
             return
         self.stability_result = dict(rows=rows, params=params, cloud_id=kin["cloud_id"])
         kin["stability"] = rows  # kept with the run for E4 / E7 (DESIGN_E5 7)
+        if kin["params"].get("paint") and kin["params"].get("colour_by") == "stability":  # 1d: repaint in the new colours
+            self._paint_kinematics(self.stability_cloud)
         self._fill_stability_table()
         n = {s: sum(r["status"] == s for r in rows) for s in stability_export.STATUSES}
         self.log(self.tr("stability.done", count=len(rows), **n))

@@ -26,6 +26,7 @@ import numpy as np
 import tkinter as tk
 from tkinter import font as tkfont, messagebox, simpledialog, ttk
 
+import gui_block
 import gui_stereogram
 import gui_volume_plot
 import keyblock
@@ -88,7 +89,7 @@ def parse_params(raw):
                 min_block_thickness=_number(raw, "min_thickness", 0),  # only unlimited sets are pre-merged (U200)
                 fill=_number(raw, "fill", 0, 1), merge_angle_deg=_number(raw, "merge_angle", 0, 90),
                 min_volume=_number(raw, "min_volume", 0), paint=bool(raw.get("paint")),
-                colour_by="class" if raw.get("colour_by") == "class" else "mechanism")
+                colour_by=raw.get("colour_by") if raw.get("colour_by") in ("class", "stability") else "mechanism")
 
 
 def block_fs(block, row, disc, p, set_props=None, crack="auto"):
@@ -228,7 +229,8 @@ class _KinematicsMixin:
         radios = (("persistence", "kinematics.persistence", (("infinite", "kinematics.infinite"), ("actual", "kinematics.actual"),
                                                              ("seen", "kinematics.seen"))),
                   ("ground", "kinematics.ground", (("plane", "kinematics.ground_plane"), ("mesh", "kinematics.ground_mesh"))),
-                  ("colour_by", "kinematics.colour_by", (("mechanism", "kinematics.colour_mechanism"), ("class", "kinematics.colour_class"))))
+                  ("colour_by", "kinematics.colour_by", (("mechanism", "kinematics.colour_mechanism"), ("class", "kinematics.colour_class"),
+                                                       ("stability", "kinematics.colour_stability"))))
         for r, (key, label, choices) in enumerate(radios):
             tk.Label(par, text=self.tr(label)).grid(row=r, column=0, sticky="w", padx=6, pady=2)
             for c, (value, text) in enumerate(choices, 1):
@@ -257,6 +259,8 @@ class _KinematicsMixin:
                   ).grid(row=top + 1 + len(entries) // 2, column=4, columnspan=2, pady=8)
         tk.Button(par, text=self.tr("kinematics.volume_plot"), width=16, command=lambda: gui_volume_plot.open_window(self)
                   ).grid(row=top + 1 + len(entries) // 2, column=6, columnspan=2, pady=8)
+        tk.Button(par, text=self.tr("block.show_selected"), width=16, command=self._show_selected_block
+                  ).grid(row=top + 1 + len(entries) // 2, column=8, columnspan=2, pady=8)  # 1d
 
         frame = tk.Frame(win)
         frame.pack(fill=tk.BOTH, expand=True, padx=8, pady=(0, 8))
@@ -270,7 +274,9 @@ class _KinematicsMixin:
         tree.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         scroll.pack(side=tk.RIGHT, fill=tk.Y)
         self.kinematics_tree = tree
-        tree.bind("<Double-1>", lambda e: tree.identify_column(e.x) == "#1" and self._toggle_ignore())
+        # column 1 toggles 'ignored'; any other column opens the Block window (1d)
+        tree.bind("<Double-1>", lambda e: self._toggle_ignore() if tree.identify_column(e.x) == "#1"
+                  else self._open_block_of_row(tree.identify_row(e.y)))
         tree.bind("<space>", lambda _e: self._toggle_ignore())
         tree.bind("<Button-3>", self._kinematics_menu)
         tree.bind("<Shift-F10>", self._kinematics_menu)  # keyboard context menu
@@ -367,7 +373,7 @@ class _KinematicsMixin:
         try:
             import pycc  # type: ignore
             group = kinematics_cc.paint(pycc, cloud, res["blocks"], res["rows"], (res.get("kb") or {}).get("checked"),
-                                        res["params"]["colour_by"])
+                                        res["params"]["colour_by"], res.get("stability"))
             self.log(self.tr("kinematics.painted", group=group.getName(), count=len(res["blocks"])))
         except Exception as exc:
             LOG.exception("kinematics 3D painting")
@@ -397,6 +403,13 @@ class _KinematicsMixin:
         res = self.kinematics_result
         ids = {int(i) for i in self.kinematics_tree.selection()}
         return [r for r in res["rows"] if r["id"] in ids]
+
+    def _open_block_of_row(self, iid):
+        if iid and getattr(self, "kinematics_result", None):
+            gui_block.open_window(self, int(iid))
+
+    def _show_selected_block(self):
+        gui_block.show_selected(self)
 
     def _toggle_ignore(self):
         res = getattr(self, "kinematics_result", None)
