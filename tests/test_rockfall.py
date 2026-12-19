@@ -613,6 +613,14 @@ def test_ground_mesh_plane_normals_no_folds(slope_deg):
     assert np.abs(signed).sum() <= ConvexHull(uv2).volume * (1 + 1e-9)               # no overlap
 
 
+def test_height_normal_to_ground_r3_s84():
+    """R3: 2 m vertically above a 60 deg plane is 2 cos 60 = 1 m normal to it (1e-9); cell_stats keeps both."""
+    mesh = rf.make_mesh(*_plane_mesh(60.0))
+    h, hn = rf._height_above(np.array([[0.3, -10.1, 10.1 * np.tan(np.radians(60)) + 2.0]]), mesh, normal=True)
+    assert h[0] == pytest.approx(2.0, abs=1e-9) and hn[0] == pytest.approx(1.0, abs=1e-9)
+    assert "max_hn_m" in rf.RUN_COLUMNS
+
+
 def test_stats_at_cell_lookup():
     st = dict(origin=np.array([0.0, 0.0]), cell=1.0, shape=(2, 1), count=np.array([[3], [5]]),
               E_max=np.array([[1.5], [2.5]]), h_max=np.array([[0.1], [0.2]]))

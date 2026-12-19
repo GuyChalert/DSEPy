@@ -21,7 +21,8 @@ STATUSES = ("stopped", "left_mesh", "max_steps")  # "Status" field code = index,
 # 10 distinct colours per source (Sasha Trubetskoy's list, as kinematics_cc COLOURS), cycled.
 PALETTE = ((230, 25, 75), (60, 180, 75), (0, 130, 200), (245, 130, 48), (145, 30, 180),
            (70, 240, 240), (240, 50, 230), (210, 245, 60), (0, 128, 128), (170, 110, 40))
-STAT_FIELDS = ("Rockfall passage count", "Rockfall max energy (kJ)", "Rockfall max bounce height (m)")
+STAT_FIELDS = ("Rockfall passage count", "Rockfall max energy (kJ)", "Rockfall max bounce height (m)",
+               "Rockfall max bounce height normal to ground (m)")  # R3
 
 
 def _first_cloud(pycc, obj):

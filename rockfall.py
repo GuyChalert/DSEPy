@@ -634,9 +634,11 @@ def simulate_run(p0, tri0, src, mesh, mats, params, rng, v0=(0, 0, 0), w0=(0, 0,
     return dict(path=np.array(rows), events=events, status=status, n_impacts=n_imp, n_edges=n_edge)
 
 
-def _height_above(P, mesh):
+def _height_above(P, mesh, normal=False):
     """Vertical distance (m) from points P (k,3) down to the first triangle below (NaN = none); vectorised
-    Möller-Trumbore over the candidates of each point's grid cell (vertical ray = one cell)."""
+    Möller-Trumbore over the candidates of each point's grid cell (vertical ray = one cell).
+    normal=True -> (h, hn): hn = h |n_z| of that triangle = distance to its plane, measured normal to the ground
+    (R3, DESIGN_S82 §1: barrier heights are taken normal to the slope, Rockyfor3D outputs / B §4-5)."""
     grid = mesh["grid"]
     nx, ny = grid["shape"]
     q = np.floor((P[:, :2] - grid["origin"]) / grid["cell"]).astype(int)
@@ -650,7 +652,13 @@ def _height_above(P, mesh):
         t = _ray_tris(P[pid], np.array([0.0, 0, -1]), V[Tk[:, 0]], V[Tk[:, 1]], V[Tk[:, 2]])
         np.minimum.at(h, pid.astype(int), t)
     h[~np.isfinite(h)] = np.nan
-    return h
+    if not normal:
+        return h
+    nz = np.full(len(P), np.nan)
+    if len(tris):
+        best = t == h[pid]
+        nz[pid[best].astype(int)] = np.abs(mesh["N"][tris[best], 2])
+    return h, h * nz
 
 
 def sources_from_blocks(blocks, rows=None, gamma=27.0, include=()):
@@ -708,15 +716,16 @@ def simulate(sources, mesh, materials=None, params=None, seed=0, progress=None):
 
 
 def run_summary(out, mesh):
-    """Adds h (m above ground per path row, 0 off flight), stop xyz, runout_m (xy start -> end), t_end_s,
-    max_E_kJ, max_h_m, max_v_ms to a run dict."""
+    """Adds h (m above ground per path row, vertical, 0 off flight), hn (same, normal to the ground, R3), stop xyz,
+    runout_m (xy start -> end), t_end_s, max_E_kJ, max_h_m, max_hn_m, max_v_ms to a run dict."""
     P, ev = out["path"], np.array(out["events"])
     fl = np.isin(ev, ("flight", "takeoff", "rebound"))
-    h = np.zeros(len(P))
+    h, hn = np.zeros(len(P)), np.zeros(len(P))
     if fl.any():
-        h[fl] = np.nan_to_num(_height_above(P[fl, 1:4], mesh))
-    out.update(h=h, stop=P[-1, 1:4].copy(), runout_m=float(np.hypot(*(P[-1, 1:3] - P[0, 1:3]))),
+        h[fl], hn[fl] = (np.nan_to_num(x) for x in _height_above(P[fl, 1:4], mesh, normal=True))
+    out.update(h=h, hn=hn, stop=P[-1, 1:4].copy(), runout_m=float(np.hypot(*(P[-1, 1:3] - P[0, 1:3]))),
                t_end_s=float(P[-1, 0]), max_E_kJ=float(P[:, 10].max() / 1000), max_h_m=float(h.max()),
+               max_hn_m=float(hn.max()),
                max_v_ms=float(np.linalg.norm(P[:, 4:7], axis=1).max()))
     return out
 
@@ -724,14 +733,14 @@ def run_summary(out, mesh):
 def cell_stats(runs, mesh, c_stat=1.0):
     """Per xy cell of c_stat (1 m default, own choice U61) on the mesh footprint (STONE outputs, Guzzetti 2002,
     abstract only): count = runs whose path enters the cell (once per run), E_max kJ (KE incl. rotation),
-    h_max m (height above ground). Paths are densified to c_stat / 2 steps, E and h linear in between.
+    h_max m (height above ground, vertical), hn_max m (normal to the ground, R3). Paths are densified to c_stat / 2 steps, E and h linear in between.
     Cell (i, j) holds origin + c_stat * ([i, j], [i+1, j+1])."""
     origin = mesh["V"][:, :2].min(axis=0)
     nx, ny = (np.floor((mesh["V"][:, :2].max(axis=0) - origin) / c_stat).astype(int) + 1)
-    count, E, H = np.zeros(nx * ny, int), np.zeros(nx * ny), np.zeros(nx * ny)
+    count, E, H, Hn = np.zeros(nx * ny, int), np.zeros(nx * ny), np.zeros(nx * ny), np.zeros(nx * ny)
     for rn in runs:
         P = rn["path"]
-        X = np.column_stack([P[:, 1:3], P[:, 10] / 1000, rn["h"]])
+        X = np.column_stack([P[:, 1:3], P[:, 10] / 1000, rn["h"], rn.get("hn", rn["h"])])
         seg = np.hypot(*np.diff(X[:, :2], axis=0).T)
         k = np.maximum(1, np.ceil(seg / (0.5 * c_stat)).astype(int))
         j = np.repeat(np.arange(len(seg)), k)
@@ -743,12 +752,13 @@ def cell_stats(runs, mesh, c_stat=1.0):
         count[np.unique(cid)] += 1
         np.maximum.at(E, cid, D[ok, 2])
         np.maximum.at(H, cid, D[ok, 3])
+        np.maximum.at(Hn, cid, D[ok, 4])
     return dict(origin=origin, cell=float(c_stat), shape=(int(nx), int(ny)), count=count.reshape(nx, ny),
-                E_max=E.reshape(nx, ny), h_max=H.reshape(nx, ny))
+                E_max=E.reshape(nx, ny), h_max=H.reshape(nx, ny), hn_max=Hn.reshape(nx, ny))
 
 
 RUN_COLUMNS = ["source_id", "kind", "run", "seed", "Rn", "Rt", "phi_deg", "stop_x", "stop_y", "stop_z", "status",
-               "runout_m", "n_impacts", "t_end_s", "max_E_kJ", "max_h_m", "max_v_ms"]
+               "runout_m", "n_impacts", "t_end_s", "max_E_kJ", "max_h_m", "max_hn_m", "max_v_ms"]
 PATH_COLUMNS = ["run", "t", "x", "y", "z", "vx", "vy", "vz", "E_kJ", "event"]
 
 
@@ -998,11 +1008,12 @@ def fill_inner_holes(V, T, rounds=4):
 
 
 def stats_at(points, stats):
-    """(count, E_max kJ, h_max m) of cell_stats per point, by its xy cell; points outside the grid get 0."""
+    """(count, E_max kJ, h_max m, hn_max m) of cell_stats per point, by its xy cell; points outside the grid get 0."""
     q = np.floor((np.asarray(points, float)[:, :2] - stats["origin"]) / stats["cell"]).astype(int)
     nx, ny = stats["shape"]
     ok = (q[:, 0] >= 0) & (q[:, 0] < nx) & (q[:, 1] >= 0) & (q[:, 1] < ny)
-    out = [np.zeros(len(q)) for _ in range(3)]
-    for o, key in zip(out, ("count", "E_max", "h_max")):
+    keys = [k for k in ("count", "E_max", "h_max", "hn_max") if k in stats]
+    out = [np.zeros(len(q)) for _ in keys]
+    for o, key in zip(out, keys):
         o[ok] = stats[key][q[ok, 0], q[ok, 1]]
     return tuple(out)
