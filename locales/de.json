@@ -816,6 +816,7 @@
     "rockfall.menu": "Steinschlag (Trajektorien)...",
     "rockfall.title": "Steinschlag",
     "rockfall.note": "Punktmassenmodell auf einem Geländenetz der Punktwolke. Die Standardwerte sind nur Richtwerte: Kalibrieren Sie sie an beobachteten Stillstandspunkten Ihres Standorts.",
+    "rockfall.mesh_caution": "Veröffentlichte Restitutionswerte wurden an Geländemodellen mit 2-5 m angepasst; ein feineres Netz ergibt mehr Streuung und höhere Sprünge. Vergleichen Sie Läufe mit Glättung 0,5, 1 und 2 m.",
     "rockfall.ground": "Gelände",
     "rockfall.csf": "CSF-Bodenfilter (startet ein zweites CloudCompare)",
     "rockfall.flip_normals": "Normalen umkehren (falls die Normalen des Geländenetzes in den Fels zeigen)",

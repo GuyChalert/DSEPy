@@ -816,6 +816,7 @@
     "rockfall.menu": "落石（軌跡）...",
     "rockfall.title": "落石",
     "rockfall.note": "点群から作成した地表メッシュ上の質点モデル。既定値は目安です。現場で観測した停止位置に合わせて校正してください。",
+    "rockfall.mesh_caution": "公表されている反発係数は 2-5 m の地形モデルで調整されています。より細かいメッシュでは広がりが大きく、跳躍が高くなります。平滑化 0.5、1、2 m の計算を比較してください。",
     "rockfall.ground": "地表面",
     "rockfall.csf": "CSF地表フィルター（CloudCompareをもう1つ起動）",
     "rockfall.flip_normals": "法線を反転（地表メッシュの法線が岩の内側を向いている場合）",

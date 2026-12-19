@@ -816,6 +816,7 @@
     "rockfall.menu": "Kivenputoaminen (lentoradat)...",
     "rockfall.title": "Kivenputoaminen",
     "rockfall.note": "Pistemassamalli pistepilven maastoverkossa. Oletusarvot ovat vain suuntaa antavia: kalibroi ne kohteesi havaituilla pysähtymispisteillä.",
+    "rockfall.mesh_caution": "Julkaistut palautusarvot on sovitettu 2-5 m maastomalleihin; tiheämpi verkko antaa enemmän hajontaa ja korkeampia pomppuja. Vertaa ajoja tasoituksella 0,5, 1 ja 2 m.",
     "rockfall.ground": "Maasto",
     "rockfall.csf": "CSF-maasuodatin (käynnistää toisen CloudComparen)",
     "rockfall.flip_normals": "Käännä normaalit (jos maanpintaverkon normaalit osoittavat kallion sisään)",

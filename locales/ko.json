@@ -816,6 +816,7 @@
     "rockfall.menu": "낙석 (궤적)...",
     "rockfall.title": "낙석",
     "rockfall.note": "점군에서 만든 지표면 메시 위의 질점 모델입니다. 기본값은 참고용일 뿐이니 현장에서 관측한 정지 지점에 맞춰 보정하세요.",
+    "rockfall.mesh_caution": "발표된 반발 계수는 2-5 m 지형 모델에서 맞춘 값입니다. 더 촘촘한 메시는 퍼짐이 크고 튀어오름이 높아집니다. 평활화 0.5, 1, 2 m 실행을 비교하세요.",
     "rockfall.ground": "지표면",
     "rockfall.csf": "CSF 지표면 필터 (CloudCompare를 하나 더 실행)",
     "rockfall.flip_normals": "법선 반전 (지면 메시의 법선이 암반 안쪽을 향하는 경우)",

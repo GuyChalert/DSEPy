@@ -816,6 +816,7 @@
     "rockfall.menu": "Queda de blocos (trajetórias)...",
     "rockfall.title": "Queda de blocos",
     "rockfall.note": "Modelo de massa concentrada sobre uma malha do terreno da nuvem. Os valores predefinidos são apenas indicativos: calibre-os com os pontos de paragem observados no seu local.",
+    "rockfall.mesh_caution": "Os valores de restituição publicados foram ajustados em modelos de terreno de 2-5 m; uma malha mais fina dá mais dispersão e ressaltos mais altos. Compare simulações com suavização de 0,5, 1 e 2 m.",
     "rockfall.ground": "Terreno",
     "rockfall.csf": "Filtro de solo CSF (inicia um segundo CloudCompare)",
     "rockfall.flip_normals": "Inverter as normais (se as normais da malha do terreno apontarem para dentro da rocha)",

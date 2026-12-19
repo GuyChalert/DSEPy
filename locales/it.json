@@ -816,6 +816,7 @@
     "rockfall.menu": "Caduta massi (traiettorie)...",
     "rockfall.title": "Caduta massi",
     "rockfall.note": "Modello a massa concentrata su una mesh del terreno ricavata dalla nuvola. I valori predefiniti sono solo indicativi: tarali sui punti di arresto osservati nel tuo sito.",
+    "rockfall.mesh_caution": "I valori di restituzione pubblicati sono stati tarati su modelli del terreno di 2-5 m; una mesh più fine dà più dispersione e rimbalzi più alti. Confrontare simulazioni con lisciatura 0,5, 1 e 2 m.",
     "rockfall.ground": "Terreno",
     "rockfall.csf": "Filtro del suolo CSF (avvia un secondo CloudCompare)",
     "rockfall.flip_normals": "Inverti le normali (se le normali della mesh del terreno puntano verso l'interno della roccia)",

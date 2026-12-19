@@ -816,6 +816,7 @@
     "rockfall.menu": "落石（轨迹）...",
     "rockfall.title": "落石",
     "rockfall.note": "基于点云地表网格的质点模型。默认值仅供参考：请根据现场观测到的停止点进行校准。",
+    "rockfall.mesh_caution": "已发表的恢复系数是在 2-5 m 地形模型上标定的；网格越细，散布越大、弹跳越高。请比较平滑 0.5、1 和 2 m 的计算结果。",
     "rockfall.ground": "地表面",
     "rockfall.csf": "CSF 地面滤波（会再启动一个 CloudCompare）",
     "rockfall.flip_normals": "反转法线（如果地面网格的法线指向岩体内部）",

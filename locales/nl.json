@@ -816,6 +816,7 @@
     "rockfall.menu": "Steenval (trajecten)...",
     "rockfall.title": "Steenval",
     "rockfall.note": "Puntmassamodel op een terreinmesh van de puntenwolk. De standaardwaarden zijn slechts indicatief: kalibreer ze op waargenomen stoppunten van uw locatie.",
+    "rockfall.mesh_caution": "Gepubliceerde restitutiewaarden zijn gekalibreerd op terreinmodellen van 2-5 m; een fijner net geeft meer spreiding en hogere sprongen. Vergelijk berekeningen met afvlakking 0,5, 1 en 2 m.",
     "rockfall.ground": "Terrein",
     "rockfall.csf": "CSF-grondfilter (start een tweede CloudCompare)",
     "rockfall.flip_normals": "Normalen omkeren (als de normalen van het terreinnet de rots in wijzen)",

@@ -816,6 +816,7 @@
     "rockfall.menu": "落石（軌跡）...",
     "rockfall.title": "落石",
     "rockfall.note": "以點雲地表網格為基礎的質點模型。預設值僅供參考：請依現場觀測到的停止點進行校正。",
+    "rockfall.mesh_caution": "已發表的恢復係數是在 2-5 m 地形模型上標定的；網格越細，散布越大、彈跳越高。請比較平滑 0.5、1 和 2 m 的計算結果。",
     "rockfall.ground": "地表面",
     "rockfall.csf": "CSF 地面濾波（會再啟動一個 CloudCompare）",
     "rockfall.flip_normals": "反轉法線（如果地面網格的法線指向岩體內部）",

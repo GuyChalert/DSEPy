@@ -170,6 +170,9 @@ class _RockfallMixin:
         em = tkfont.nametofont("TkDefaultFont").measure("0")  # widths in characters (CLAUDE.md: font-relative UI)
         tk.Label(win, text=self.tr("rockfall.note"), fg="#555555", wraplength=70 * em, justify=tk.LEFT
                  ).pack(fill=tk.X, padx=8, pady=(6, 0))
+        # R4 (DESIGN_S82 §1, Crosta & Agliardi 2004): coefficients fitted on 2-5 m DEMs, a finer mesh spreads more
+        tk.Label(win, text=self.tr("rockfall.mesh_caution"), fg="#555555", wraplength=70 * em, justify=tk.LEFT
+                 ).pack(fill=tk.X, padx=8)
 
         def entries(frame, items, row0):
             for i, (key, label) in enumerate(items):

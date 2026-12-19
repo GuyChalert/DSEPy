@@ -816,6 +816,7 @@
     "rockfall.menu": "Kaya düşmesi (yörüngeler)...",
     "rockfall.title": "Kaya düşmesi",
     "rockfall.note": "Buluttan elde edilen zemin ağında tek kütle modeli. Varsayılan değerler yalnızca yaklaşıktır: bunları sahanızda gözlenen duruş noktalarına göre kalibre edin.",
+    "rockfall.mesh_caution": "Yayımlanmış geri sıçrama değerleri 2-5 m arazi modellerinde ayarlanmıştır; daha ince bir ağ daha fazla yayılma ve daha yüksek sıçrama verir. 0,5, 1 ve 2 m yumuşatmalı çalıştırmaları karşılaştırın.",
     "rockfall.ground": "Zemin",
     "rockfall.csf": "CSF zemin filtresi (ikinci bir CloudCompare başlatır)",
     "rockfall.flip_normals": "Normalleri ters çevir (zemin ağının normalleri kayanın içine doğru bakıyorsa)",

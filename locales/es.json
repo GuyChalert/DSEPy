@@ -822,6 +822,7 @@
     "rockfall.menu": "Caída de rocas (trayectorias)...",
     "rockfall.title": "Caída de rocas",
     "rockfall.note": "Modelo de masa concentrada sobre una malla del terreno de la nube. Los valores por defecto son solo orientativos: calíbrelos con los puntos de parada observados en su sitio.",
+    "rockfall.mesh_caution": "Los valores de restitución publicados se ajustaron con modelos del terreno de 2-5 m; una malla más fina da más dispersión y rebotes más altos. Compare simulaciones con suavizado de 0,5, 1 y 2 m.",
     "rockfall.ground": "Terreno",
     "rockfall.csf": "Filtro de suelo CSF (lanza un segundo CloudCompare)",
     "rockfall.flip_normals": "Invertir las normales (si las normales de la malla del terreno apuntan hacia el interior de la roca)",

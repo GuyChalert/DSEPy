@@ -816,6 +816,7 @@
     "rockfall.menu": "Blockfall (banor)...",
     "rockfall.title": "Blockfall",
     "rockfall.note": "Punktmassmodell på ett marknät från punktmolnet. Standardvärdena är bara riktvärden: kalibrera dem mot observerade stopppunkter på din plats.",
+    "rockfall.mesh_caution": "Publicerade restitutionsvärden anpassades på terrängmodeller på 2-5 m; ett finare nät ger mer spridning och högre studs. Jämför körningar med utjämning 0,5, 1 och 2 m.",
     "rockfall.ground": "Mark",
     "rockfall.csf": "CSF-marksfilter (startar en andra CloudCompare)",
     "rockfall.flip_normals": "Vänd normalerna (om terrängnätets normaler pekar in i berget)",

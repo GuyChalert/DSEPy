@@ -816,6 +816,7 @@
     "rockfall.menu": "Řícení kamenů (trajektorie)...",
     "rockfall.title": "Řícení kamenů",
     "rockfall.note": "Model hmotného bodu na síti terénu z mračna. Výchozí hodnoty jsou jen orientační: zkalibrujte je na pozorovaných bodech zastavení na vaší lokalitě.",
+    "rockfall.mesh_caution": "Publikované hodnoty restituce byly kalibrovány na modelech terénu 2-5 m; jemnější síť dává větší rozptyl a vyšší odskoky. Porovnejte běhy s vyhlazením 0,5, 1 a 2 m.",
     "rockfall.ground": "Terén",
     "rockfall.csf": "Filtr terénu CSF (spustí druhý CloudCompare)",
     "rockfall.flip_normals": "Obrátit normály (pokud normály sítě terénu směřují do horniny)",

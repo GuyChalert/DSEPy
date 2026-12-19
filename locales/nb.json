@@ -816,6 +816,7 @@
     "rockfall.menu": "Steinsprang (baner)...",
     "rockfall.title": "Steinsprang",
     "rockfall.note": "Punktmassemodell på et terrengnett fra punktskyen. Standardverdiene er bare veiledende: kalibrer dem mot observerte stoppunkter på din lokalitet.",
+    "rockfall.mesh_caution": "Publiserte restitusjonsverdier ble tilpasset terrengmodeller på 2-5 m; et finere nett gir mer spredning og høyere sprett. Sammenlign kjøringer med glatting 0,5, 1 og 2 m.",
     "rockfall.ground": "Terreng",
     "rockfall.csf": "CSF-bakkefilter (starter en ny CloudCompare)",
     "rockfall.flip_normals": "Snu normalene (hvis normalene til terrengnettet peker inn i berget)",

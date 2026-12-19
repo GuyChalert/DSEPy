@@ -816,6 +816,7 @@
     "rockfall.menu": "Caiguda de roques (trajectòries)...",
     "rockfall.title": "Caiguda de roques",
     "rockfall.note": "Model de massa concentrada sobre una malla del terreny del núvol. Els valors per defecte són només orientatius: calibreu-los amb els punts d'aturada observats al vostre lloc.",
+    "rockfall.mesh_caution": "Els valors de restitució publicats es van ajustar amb models del terreny de 2-5 m; una malla més fina dona més dispersió i rebots més alts. Compareu simulacions amb suavitzat de 0,5, 1 i 2 m.",
     "rockfall.ground": "Terreny",
     "rockfall.csf": "Filtre de sòl CSF (llança un segon CloudCompare)",
     "rockfall.flip_normals": "Inverteix les normals (si les normals de la malla del terreny apunten cap a l'interior de la roca)",

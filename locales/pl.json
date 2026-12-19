@@ -816,6 +816,7 @@
     "rockfall.menu": "Staczanie się bloków (trajektorie)...",
     "rockfall.title": "Staczanie się bloków",
     "rockfall.note": "Model masy skupionej na siatce terenu z chmury punktów. Wartości domyślne są tylko orientacyjne: skalibruj je na zaobserwowanych punktach zatrzymania w swoim miejscu.",
+    "rockfall.mesh_caution": "Publikowane współczynniki restytucji dopasowano na modelach terenu 2-5 m; drobniejsza siatka daje większy rozrzut i wyższe odbicia. Porównaj obliczenia z wygładzaniem 0,5, 1 i 2 m.",
     "rockfall.ground": "Teren",
     "rockfall.csf": "Filtr gruntu CSF (uruchamia drugi CloudCompare)",
     "rockfall.flip_normals": "Odwróć normalne (jeśli normalne siatki terenu skierowane są do wnętrza skały)",

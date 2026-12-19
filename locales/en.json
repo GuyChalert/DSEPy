@@ -818,6 +818,7 @@
     "rockfall.menu": "Rockfall (trajectories)...",
     "rockfall.title": "Rockfall",
     "rockfall.note": "Lumped mass model on a ground mesh of the cloud. The default values are indicative only: calibrate them on observed stop points of your site.",
+    "rockfall.mesh_caution": "Published restitution values were fitted on 2-5 m terrain models; a finer mesh gives more spread and higher bounces. Compare runs with smoothing 0.5, 1 and 2 m.",
     "rockfall.ground": "Ground",
     "rockfall.csf": "CSF ground filter (runs a second CloudCompare)",
     "rockfall.flip_normals": "Reverse the normals (if the ground mesh normals point into the rock)",
