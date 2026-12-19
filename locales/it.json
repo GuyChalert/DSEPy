@@ -861,6 +861,7 @@
     "rockfall.zone_unknown": "Zone di caduta massi: {count} triangoli hanno un numero di zona che non è una classe; ricevono la classe predefinita.",
     "rockfall.class_area": "Classe di terreno {index} {name}: {triangles} triangoli, {area} m2",
     "rockfall.rn_scaling": "Ridurre la restituzione normale Rn negli impatti veloci (Rockyfor3D)",
+    "rockfall.r3d_energy_cap": "Rockyfor3D: limitare l'energia conservata dopo rimbalzi ripidi (eq. 5.18)",
     "rockfall.csf_resolution": "Risoluzione del tessuto (m)",
     "rockfall.csf_threshold": "Soglia di classe (m)",
     "rockfall.csf_iterations": "Iterazioni",

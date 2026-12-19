@@ -861,6 +861,7 @@
     "rockfall.zone_unknown": "Stenrasszoner: {count} trianglar har ett zonnummer som inte är en klass; de får standardklassen.",
     "rockfall.class_area": "Markklass {index} {name}: {triangles} trianglar, {area} m2",
     "rockfall.rn_scaling": "Sänk normal restitution Rn vid snabba nedslag (Rockyfor3D)",
+    "rockfall.r3d_energy_cap": "Rockyfor3D: begränsa energin som behålls efter branta studsar (ekv. 5.18)",
     "rockfall.csf_resolution": "Tygupplösning (m)",
     "rockfall.csf_threshold": "Klasströskel (m)",
     "rockfall.csf_iterations": "Iterationer",

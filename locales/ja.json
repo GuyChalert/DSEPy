@@ -861,6 +861,7 @@
     "rockfall.zone_unknown": "落石ゾーン: {count} 個の三角形のゾーン番号がクラスではありません。既定のクラスが適用されます。",
     "rockfall.class_area": "地盤クラス {index} {name}: 三角形 {triangles} 個、{area} m2",
     "rockfall.rn_scaling": "高速衝突時に法線方向反発係数 Rn を下げる (Rockyfor3D)",
+    "rockfall.r3d_energy_cap": "Rockyfor3D: 急角度の跳ね返り後に残るエネルギーを制限 (式 5.18)",
     "rockfall.csf_resolution": "布の解像度 (m)",
     "rockfall.csf_threshold": "クラスしきい値 (m)",
     "rockfall.csf_iterations": "反復回数",

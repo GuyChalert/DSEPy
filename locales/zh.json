@@ -861,6 +861,7 @@
     "rockfall.zone_unknown": "落石区域：{count} 个三角形的区域编号不是类别；它们使用默认类别。",
     "rockfall.class_area": "地面类别 {index} {name}：{triangles} 个三角形，{area} m2",
     "rockfall.rn_scaling": "高速撞击时降低法向恢复系数 Rn (Rockyfor3D)",
+    "rockfall.r3d_energy_cap": "Rockyfor3D：限制陡峭反弹后保留的能量（式 5.18）",
     "rockfall.csf_resolution": "布料分辨率 (m)",
     "rockfall.csf_threshold": "分类阈值 (m)",
     "rockfall.csf_iterations": "迭代次数",

@@ -325,7 +325,7 @@ def r3d_tilt(n, rng, max_deg=R3D_TILT):
     return np.array([np.sin(beta) * n[0] / h, np.sin(beta) * n[1] / h, np.cos(beta)])
 
 
-def impact_r3d(v, w, n, Rn, Rt, r, M, I=None):
+def impact_r3d(v, w, n, Rn, Rt, r, M, I=None, energy_cap=True):
     """Rockyfor3D rebound ([R3D] §5.3 pp. 28-30) of a sphere of radius r in the plane of n and the incoming
     tangential velocity (t1 = its direction, t2 = n x t1, spin w1 = w.t2; rolling forward = +t2):
     Vn2 = -Vn1 Rn / (1 + (Vn1/9.144)^2) (5.14); Vt2 = sqrt(R^2 (I w1^2 + M Vt1^2) Rt / (I + M R^2)) along t1 (5.13);
@@ -333,7 +333,8 @@ def impact_r3d(v, w, n, Rn, Rt, r, M, I=None):
     t1 kept (own: the manual is written in the fall plane). Energy cap (5.18): TOTdev > 55 deg -> KE_out / KE_in
     <= 1.3 - 0.01 TOTdev, all components scaled alike; TOTdev = 3D angle between incoming and outgoing velocity
     (Noël et al. 2022, ESurf 10, Eq. 17), ratio after / before (their COR_v = |v2| / |v1|, Eq. 10). U214: the
-    2023 fit itself not read. A near-perpendicular bounce (TOTdev >= 130 deg) keeps no energy."""
+    2023 fit itself not read. A near-perpendicular bounce (TOTdev >= 130 deg) keeps no energy. energy_cap=False
+    skips eq. 5.18 (user s91b, U214: optional); the no-gain guard U219 always applies."""
     v, w, n = (np.asarray(x, float) for x in (v, w, n))
     if I is None:
         I = 0.4 * M * r * r
@@ -354,7 +355,7 @@ def impact_r3d(v, w, n, Rn, Rt, r, M, I=None):
     w_out = w - w1 * t2 + w2 * t2
     dev = np.degrees(np.arccos(np.clip(v @ v2 / max(np.linalg.norm(v) * np.linalg.norm(v2), 1e-300), -1, 1)))
     # own guard U219: with strong back-spin (w1 < 0) eq. 5.15 can raise the energy; a rebound never gains energy
-    cap = max(1.3 - 0.01 * dev, 0.0) if dev > 55 else 1.0
+    cap = max(1.3 - 0.01 * dev, 0.0) if dev > 55 and energy_cap else 1.0
     e_in = M * (v @ v) + I * (w @ w)
     e_out = M * (v2 @ v2) + I * (w_out @ w_out)
     if e_out > cap * e_in:
@@ -439,7 +440,8 @@ def _fan_triangle(tri, p, v, mesh):
     return k, V[vi]
 PARAMS_DEFAULT = dict(law="pb1989", runs=100, v_slide=0.5, v_stop=0.1, max_impacts=500, max_edges=2000,
                       t_max=600.0, dt_slide=0.25, jitter=True, rn_scaling=True,  # rn_scaling: R1, U191
-                      rt_from="table")  # 1i: "table" or "roughness" ([R3D] eq. 5.12); law also "rockyfor3d"
+                      rt_from="table",  # 1i: "table" or "roughness" ([R3D] eq. 5.12); law also "rockyfor3d"
+                      r3d_energy_cap=True)  # [R3D] eq. 5.18 on / off (user s91b, U214)
 # Rn, Rt (sd) from RocFall 2D help "Coefficient of Restitution Table" (web, read 2026-12-17), which quotes Hoek
 # (unpublished notes), Pfeiffer & Bowen 1989 and Robotham et al. 1995; sd 0.04 of the Hoek rows applied by us.
 # phi 30 deg = [RF3-V] p. 15; phi_sd 0 and theta_r 0 deg (roughness tilt off) are own defaults (U60).
@@ -679,7 +681,7 @@ def simulate_run(p0, tri0, src, mesh, mats, params, rng, v0=(0, 0, 0), w0=(0, 0,
                 if params["law"] == "rockyfor3d" or params["rt_from"] == "roughness":  # 1i, [R3D] eq. 5.12
                     Rt = rt_roughness(mats["rg"][k], penetration_depth(Rn, np.linalg.norm(v), M, 2 * r), r, rng)
                 if params["law"] == "rockyfor3d":
-                    v, w = impact_r3d(v, w, r3d_tilt(n, rng), Rn, Rt, r, M, I)
+                    v, w = impact_r3d(v, w, r3d_tilt(n, rng), Rn, Rt, r, M, I, params["r3d_energy_cap"])
                 else:
                     v, w = impact(v, w, tilt_normal(n, v, mats["theta_r"][k], rng), Rn, Rt,
                                   r, M, I, params["law"], params["rn_scaling"])

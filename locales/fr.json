@@ -861,6 +861,7 @@
     "rockfall.zone_unknown": "Zones de chute de blocs : {count} triangles ont un numéro de zone qui n'est pas une classe ; ils reçoivent la classe par défaut.",
     "rockfall.class_area": "Classe de sol {index} {name} : {triangles} triangles, {area} m2",
     "rockfall.rn_scaling": "Réduire la restitution normale Rn aux impacts rapides (Rockyfor3D)",
+    "rockfall.r3d_energy_cap": "Rockyfor3D : limiter l'énergie conservée après les rebonds raides (éq. 5.18)",
     "rockfall.csf_resolution": "Résolution du tissu (m)",
     "rockfall.csf_threshold": "Seuil de classe (m)",
     "rockfall.csf_iterations": "Itérations",

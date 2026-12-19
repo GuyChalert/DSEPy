@@ -25,7 +25,7 @@ import rockfall
 LOG = logging.getLogger(__name__)
 _P, _C = rockfall.PARAMS_DEFAULT, rockfall.CSF_DEFAULT
 # 1i: table rocfall keeps today's one-material run (class 2 'bedrock outcrop' = rockfall.DEFAULT_MATERIAL) by default
-DEFAULTS = dict(csf=False, flip_normals=False, rn_scaling=_P["rn_scaling"],
+DEFAULTS = dict(csf=False, flip_normals=False, rn_scaling=_P["rn_scaling"], r3d_energy_cap=_P["r3d_energy_cap"],
                 csf_resolution=repr(_C["resolution"]), csf_threshold=repr(_C["threshold"]),
                 csf_iterations=str(_C["iterations"]), smooth="", table="rocfall", rt_from="table", zones="none",
                 field="", outside="default", default_class="", law=_P["law"], runs=str(_P["runs"]), seed="0",
@@ -112,7 +112,8 @@ def parse_params(raw):
     params = dict(law=raw.get("law") if raw.get("law") in LAWS else "pb1989",
                   rt_from="roughness" if r3d and raw.get("rt_from") == "roughness" else "table",
                   runs=_number(raw, "runs", 1, integer=True), v_slide=_number(raw, "v_slide", 0, strict_lo=True),
-                  v_stop=_number(raw, "v_stop", 0), rn_scaling=bool(raw.get("rn_scaling")))
+                  v_stop=_number(raw, "v_stop", 0), rn_scaling=bool(raw.get("rn_scaling")),
+                  r3d_energy_cap=bool(raw.get("r3d_energy_cap", True)))
     outside = raw.get("outside") if r3d and raw.get("outside") in OUTSIDE else "default"
     return dict(csf=csf, smooth=_number(raw, "smooth", 0, strict_lo=True, blank=True), table=table,
                 classes=classes, zones=zones, field=field,
@@ -313,6 +314,8 @@ class _RockfallMixin:
             v["table"].get(), refresh)).grid(row=6, column=0, columnspan=2, sticky="w", padx=6, pady=2)
         tk.Checkbutton(mat, text=self.tr("rockfall.rn_scaling"), variable=v["rn_scaling"]
                        ).grid(row=20, column=0, columnspan=4, sticky="w", padx=6)  # R1, U191
+        tk.Checkbutton(mat, text=self.tr("rockfall.r3d_energy_cap"), variable=v["r3d_energy_cap"]
+                       ).grid(row=21, column=0, columnspan=4, sticky="w", padx=6)  # U214 (user s91b): optional
 
         def refresh():
             """Default-class list of the active table; Rockyfor3D-only choices fall back for RocFall."""

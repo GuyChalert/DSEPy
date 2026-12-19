@@ -861,6 +861,7 @@
     "rockfall.zone_unknown": "Strefy obrywów skalnych: {count} trójkątów ma numer strefy, który nie jest klasą; otrzymują klasę domyślną.",
     "rockfall.class_area": "Klasa gruntu {index} {name}: {triangles} trójkątów, {area} m2",
     "rockfall.rn_scaling": "Zmniejsz normalny współczynnik restytucji Rn przy szybkich uderzeniach (Rockyfor3D)",
+    "rockfall.r3d_energy_cap": "Rockyfor3D: ogranicz energię zachowaną po stromych odbiciach (wz. 5.18)",
     "rockfall.csf_resolution": "Rozdzielczość tkaniny (m)",
     "rockfall.csf_threshold": "Próg klasy (m)",
     "rockfall.csf_iterations": "Iteracje",

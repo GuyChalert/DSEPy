@@ -861,6 +861,7 @@
     "rockfall.zone_unknown": "Зоны камнепада: у {count} треугольников номер зоны не является классом; они получают класс по умолчанию.",
     "rockfall.class_area": "Класс грунта {index} {name}: {triangles} треугольников, {area} m2",
     "rockfall.rn_scaling": "Снижать нормальный коэффициент восстановления Rn при быстрых ударах (Rockyfor3D)",
+    "rockfall.r3d_energy_cap": "Rockyfor3D: ограничить энергию, сохраняемую после крутых отскоков (ур. 5.18)",
     "rockfall.csf_resolution": "Разрешение ткани (м)",
     "rockfall.csf_threshold": "Порог класса (м)",
     "rockfall.csf_iterations": "Итерации",

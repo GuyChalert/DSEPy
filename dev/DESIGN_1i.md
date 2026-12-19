@@ -91,7 +91,7 @@ Rockyfor3D rebound ([R3D] §5.3 pp. 27-30), block = sphere of diameter d = 2r, m
   same factor. TOTdev = 3D angle between incoming and outgoing velocity (Noël et al. 2022, ESurf 10:1141, Fig. 2 +
   Eq. 17, read s91), ratio after / before (their COR_v = |v2| / |v1|, Eq. 10). **U214** (to confirm): the fit of
   Noël et al. 2023a (Landslides 20) was not read (HAL / Springer blocked); a near-perpendicular bounce (TOTdev
-  >= 130 deg) keeps no energy. Own guard **U219**: a rebound never gains energy (eq. 5.15 with strong back-spin can).
+  >= 130 deg) keeps no energy. User s91b: the rule is optional (tick box, on by default). Own guard **U219**: a rebound never gains energy (eq. 5.15 with strong back-spin can).
 - Not taken: tree impacts, random lateral deviation (Table 5.1: the 3D mesh gives the lateral direction),
   "rolling = short rebounds" (DSEPy keeps its sliding phase with phi).
 

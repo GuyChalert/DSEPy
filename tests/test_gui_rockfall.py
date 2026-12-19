@@ -13,7 +13,9 @@ import rockfall
 def test_parse_params_defaults():
     p = gr.parse_params(gr.DEFAULTS)
     assert p["csf"] is None and p["smooth"] is None and p["seed"] == 0 and p["c_stat"] == 1.0 and p["gamma"] == 27.0
-    assert p["params"] == dict(law="pb1989", rt_from="table", runs=100, v_slide=0.5, v_stop=0.1, rn_scaling=True)
+    assert p["params"] == dict(law="pb1989", rt_from="table", runs=100, v_slide=0.5, v_stop=0.1, rn_scaling=True,
+                               r3d_energy_cap=True)
+    assert gr.parse_params(dict(gr.DEFAULTS, r3d_energy_cap=False))["params"]["r3d_energy_cap"] is False
     # 1i default: RocFall short list, unzoned ground = class 2 = today's single material
     m = rockfall.MATERIALS_DEFAULT[rockfall.DEFAULT_MATERIAL]
     assert p["table"] == "rocfall" and p["zones"] == "none" and p["rapid"] is None and p["default"] == 2

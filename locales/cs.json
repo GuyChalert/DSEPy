@@ -861,6 +861,7 @@
     "rockfall.zone_unknown": "Zóny pádu kamenů: {count} trojúhelníků má číslo zóny, které není třídou; dostanou výchozí třídu.",
     "rockfall.class_area": "Třída terénu {index} {name}: {triangles} trojúhelníků, {area} m2",
     "rockfall.rn_scaling": "Snížit normálový koeficient restituce Rn při rychlých dopadech (Rockyfor3D)",
+    "rockfall.r3d_energy_cap": "Rockyfor3D: omezit energii zachovanou po strmých odrazech (rov. 5.18)",
     "rockfall.csf_resolution": "Rozlišení látky (m)",
     "rockfall.csf_threshold": "Práh třídy (m)",
     "rockfall.csf_iterations": "Iterace",

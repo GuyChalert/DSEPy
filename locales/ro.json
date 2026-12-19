@@ -861,6 +861,7 @@
     "rockfall.zone_unknown": "Zone de prăbușire de blocuri: {count} triunghiuri au un număr de zonă care nu este o clasă; primesc clasa implicită.",
     "rockfall.class_area": "Clasa de teren {index} {name}: {triangles} triunghiuri, {area} m2",
     "rockfall.rn_scaling": "Reduceți restituția normală Rn la impacturile rapide (Rockyfor3D)",
+    "rockfall.r3d_energy_cap": "Rockyfor3D: limitează energia păstrată după ricoșeuri abrupte (ec. 5.18)",
     "rockfall.csf_resolution": "Rezoluția pânzei (m)",
     "rockfall.csf_threshold": "Prag de clasă (m)",
     "rockfall.csf_iterations": "Iterații",

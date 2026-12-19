@@ -861,6 +861,7 @@
     "rockfall.zone_unknown": "Steinschlagzonen: {count} Dreiecke haben eine Zonennummer, die keine Klasse ist; sie erhalten die Standardklasse.",
     "rockfall.class_area": "Bodenklasse {index} {name}: {triangles} Dreiecke, {area} m2",
     "rockfall.rn_scaling": "Normale Restitution Rn bei schnellen Aufprallen verringern (Rockyfor3D)",
+    "rockfall.r3d_energy_cap": "Rockyfor3D: nach steilen Rückprallen behaltene Energie begrenzen (Gl. 5.18)",
     "rockfall.csf_resolution": "Gewebeauflösung (m)",
     "rockfall.csf_threshold": "Klassenschwelle (m)",
     "rockfall.csf_iterations": "Iterationen",

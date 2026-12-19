@@ -861,6 +861,7 @@
     "rockfall.zone_unknown": "Zones de caiguda de blocs: {count} triangles tenen un número de zona que no és una classe; reben la classe per defecte.",
     "rockfall.class_area": "Classe de sòl {index} {name}: {triangles} triangles, {area} m2",
     "rockfall.rn_scaling": "Reduir la restitució normal Rn en els impactes ràpids (Rockyfor3D)",
+    "rockfall.r3d_energy_cap": "Rockyfor3D: limitar l'energia conservada després de rebots pronunciats (eq. 5.18)",
     "rockfall.csf_resolution": "Resolució del drap (m)",
     "rockfall.csf_threshold": "Llindar de classe (m)",
     "rockfall.csf_iterations": "Iteracions",

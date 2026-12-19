@@ -867,6 +867,7 @@
     "rockfall.zone_unknown": "Zonas de caída de rocas: {count} triángulos tienen un número de zona que no es una clase; reciben la clase por defecto.",
     "rockfall.class_area": "Clase de suelo {index} {name}: {triangles} triángulos, {area} m2",
     "rockfall.rn_scaling": "Reducir la restitución normal Rn en los impactos rápidos (Rockyfor3D)",
+    "rockfall.r3d_energy_cap": "Rockyfor3D: limitar la energía conservada tras rebotes pronunciados (ec. 5.18)",
     "rockfall.csf_resolution": "Resolución de la tela (m)",
     "rockfall.csf_threshold": "Umbral de clase (m)",
     "rockfall.csf_iterations": "Iteraciones",

@@ -861,6 +861,7 @@
     "rockfall.zone_unknown": "चट्टान गिरावट क्षेत्र: {count} त्रिभुजों का क्षेत्र क्रमांक किसी वर्ग का नहीं है; उन्हें डिफ़ॉल्ट वर्ग मिलता है।",
     "rockfall.class_area": "भूमि वर्ग {index} {name}: {triangles} त्रिभुज, {area} m2",
     "rockfall.rn_scaling": "तेज़ टक्करों पर सामान्य प्रत्यावस्थान Rn घटाएँ (Rockyfor3D)",
+    "rockfall.r3d_energy_cap": "Rockyfor3D: तीखे उछाल के बाद बची ऊर्जा सीमित करें (समी. 5.18)",
     "rockfall.csf_resolution": "कपड़े का रिज़ॉल्यूशन (m)",
     "rockfall.csf_threshold": "वर्ग सीमा (m)",
     "rockfall.csf_iterations": "पुनरावृत्तियाँ",

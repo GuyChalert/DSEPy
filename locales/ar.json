@@ -861,6 +861,7 @@
     "rockfall.zone_unknown": "مناطق سقوط الصخور: {count} مثلثات لها رقم منطقة ليس فئة؛ تُعطى الفئة الافتراضية.",
     "rockfall.class_area": "فئة التربة {index} {name}: {triangles} مثلثات، {area} m2",
     "rockfall.rn_scaling": "خفض معامل الارتداد العمودي Rn عند الاصطدامات السريعة (Rockyfor3D)",
+    "rockfall.r3d_energy_cap": "Rockyfor3D: الحد من الطاقة المتبقية بعد الارتدادات الحادة (المعادلة 5.18)",
     "rockfall.csf_resolution": "دقة القماش (م)",
     "rockfall.csf_threshold": "عتبة الفئة (م)",
     "rockfall.csf_iterations": "التكرارات",

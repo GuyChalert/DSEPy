@@ -119,6 +119,8 @@ def test_r3d_impact_hand_values_and_caps_1i():
     dev = np.degrees(np.arccos(v @ v2 / np.linalg.norm(v) / np.linalg.norm(v2)))
     assert dev > 55
     assert (M * v2 @ v2 + I * w2 @ w2) / (M * v @ v) == pytest.approx(1.3 - 0.01 * dev, rel=1e-9)
+    v3, _ = rf.impact_r3d(v, w, [0, 0, 1.0], 1.0, 1.0, r, M, energy_cap=False)  # U214 optional: natural rebound
+    assert np.allclose(v3, [np.sqrt(36 / 1.4), 0, 6 / (1 + (6 / 9.144) ** 2)], atol=1e-12)
     # spin cap 9278 M^(-1/3) pi/180 (eq. 5.17) for a fast-spinning light rock; never more energy (U219)
     rng = np.random.default_rng(1)
     for _ in range(2000):

@@ -861,6 +861,7 @@
     "rockfall.zone_unknown": "Zonas de queda de blocos: {count} triângulos têm um número de zona que não é uma classe; recebem a classe predefinida.",
     "rockfall.class_area": "Classe de solo {index} {name}: {triangles} triângulos, {area} m2",
     "rockfall.rn_scaling": "Reduzir a restituição normal Rn nos impactos rápidos (Rockyfor3D)",
+    "rockfall.r3d_energy_cap": "Rockyfor3D: limitar a energia mantida após ressaltos íngremes (eq. 5.18)",
     "rockfall.csf_resolution": "Resolução do tecido (m)",
     "rockfall.csf_threshold": "Limiar de classe (m)",
     "rockfall.csf_iterations": "Iterações",

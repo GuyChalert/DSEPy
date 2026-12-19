@@ -861,6 +861,7 @@
     "rockfall.zone_unknown": "Kaya düşmesi bölgeleri: {count} üçgenin bölge numarası bir sınıf değil; varsayılan sınıfı alırlar.",
     "rockfall.class_area": "Zemin sınıfı {index} {name}: {triangles} üçgen, {area} m2",
     "rockfall.rn_scaling": "Hızlı çarpmalarda normal geri sıçrama katsayısı Rn'yi düşür (Rockyfor3D)",
+    "rockfall.r3d_energy_cap": "Rockyfor3D: dik sekmelerden sonra kalan enerjiyi sınırla (denk. 5.18)",
     "rockfall.csf_resolution": "Kumaş çözünürlüğü (m)",
     "rockfall.csf_threshold": "Sınıf eşiği (m)",
     "rockfall.csf_iterations": "Yineleme",

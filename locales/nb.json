@@ -861,6 +861,7 @@
     "rockfall.zone_unknown": "Steinsprangsoner: {count} trekanter har et sonenummer som ikke er en klasse; de får standardklassen.",
     "rockfall.class_area": "Bakkeklasse {index} {name}: {triangles} trekanter, {area} m2",
     "rockfall.rn_scaling": "Senk normal restitusjon Rn ved raske støt (Rockyfor3D)",
+    "rockfall.r3d_energy_cap": "Rockyfor3D: begrens energien som beholdes etter bratte sprett (lign. 5.18)",
     "rockfall.csf_resolution": "Stoffoppløsning (m)",
     "rockfall.csf_threshold": "Klassegrense (m)",
     "rockfall.csf_iterations": "Iterasjoner",

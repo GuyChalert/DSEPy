@@ -861,6 +861,7 @@
     "rockfall.zone_unknown": "โซนหินร่วง: สามเหลี่ยม {count} รูปมีหมายเลขโซนที่ไม่ใช่ชั้น จึงใช้ชั้นเริ่มต้น",
     "rockfall.class_area": "ชั้นพื้นดิน {index} {name}: สามเหลี่ยม {triangles} รูป, {area} m2",
     "rockfall.rn_scaling": "ลดค่าสัมประสิทธิ์การคืนตัวแนวตั้งฉาก Rn เมื่อกระแทกเร็ว (Rockyfor3D)",
+    "rockfall.r3d_energy_cap": "Rockyfor3D: จำกัดพลังงานที่เหลือหลังการกระดอนชัน (สมการ 5.18)",
     "rockfall.csf_resolution": "ความละเอียดผ้า (ม.)",
     "rockfall.csf_threshold": "เกณฑ์ชั้น (ม.)",
     "rockfall.csf_iterations": "จำนวนรอบ",

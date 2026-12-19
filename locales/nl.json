@@ -861,6 +861,7 @@
     "rockfall.zone_unknown": "Steenvalzones: {count} driehoeken hebben een zonenummer dat geen klasse is; ze krijgen de standaardklasse.",
     "rockfall.class_area": "Grondklasse {index} {name}: {triangles} driehoeken, {area} m2",
     "rockfall.rn_scaling": "Normale restitutie Rn verlagen bij snelle inslagen (Rockyfor3D)",
+    "rockfall.r3d_energy_cap": "Rockyfor3D: na steile terugkaatsingen behouden energie begrenzen (vgl. 5.18)",
     "rockfall.csf_resolution": "Doekresolutie (m)",
     "rockfall.csf_threshold": "Klassedrempel (m)",
     "rockfall.csf_iterations": "Iteraties",

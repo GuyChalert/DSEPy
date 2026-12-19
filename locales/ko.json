@@ -861,6 +861,7 @@
     "rockfall.zone_unknown": "낙석 구역: 삼각형 {count}개의 구역 번호가 등급이 아니어서 기본 등급이 적용됩니다.",
     "rockfall.class_area": "지반 등급 {index} {name}: 삼각형 {triangles}개, {area} m2",
     "rockfall.rn_scaling": "빠른 충돌에서 법선 반발 계수 Rn 낮추기 (Rockyfor3D)",
+    "rockfall.r3d_energy_cap": "Rockyfor3D: 급한 반발 후 남는 에너지 제한 (식 5.18)",
     "rockfall.csf_resolution": "천 해상도 (m)",
     "rockfall.csf_threshold": "클래스 임계값 (m)",
     "rockfall.csf_iterations": "반복 횟수",

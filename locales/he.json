@@ -861,6 +861,7 @@
     "rockfall.zone_unknown": "אזורי נפילת סלעים: ל-{count} משולשים יש מספר אזור שאינו מחלקה; הם מקבלים את מחלקת ברירת המחדל.",
     "rockfall.class_area": "מחלקת קרקע {index} {name}: {triangles} משולשים, {area} m2",
     "rockfall.rn_scaling": "הקטנת מקדם ההחזרה הניצב Rn בפגיעות מהירות (Rockyfor3D)",
+    "rockfall.r3d_energy_cap": "Rockyfor3D: הגבלת האנרגיה הנשמרת אחרי ניתורים תלולים (משוואה 5.18)",
     "rockfall.csf_resolution": "רזולוציית הבד (מ')",
     "rockfall.csf_threshold": "סף מחלקה (מ')",
     "rockfall.csf_iterations": "איטרציות",

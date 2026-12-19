@@ -863,6 +863,7 @@
     "rockfall.zone_unknown": "Rockfall zones: {count} triangles have a zone number that is not a class; they get the default class.",
     "rockfall.class_area": "Ground class {index} {name}: {triangles} triangles, {area} m2",
     "rockfall.rn_scaling": "Lower the normal restitution Rn at fast impacts (Rockyfor3D)",
+    "rockfall.r3d_energy_cap": "Rockyfor3D: limit the energy kept after steep rebounds (eq. 5.18)",
     "rockfall.csf_resolution": "Cloth resolution (m)",
     "rockfall.csf_threshold": "Class threshold (m)",
     "rockfall.csf_iterations": "Iterations",

@@ -861,6 +861,7 @@
     "rockfall.zone_unknown": "Kivipudotusvyöhykkeet: {count} kolmiolla on vyöhykenumero, joka ei ole luokka; ne saavat oletusluokan.",
     "rockfall.class_area": "Maaluokka {index} {name}: {triangles} kolmiota, {area} m2",
     "rockfall.rn_scaling": "Pienennä normaalia palautuskerrointa Rn nopeissa iskuissa (Rockyfor3D)",
+    "rockfall.r3d_energy_cap": "Rockyfor3D: rajoita jyrkkien pomppujen jälkeen säilyvää energiaa (kaava 5.18)",
     "rockfall.csf_resolution": "Kankaan tarkkuus (m)",
     "rockfall.csf_threshold": "Luokkaraja (m)",
     "rockfall.csf_iterations": "Iteraatiot",
