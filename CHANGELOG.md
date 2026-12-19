@@ -6,6 +6,8 @@ All notable changes to DSEPy are documented in this file.
 
 ### Added
 
+- Bolt design (numerics; Support window fields follow): passive dowels (default) or tensioned anchors, each bolt checked for steel, bond beyond the joint (grout-bar and grout-rock) and stripping out of the block; safety-factor or limit-state design with EN 1997-1 (DA1-C2, DA2*, DA3) or Italian NTC 2018 presets; bolt kinds (grouted / resin bar, hollow bar, strand, Split Set, Swellex, expansion shell; friction bolts only for temporary support); load shared equally or summed (SWedge style); note on flat holes.
+
 - Export Facets: Barton JRC measured with a straight edge along each down-dip profile (was the whole-patch spread, too high); new columns 'jrc_min_detectable' (smallest JRC above the scan noise) and 'n_patches_jrc_blank' (patches above JRC 20); 'jrc_z2_dip' left blank unless the profile step is 2 mm or less.
 - Support: bolts get a free (not grouted) length: at least 'Free length min (m)' (default 0.5) and always reaching 'Free length past rear joint (m)' (default 0.5) beyond the joint the bolt leaves the block through, so the grout never starts inside the block. Both can be set to 0; CSVs list the free and bond length of each bolt.
 - Kinematics: persistence can be set per joint set (infinite, one outline per plane, or only the scanned patches 'as seen') in 'Per set...'; new field 'Joint coverage to cut (%)' (default 95, also per set) lets joints reach further than what was scanned.

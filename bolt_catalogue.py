@@ -16,8 +16,17 @@ import os
 log = logging.getLogger(__name__)
 
 COLUMNS = ("type", "maker", "diameter_mm", "yield_kN", "ultimate_kN", "unit_price_per_m", "currency",
-           "source_url", "date", "notes", "rate_to_eur")
-NUMERIC = ("diameter_mm", "yield_kN", "ultimate_kN", "unit_price_per_m", "rate_to_eur")
+           "source_url", "date", "notes", "rate_to_eur", "kind", "bond_kN_per_m", "anchor_kN", "plate_kN", "permanent")
+NUMERIC = ("diameter_mm", "yield_kN", "ultimate_kN", "unit_price_per_m", "rate_to_eur", "bond_kN_per_m", "anchor_kN",
+           "plate_kN")
+# Bolt kinds (1l-B, dev/DESIGN_E7.md 3.4). Friction bolts and expansion shells are temporary support unless the row
+# says permanent=yes (Hoek PRE "Rockbolts and cables" pp. 8, 14: corrosion; U189).
+KINDS = ("grouted_bar", "resin_bar", "hollow_bar", "strand", "split_set", "swellex", "expansion_shell")
+FRICTION_KINDS = ("split_set", "swellex")
+TEMPORARY_KINDS = FRICTION_KINDS + ("expansion_shell",)
+_KIND_WORDS = (("split set", "split_set"), ("swellex", "swellex"), ("expansion", "expansion_shell"),
+               ("resin", "resin_bar"), ("hollow", "hollow_bar"), ("self-drilling", "hollow_bar"),
+               ("cable", "strand"), ("strand", "strand"))
 SHIPPED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "bolt_catalogue.csv")
 # Design load = factor x yield (U31). 0.7: installed working tension "approximately 70% of the capacity of the
 # bolt" (Hoek, Practical Rock Engineering 2007, "Rockbolts and cables" p. 3, PDF p. 290). Own choice, to confirm U171.
@@ -84,6 +93,7 @@ def load_catalogue(shipped=SHIPPED, user=None):
                 log.warning("bolt catalogue: %s %s %g mm priced in %s without rate_to_eur: no price",
                             r["type"], r["maker"], r["diameter_mm"], cur)
                 r.update(unit_price_per_m=math.nan, price_status="none")
+        r["kind"] = kind(r)
         out.append(r)
     return out
 
@@ -104,6 +114,23 @@ def save_user_rows(rows, path=None):
     finally:
         if os.path.exists(tmp):
             os.remove(tmp)
+
+
+def kind(row):
+    """The row's `kind`, or one guessed from the type text (rows written before 1l-B have no kind)."""
+    k = (row.get("kind") or "").strip().lower()
+    if k:
+        if k not in KINDS:
+            raise ValueError(f"bolt catalogue: unknown kind {k!r} ({row.get('type')}); one of {KINDS}")
+        return k
+    t = row["type"].lower()
+    return next((k for w, k in _KIND_WORDS if w in t), "grouted_bar")
+
+
+def permanent(row):
+    """False for temporary-only bars: permanent=no, or a TEMPORARY_KINDS kind without permanent=yes."""
+    p = (row.get("permanent") or "").strip().lower()
+    return p == "yes" if p in ("yes", "no") else kind(row) not in TEMPORARY_KINDS
 
 
 def design_load(row, factor=LOAD_FACTOR):

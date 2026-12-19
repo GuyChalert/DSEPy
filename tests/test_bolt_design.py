@@ -39,7 +39,7 @@ def test_planar_bolts_reach_target(planar):
     bolt lines exit on the base. n P_d itself can lower FS (block pushed up-dip), hence the lock-off."""
     blk, row, cat = planar
     assert row["FS"] == pytest.approx(np.tan(PHI) / np.tan(PSI), rel=1e-9) and row["status"] == "unstable"
-    opts = bd.design_block(blk, row, PROPS, cat)
+    opts = bd.design_block(blk, row, PROPS, cat, bolt=dict(statics="active"))  # active statics (U206: tensioned)
     assert len(opts) == sum(np.isfinite(r["yield_kN"]) for r in cat) and all(o["ok"] for o in opts)
     W = 27.0 * 20.0
     hand = W * (F * np.sin(PSI) - np.cos(PSI) * np.tan(PHI)) / (F * np.cos(PSI) + np.sin(PSI) * np.tan(PHI))
@@ -75,7 +75,8 @@ def test_free_length_min_and_margin(planar):
 def test_unclamped_direction_is_required_force(planar):
     """Drilling limits wide open: direction = T* of required_force (1e-9 deg) and t = |T*| (1e-6 rel)."""
     blk, row, cat = planar
-    o = bd.design_block(blk, row, PROPS, cat, bolt=dict(plunge_min=-90.0), diameter_mm=32, type_text="R32N")[0]
+    o = bd.design_block(blk, row, PROPS, cat, bolt=dict(plunge_min=-90.0, statics="active"), diameter_mm=32,
+                        type_text="R32N")[0]
     assert o["plunge"] == pytest.approx(row["force_plunge"], abs=1e-9)
     assert o["t_required_kN"] == pytest.approx(row["required_force_kN"], rel=1e-6)
 
