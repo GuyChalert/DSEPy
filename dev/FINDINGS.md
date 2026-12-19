@@ -1,6 +1,11 @@
 # DSEPy-plus findings (newest § on top, simple words)
 
-## §53 Persistence per joint set: what each choice gives on Perozzo (s84b, U200)
+## §54 Joint roughness (JRC) measured the way Barton's chart wants it (s86)
+- The Barton JRC of a facet now comes from straight-edge gaps along each down-dip line of points (as with a ruler laid on the rock), then the middle value over the lines. Before, it used the highest-to-lowest spread of the whole patch, which also counts any bend of the joint and gave values too high.
+- New CSV columns: how many patches were too rough for the chart (JRC above 20; if they hold more than half the points the facet JRC is left blank), and the smallest JRC the scan can see above its noise.
+- On the Perozzo 20 m crop (drone cloud, 6 cm point spacing), checked on stand-in clusters: JRC typically 9 (was 10), fewer blanks (4 of 37, was 7), but the noise floor is about 16, so 26 of 37 facets are rougher-than-zero only within the noise. A JRC under ~16 from this cloud is not a measurement; type JRC from field profiles for those sets.
+- The Tse & Cruden JRC (from Z2) is now left blank unless points are 1 mm apart or closer: it was fitted at a 1.27 mm step and reads ~0 on drone or laser clouds.
+Persistence per joint set: what each choice gives on Perozzo (s84b, U200)
 - Each joint set can now be: infinite (cuts everything; e.g. bedding that runs beyond the outcrop), one outline per plane (the old 'actual'), or 'as seen' (only the scanned patches). A face between two rock pieces counts as a joint when 'Joint coverage to cut' of it (default 95 %) lies inside the outlines; lower it to let joints reach further. Per-set values in 'Per set...'.
 - Perozzo 20 m crop, all sets the same: outline 95 %: 49 blocks, 40 can come out; as seen 95 %: 0; as seen 50 %: 4 (4); as seen 20 %: 12 (8). Infinite (s79, before the off-scan filter): 1243 blocks, 156 could come out.
 - Other programs (DESIGN_K1 §2): the usual middle case is a joint SIZE per set from the measured trace lengths (a fitted law), used as discs (DFN, Kong et al. 2021) or as a length check (RocPlane, UnWedge). That is the 4th option, built with task 1m.

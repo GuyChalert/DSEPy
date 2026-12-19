@@ -12,7 +12,7 @@ import pytest
 
 from facet_export import (CSV_COLUMNS, export_facet, jrc_barton_amplitude, jrc_tse_cruden, z2_profile,
                           facet_metrics)
-from facet_export import export_facets, mesh_points, strike_dip_vectors, write_facet_dxf
+from facet_export import export_facets, mesh_points, straight_edge_amplitude, strike_dip_vectors, write_facet_dxf
 from stereonet import compute_cluster_convex_facet, f_vnorm2clar_v02
 from tests.synthetic import plane_normal
 
@@ -93,7 +93,8 @@ def test_rectangle_exact_metrics(tmp_path, mode):
     for key, want in (("area_m2", A * B), ("L_strike_m", A), ("L_dip_m", B), ("L_max_m", np.hypot(A, B))):
         assert r[key] == pytest.approx(want, rel=1e-6), key
     assert r["roughness_std_m"] < 1e-9 and r["roughness_p2v_m"] < 1e-9 and r["roughness_p2v_nc_m"] < 1e-9
-    assert r["jrc_z2_dip"] == 0.0 and r["jrc_barton_al"] < 1e-6  # flat facet -> JRC 0 (U6/U23)
+    assert r["jrc_barton_al"] < 1e-6 and r["n_patches_jrc_blank"] == 0  # flat facet -> JRC 0 (U6/U23)
+    assert np.isnan(r["jrc_z2_dip"])  # 0.1 m profile step > Z2_STEP_MAX: Tse & Cruden blank (s86 J2)
     assert (r["dip"], r["dip_dir"], r["n_points"]) == (DIP, DIPDIR, len(pts))
     assert np.allclose([r["cx"], r["cy"], r["cz"]], pts.mean(axis=0))
 
@@ -247,7 +248,7 @@ def test_sine_facet_z2_along_dip():
     D, h = 0.1, 0.05
     z2 = A_ / np.sqrt(2) * 2 * np.sin(np.pi * D / lam) / D * np.cos(np.pi * h / lam)
     assert r["z2_dip"] == pytest.approx(z2, rel=0.05)
-    assert r["jrc_z2_dip"] == pytest.approx(jrc_tse_cruden(r["z2_dip"]))
+    assert np.isnan(r["jrc_z2_dip"])  # step 0.1 m > Z2_STEP_MAX (s86 J2)
     assert r["jrc_barton_al"] == pytest.approx(jrc_barton_amplitude(2 * A_, r["L_dip_m"]), rel=0.05)
 
 
@@ -255,7 +256,7 @@ def test_scattered_cluster_roughness_per_patch_s81():
     """U183: two flat 1 x 1 m patches of one set, 10 m apart and 2 m offset along the normal (one DSE cluster
     on real data). Whole-cluster p2v would be ~2 m and JRC far above 20; per patch both are 0 (1e-9),
     n_patches 2, L_strike still the whole cluster's extent. A sine patch (A 0.05 m, lam 1 m) has Barton
-    JRC ~ 450 x 0.1 / 1 = 45 > 20 -> blanked (NaN); its Tse-Cruden JRC (Z2 ~ 0.22 -> ~11) stays."""
+    JRC ~ 450 x 0.1 / 1 = 45 > 20 -> blanked (NaN) and counted (s86 J2); Z2 stays (its JRC is blank: step)."""
     g = rect_grid(1.0, 1.0, step=0.05)
     nrm = np.asarray(info_of()["normal"])
     s, d = strike_dip_vectors(DIP, DIPDIR)
@@ -267,4 +268,42 @@ def test_scattered_cluster_roughness_per_patch_s81():
     v = (g - g[0]) @ d
     rough = g + (0.05 * np.sin(2 * np.pi * v))[:, None] * nrm
     r = facet_metrics(rough, DIP, DIPDIR, *mesh_points(g))
-    assert r["n_patches"] == 1 and np.isnan(r["jrc_barton_al"]) and 5 < r["jrc_z2_dip"] < 20
+    assert r["n_patches"] == 1 and np.isnan(r["jrc_barton_al"]) and r["n_patches_jrc_blank"] == 1
+    assert r["z2_dip"] > 0.1
+
+
+def test_straight_edge_amplitude_s86():
+    """J1: a straight edge on a sine (amplitude A) rests on two crests: gap 2 A; on a single step of height H
+    the edge from the foot to the top corner leaves a gap ~H just before the step; a straight line gives 0 (1e-12)."""
+    x = np.linspace(0, 3, 601)
+    assert straight_edge_amplitude(x, 0.01 * np.sin(2 * np.pi * x)) == pytest.approx(0.02, rel=1e-3)
+    assert straight_edge_amplitude(x, np.where(x < 1.5, 0.0, 0.05)) == pytest.approx(0.05, rel=0.01)
+    assert straight_edge_amplitude(x, 0.3 * x) < 1e-12
+
+
+def test_barton_jrc_per_profile_not_whole_patch_s86():
+    """J1 (research_s82 C I1): a flat plane with a gentle bend ACROSS strike (each down-dip profile straight,
+    the profiles offset from each other by 0.2 m) had a 3D p2v ~0.2 m and Barton JRC ~ 450 x 0.2 / 2.5 = 36;
+    per down-dip profile the straight edge sees no gap: JRC < 0.5. The p2v column still shows the bend."""
+    g = rect_grid(step=0.05)
+    s, _ = strike_dip_vectors(DIP, DIPDIR)
+    u = (g - g[0]) @ s
+    pts = g + (0.2 * (u / np.ptp(u)) ** 2)[:, None] * np.asarray(info_of()["normal"])
+    r = facet_metrics(pts, DIP, DIPDIR, *mesh_points(g))
+    assert r["roughness_p2v_nc_m"] > 0.02 and r["jrc_barton_al"] < 0.5
+
+
+def test_jrc_noise_floor_and_z2_fine_step_s86():
+    """J2 (C I3): uniform noise +-5 mm (std 2.9 mm) on a flat 0.5 x 0.5 m patch at 5 mm spacing:
+    filtered noise sigma_f ~ 0.42 x 2.9 mm, jrc_min_detectable = k(L) 3 sigma_f / L ~ 434 x 0.0036 / 0.5 ~ 3
+    (between 1.5 and 6: residual std and median efficiency on uniform noise are approximate).
+    C I4: at 1 mm spacing the profile step is 2 mm <= Z2_STEP_MAX, so the sine's Tse & Cruden JRC is given."""
+    rng = np.random.default_rng(0)
+    g = rect_grid(0.5, 0.5, step=0.005)
+    nrm = np.asarray(info_of()["normal"])
+    r = facet_metrics(g + rng.uniform(-0.005, 0.005, len(g))[:, None] * nrm, DIP, DIPDIR, *mesh_points(g))
+    assert 1.5 < r["jrc_min_detectable"] < 6
+    g = rect_grid(0.05, 0.05, step=0.001)
+    v = (g - g[0]) @ strike_dip_vectors(DIP, DIPDIR)[1]
+    r = facet_metrics(g + (0.0005 * np.sin(2 * np.pi * v / 0.02))[:, None] * nrm, DIP, DIPDIR, *mesh_points(g))
+    assert r["jrc_z2_dip"] == pytest.approx(jrc_tse_cruden(r["z2_dip"])) and r["jrc_z2_dip"] > 0

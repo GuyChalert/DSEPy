@@ -47,10 +47,19 @@ PATCH_K = EDGE_K  # own choice (to confirm, s81): points closer than PATCH_K x m
 MIN_PATCH_POINTS = MEDIAN_K + 1  # own choice: a patch needs a full median-filter neighbourhood
 JRC_MAX = 20.0  # Barton's JRC scale 0-20 (Barton & Choubey 1977, the 10 profiles; Hoek PRE Fig. 6 p. 8):
 #                 a JRC above it is outside both charts and is left blank (NaN), not capped (U183)
+JRC_BLANK_MAX = 0.5  # own choice (to confirm, s86 J2 / dev/research_s82/C I2): the facet JRC is blank when more
+#                      than half its points lie in patches whose JRC was blanked (else the rest is averaged)
+NOISE_K = 3.0  # own choice (to confirm, s86 J2 / C I3): smallest visible amplitude = 3 x the noise std left in the
+#                median-filtered heights: sigma_f = sigma sqrt(pi / (2 MEDIAN_K)), sigma = std(points - filtered),
+#                asymptotic variance of the median of n normal samples pi sigma^2 / (2 n) (standard result, e.g.
+#                Stuart & Ord, Kendall's Advanced Theory of Statistics vol. 1; page unverified);
+#                jrc_min_detectable = k(L) 3 sigma_f / L
+Z2_STEP_MAX = 0.002  # own choice (to confirm, s86 J2 / C I4): Tse & Cruden fitted Z2 at a 1.27 mm step; Z2 falls
+#                      with the step (Yu & Vayssade 1991), so jrc_z2_dip is blank above a 2 mm profile step
 
 CSV_COLUMNS = ["set", "facet", "n_points", "dip", "dip_dir", "area_m2", "roughness_std_m", "roughness_p2v_m",
-               "roughness_p2v_nc_m", "jrc_barton_al", "z2_dip", "jrc_z2_dip",
-               "n_patches", "L_max_m", "L_strike_m", "L_dip_m", "cx", "cy", "cz", "file", "layer", "status"]
+               "roughness_p2v_nc_m", "jrc_barton_al", "jrc_min_detectable", "z2_dip", "jrc_z2_dip",
+               "n_patches", "n_patches_jrc_blank", "L_max_m", "L_strike_m", "L_dip_m", "cx", "cy", "cz", "file", "layer", "status"]
 
 
 def _plane_basis(normal):
@@ -143,23 +152,58 @@ def jrc_tse_cruden(z2):
     return float(max(0.0, 32.2 + 32.47 * np.log10(z2))) if z2 > 0 else 0.0
 
 
+def straight_edge_amplitude(x, h):
+    """Largest gap under a straight edge laid on a profile (x positions, heights h): the edge rests on the
+    highest asperities, i.e. the upper convex hull (Barton 1982 straight-edge route, Hoek PRE Fig. 6 p. 8).
+    Both walls of the joint are surfaces, so the edge is laid on each face and the larger gap kept (own
+    choice, to confirm, s86 J1)."""
+    o = np.argsort(x, kind="stable")
+    x, h = np.asarray(x, float)[o], np.asarray(h, float)[o]
+
+    def gap(y):
+        hull = []  # monotone chain, upper hull
+        for p in zip(x, y):
+            while len(hull) >= 2 and ((hull[-1][0] - hull[-2][0]) * (p[1] - hull[-2][1])
+                                      - (hull[-1][1] - hull[-2][1]) * (p[0] - hull[-2][0])) >= 0:
+                hull.pop()
+            hull.append(p)
+        hx, hy = np.array(hull).T
+        return float(np.max(np.interp(x, hx, hy) - y))
+    return max(gap(h), gap(-h))
+
+
 def _roughness(points, dist, strike, down):
-    """Noise-corrected peak-to-valley and Z2 of the profiles along dip (dict of CSV columns)."""
+    """Noise-corrected peak-to-valley, Barton JRC per down-dip profile, noise floor and Z2 (dict of CSV
+    columns). Profiles: strips PROFILE_STEP_K x spacing wide along strike, heights median-filtered (MEDIAN_K).
+    J1 (s86): jrc_barton_al = median over profiles (>= 3 points) of jrc_barton_amplitude(straight-edge
+    amplitude, profile length); before s86 it took the 3D p2v of the whole patch (biased high, research_s82 C I1)."""
     k = min(MEDIAN_K, len(points))
     nn, idx = cKDTree(points).query(points, k)
     smooth = np.median(dist[idx], axis=1)
     step = PROFILE_STEP_K * float(np.median(nn[:, 1])) if k > 1 else 0.0
-    z2 = float("nan")
+    z2, jrc, floor = (float("nan"),) * 3
     if step > 0:
+        u, v = points @ strike, points @ down
+        i = np.floor((u - u.min()) / step).astype(int)
+        j = np.floor((v - v.min()) / step).astype(int)
+        jrcs, lengths = [], []
+        for col in np.split(np.argsort(i, kind="stable"), np.flatnonzero(np.diff(np.sort(i))) + 1):
+            L = float(np.ptp(v[col])) if len(col) >= 3 else 0.0
+            if L > 0:
+                jrcs.append(jrc_barton_amplitude(straight_edge_amplitude(v[col], smooth[col]), L))
+                lengths.append(L)
+        if jrcs:
+            jrc = float(np.median(jrcs))
+            sigma_f = float(np.std(dist - smooth)) * np.sqrt(np.pi / (2 * k))
+            floor = jrc_barton_amplitude(NOISE_K * sigma_f, float(np.median(lengths)))
         # grid cells step x step in (strike, dip); one profile per strike column, cell value = mean height
-        i = np.floor((points @ strike - (points @ strike).min()) / step).astype(int)
-        j = np.floor((points @ down - (points @ down).min()) / step).astype(int)
         cell = i * (j.max() + 1) + j
         n = np.bincount(cell, minlength=(i.max() + 1) * (j.max() + 1))
         with np.errstate(invalid="ignore", divide="ignore"):
             grid = np.bincount(cell, smooth, minlength=len(n)) / n
         z2 = z2_profile(grid.reshape(i.max() + 1, j.max() + 1), step)
-    return {"roughness_p2v_nc_m": float(np.ptp(smooth)), "z2_dip": z2, "jrc_z2_dip": jrc_tse_cruden(z2)}
+    return {"roughness_p2v_nc_m": float(np.ptp(smooth)), "jrc_barton_al": jrc, "jrc_min_detectable": floor,
+            "z2_dip": z2, "jrc_z2_dip": jrc_tse_cruden(z2) if 0 < step <= Z2_STEP_MAX else float("nan")}
 
 
 def touching_patches(points, k=PATCH_K):
@@ -180,7 +224,7 @@ def _patch_roughness(points, strike, down):
     dist = (points - c) @ n
     r = {"roughness_std_m": float(dist.std()), "roughness_p2v_m": float(np.ptp(dist)),
          **_roughness(points, dist, strike, down)}
-    r["jrc_barton_al"] = jrc_barton_amplitude(r["roughness_p2v_nc_m"], float(np.ptp(points @ down)))
+    r["n_patches_jrc_blank"] = int(r["jrc_barton_al"] > JRC_MAX)
     for key in ("jrc_barton_al", "jrc_z2_dip"):
         if r[key] > JRC_MAX:
             r[key] = float("nan")
@@ -210,10 +254,14 @@ def facet_metrics(points, dip, dip_dir, vertices, triangles):
     rows = [_patch_roughness(p, s, d) for p in parts]
     w = np.array([len(p) for p in parts], float)
     rough = {}
+    blank = np.array([r.pop("n_patches_jrc_blank") for r in rows], bool)  # J2: count, do not hide
     for key in rows[0]:
         v = np.array([r[key] for r in rows])
         ok = np.isfinite(v)
         rough[key] = float(np.average(v[ok], weights=w[ok])) if ok.any() else float("nan")
+    rough["n_patches_jrc_blank"] = int(blank.sum())
+    if w[blank].sum() > JRC_BLANK_MAX * w.sum():
+        rough["jrc_barton_al"] = float("nan")
     c = points.mean(axis=0)
     return {"n_points": len(points), "dip": float(dip), "dip_dir": float(dip_dir),
             "area_m2": float(triangle_areas(vertices, triangles).sum()), **rough, "n_patches": len(parts),
