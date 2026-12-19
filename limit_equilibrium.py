@@ -295,15 +295,17 @@ BB_KEYS = ("phi_r", "jrc", "jcs")
 
 def _strength(label, p, sigma_n):
     """(tan phi, c, fell_back) of a face: p = (phi, c) Mohr-Coulomb, or a dict with phi, c and the Barton-Bandis
-    inputs phi_r, jrc, jcs (+ optional i). A dict missing one of them falls back to Mohr-Coulomb (U24)."""
+    inputs phi_r, jrc, jcs (+ optional i). A dict missing one of them falls back to Mohr-Coulomb (U24).
+    Optional dict keys gamma_tanphi / gamma_c (limit-state M2 partial factors, bolt_design 1l-B) divide the result."""
     if not isinstance(p, dict):
         return np.tan(np.radians(p[0])), p[1], False
+    g_t, g_c = p.get("gamma_tanphi", 1.0), p.get("gamma_c", 1.0)
     if all(p.get(k) is not None and np.isfinite(p[k]) for k in BB_KEYS):
         phi = barton_bandis_phi(sigma_n, p["phi_r"], p["jrc"], p["jcs"], p.get("i") or 0.0)
-        return np.tan(np.radians(phi)), 0.0, False
+        return np.tan(np.radians(phi)) / g_t, 0.0, False
     log.warning("face %s: Barton-Bandis input missing (%s), Mohr-Coulomb fallback (U24)", label,
                 [k for k in BB_KEYS if p.get(k) is None or not np.isfinite(p[k])])
-    return np.tan(np.radians(p["phi"])), p.get("c", 0.0), True
+    return np.tan(np.radians(p["phi"])) / g_t, p.get("c", 0.0) / g_c, True
 
 
 def factor_of_safety(block, A, props):

@@ -76,7 +76,7 @@ cost (EUR, NaN without price), price status and source.
 Skipped in E7a (named): bar-grout bond check, bolt shear (dowel) resistance, moments of the real bolt positions
 in the toppling check (forces act through the centroid as E5), several free faces per block (largest only).
 
-## 3. Package 1l-B: bolt modes, capacity checks, bolt kinds, design method (s88 design note, no code yet)
+## 3. Package 1l-B: bolt modes, capacity checks, bolt kinds, design method (s88 design note; slice B-a coded s89, §3.7)
 
 Tasks B1-B4 (dev/DESIGN_S82.md §1) + 1g; answers SPEC §5 "user 2026-12-19". Research: dev/research_s82/
 A_bolting_blocks.md (A §n below). Code sources read s88 (text in %LOCALAPPDATA%\claude-dsepy-chain\src-cache\):
@@ -146,3 +146,29 @@ plunge_min stays 0 deg. A bolt flatter than 10 deg gets the note "hole flatter t
 ### 3.6 Slices
 B-a numerics (bolt_design, bolt_catalogue, catalogue rows, tests on hand-worked cases); B-b Support window fields
 (mode, grout-the-free-length tick, method + preset + DA / profiles / pull-test fields, temporary tick, grout table) + CSV columns + walk_e7b_support rerun.
+
+### 3.7 Slice B-a as built (s89; answers SPEC §5 's89')
+- `bolt_design`: `steel_limit`, `bond_per_m`, `per_bolt` (free / bond lengths, steel, beyond, inside = stripping, R),
+  `preset` + `PRESETS` (EN DA1-C2, DA2*, DA3, Italy NTC 2018, France empty), `factored_props` (M2; Barton-Bandis
+  through the new `gamma_tanphi` / `gamma_c` keys of `limit_equilibrium._strength`), `GROUT` (cement NZGS, resin maker
+  value 8.80 MPa), `passive_direction`, `design_support(per_block=)`. New BOLT_DEFAULTS keys: mode, statics,
+  grout_free, share, temporary, method, tensioned_factor, t_free_min_bar / _strand, t_free_margin, t_bond_min / _max,
+  fs_gb, grout_table, shell_length, gamma_tanphi, gamma_c, fs_d, gamma_a, xi, gamma_s.
+- **3.2a Load share** (user: offer the options of the literature): `share="equal"`: n min(R_i) >= t_req (each anchor
+  verified alone, EN 1537 / NZGS; default, U209 own choice) or `"sum"`: sum R_i >= t_req (SWedge). Tensioned: equal.
+  The spacing loop goes smaller until the share rule holds ("does not fit: bolt capacity too low" otherwise).
+- **Passive statics (U206)**: sliding FS = (R(A + T) + D(A) - D(A + T)) / D(A) (planar: Hoek PRE passive form,
+  T cos theta on the resisting side); toppling_fs unchanged (it already sums every resisting moment). Passive optimum
+  direction: plunge searched in the drilling limits (trend of T* kept); planar optimum bolt at phi to the plane, t =
+  W (F sin psi - cos psi tan phi) cos phi (tested). At FS_d = 1 (DA1-C2 / DA3 factored strengths) passive = active.
+- Friction kinds: steel = 0.7 x break (no yield), bond = row bond_kN_per_m as given (U207), whole length bonded (free
+  = through, stripping = q through + plate). Expansion shell: always tensioned, beyond = anchor_kN / f_rock (U208),
+  bond length shell_length 0.3 m (own choice, to confirm **U210**). Bars without a yield are skipped (as s74).
+- Limit state: blocks are taken from the E5 rows (unstable / marginal at target 1.5); a block that meets FS_d
+  without bolts gets an ok option with n 0. Shortcut: E5-stable blocks are not re-checked with factored strengths
+  (Italy c / 1.4 can drop an FS 1.5 block under 1.1 with cohesion); upgrade with B-b if the user wants it.
+- B3: options with plunge < 10 deg carry the grout-tube note. Catalogue: columns kind, bond_kN_per_m, anchor_kN,
+  plate_kN, permanent (kind guessed from the type text when empty); 3 Split Set rows (Hoek PRE Table 1 p. 9; 16.3
+  kN/m = 4 t per 2.4 m tube, Charette 2009). Swellex: no row (Epiroc sheet refused robots; values only secondary).
+- CSV (support_volumes): + kind, mode, method, share, target_FS, capacity_kN, strip_min_kN.
+- Left for B-b: Support window fields, per-block mode tick, grout table editor, walk_e7b_support rerun, locales.

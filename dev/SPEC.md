@@ -256,6 +256,15 @@ CloudCompare → agent walk → docs.
 
 ## 5. Open questions (answer in an interactive session; they also go to the chain's `questions.md`)
 
+### Answers (user 2026-12-19, s89: bolt slice B-a, dev/DESIGN_E7.md §3.7)
+- **DA2** (EN 1997-1): DA2* on the effects: driving x 1.35, resistance / gamma_R;e 1.1 (Table A.14 R2 = 1.1, read in the JRC 2013 EC7 worked examples Table 3.2.2 p. 20), so FS_d = 1.485 on the unfactored block.
+- **Water and seismic** loads in limit-state mode: factor 1.0 (water permanent, seismic accidental).
+- **Load share** between the bolts of a block: user asked for the standards' and literature's options -> both built, user choice per run: 'equal' (each bolt carries t_req / n <= its own capacity, every anchor verified alone as EN 1537 / NZGS; default, own choice to confirm **U209**) and 'sum' (each bolt gives its own min(F1, F2, F3), summed: SWedge grouted dowel / friction bolt model). Tensioned anchors always 'equal'.
+- **U206** passive dowels use PASSIVE statics (bolt force on the resisting side, SWedge passive / Hoek PRE); tensioned anchors stay active.
+- **U207** friction bolts: bond_kN_per_m used as given (site pull tests, SWedge), no extra factor.
+- **U208** expansion shell anchor_kN is an ultimate value: / fs_bond (FS method) or / gamma_a xi (limit state).
+- **U205** (research s89, no user answer needed): resin grout-bar bond = maker value 8.80 MPa (Minova Lokset J TDS p. 2: 150 kN, 21.7 mm bar, 250 mm, 35 mm hole; SA guideline SIM 020205 p. 5 gives 8.9 MPa), flagged 'maker value', editable.
+
 ### Answers (user 2026-12-19, s88: bolt package 1l-B design, dev/DESIGN_E7.md §3)
 - **U202** France preset (NF P94-282 / NF P94-270 / TA 2020, paid, not read): the user will provide the standards; the France preset stays empty until then.
 - **U203** passive dowels: user choice per run, a 'grout the free length' tick in the Support window (default: full-length grout, bond inside the block = stripping check, SWedge F3); unticked = 1e/1f free length kept and the head plate (plate_kN) is the stripping check.

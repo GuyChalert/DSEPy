@@ -23,10 +23,10 @@ def _find(cat, typ, maker="M"):
 
 
 def test_shipped_catalogue_and_design_load():
-    """28 shipped rows (DESIGN_E7_catalogue.md), unique bars; Minova R51N yield 630 kN (brochure p. 11);
+    """31 shipped rows (DESIGN_E7_catalogue.md + 3 Split Set rows s89), unique bars; Minova R51N yield 630 kN (brochure p. 11);
     P_d = 0.7 x yield (U31, [PRE] Rockbolts p. 3), 1e-12."""
     cat = bc.load_catalogue(user="")
-    assert len(cat) == 28
+    assert len(cat) == 31
     r = _find(cat, "self-drilling hollow bar R51N", "Minova")[0]
     assert r["yield_kN"] == 630 and bc.design_load(r) == pytest.approx(441.0, abs=1e-12)
     priced = [r for r in cat if r["unit_price_per_m"] == r["unit_price_per_m"]]

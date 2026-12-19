@@ -10,7 +10,8 @@ import os
 
 import numpy as np
 
-VOLUME_COLUMNS = ("id", "status", "FS_before", "FS_after", "n", "type", "maker", "diameter_mm", "design_load_kN",
+VOLUME_COLUMNS = ("id", "status", "FS_before", "FS_after", "n", "type", "maker", "kind", "mode", "method", "share",
+                  "target_FS", "diameter_mm", "design_load_kN", "capacity_kN", "strip_min_kN",
                   "trend", "plunge", "t_required_kN", "lock_off_kN", "spacing_m", "bond_length_m", "free_min_m",
                   "free_margin_m", "total_length_m",
                   "cost_eur", "price_status", "price_source", "price_date", "note")
