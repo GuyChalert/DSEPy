@@ -113,3 +113,36 @@ def write_stat_fields(cloud, stats):
     for name, v in zip(STAT_FIELDS, values):
         stereonet.write_scalar_field_cpp(cloud, name, v)
     return values
+
+
+CLASS_FIELD = "Rockfall ground class"  # 1i
+
+
+def write_class_field(cloud, T, tri_class):
+    """CLASS_FIELD on a mesh's vertex cloud: each vertex takes the class of one triangle using it (display only)."""
+    T = np.asarray(T, int)
+    values = np.full(cloud.size(), -1.0)
+    values[T.ravel()] = np.repeat(np.asarray(tri_class, float), 3)
+    stereonet.write_scalar_field_cpp(cloud, CLASS_FIELD, values)
+    return values
+
+
+def field_values(cloud, name):
+    """Values (n,) of the scalar field `name` of a cloud, None when it has no such field."""
+    idx = cloud.getScalarFieldIndexByName(name)
+    if idx < 0:
+        return None
+    return np.asarray(cloud.getScalarField(idx).asArray(), dtype=np.float64)
+
+
+def closed_polylines(pycc, root=None):
+    """(name, (k,3) vertices) of every closed ccPolyline under the DB root (1i zones; same local coordinates as the
+    clouds' points()). Polylines with fewer than 3 vertices are skipped."""
+    out, stack = [], [pycc.GetInstance().dbRootObject() if root is None else root]
+    while stack:
+        obj = stack.pop()
+        if isinstance(obj, pycc.ccPolyline) and obj.isClosed() and obj.size() >= 3:
+            P = [obj.getPoint(i) for i in range(obj.size())]
+            out.append((obj.getName(), np.array([[q.x, q.y, q.z] for q in P], float)))
+        stack += [obj.getChild(i) for i in range(obj.getChildrenNumber())]
+    return out

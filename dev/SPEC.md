@@ -205,6 +205,7 @@ Optional step after facet generation.
 
 - **Answers 2026-12-17 (later):** U11/U58-U61 accepted: lumped mass + Pfeiffer & Bowen 3D with rotation (constant Rn/Rt option), rigid body later; no ground filter by default (CSF option), smoothing voxel max(0.5 m, block radius); defaults (v_slide 0.5, v_stop 0.1 m/s, caps, 100 runs per source, φ 30, roughness 0, scatter ±3σ) all editable in the tab and saved with the results; no drag, 1 m grid, start from rest at the nearest ground point, mass = γ 27 kN/m³ × volume.
 
+- **1i ground zones DONE s91** (dev/DESIGN_1i.md): Rockyfor3D / RocFall class tables, zones from polylines or a field, rapid rule, Rockyfor3D rebound law (U214-U219 to confirm).
 - Design done: dev/DESIGN_E6.md (s24). E6a numerics core DONE s46 (RocFall3 Verification 2 Table 2-5 to every printed digit). E6b DONE s52 (sliding, stop, scatter, simulate, cell_stats, sources, CSV; 1000 runs / 250 k triangles 14.7 s; 1 M timing not run, low RAM). E6c ground + pycc adapter DONE s55 (smoke in CloudCompare pending, low RAM). E6d GUI window DONE s58 (Tools > Rockfall; walk written, not run: low RAM). Review s57: steep-gully edge-exit fix (U141). Answers line: U139 -> U145 own choice: numeric ids, user sources = max id + 1. Speed target now 1000 runs / 250 k triangles < 60 s (met, 14.7 s; U130).
 - Model "on the same model as RocPro3D" (3D trajectories, rigid-body or lumped-mass with
   restitution) but the terrain is a **mesh**. **U-question U11**: lumped-mass (faster) or rigid-body

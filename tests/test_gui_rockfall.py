@@ -13,9 +13,12 @@ import rockfall
 def test_parse_params_defaults():
     p = gr.parse_params(gr.DEFAULTS)
     assert p["csf"] is None and p["smooth"] is None and p["seed"] == 0 and p["c_stat"] == 1.0 and p["gamma"] == 27.0
-    assert p["params"] == dict(law="pb1989", runs=100, v_slide=0.5, v_stop=0.1, rn_scaling=True)
+    assert p["params"] == dict(law="pb1989", rt_from="table", runs=100, v_slide=0.5, v_stop=0.1, rn_scaling=True)
+    # 1i default: RocFall short list, unzoned ground = class 2 = today's single material
     m = rockfall.MATERIALS_DEFAULT[rockfall.DEFAULT_MATERIAL]
-    assert p["material"] == dict(m, phi_sd=0.0)
+    assert p["table"] == "rocfall" and p["zones"] == "none" and p["rapid"] is None and p["default"] == 2
+    c2 = next(c for c in p["classes"] if c["index"] == 2)
+    assert c2["name"] == rockfall.DEFAULT_MATERIAL and all(c2[k] == m[k] for k in m)
 
 
 def test_parse_params_options_and_errors():
@@ -27,8 +30,8 @@ def test_parse_params_options_and_errors():
     assert p["csf"] == dict(scene="SLOPE", proc_slope=True, resolution=0.5, threshold=0.5, iterations=200)
     assert p["flip_normals"] is True
     assert p["smooth"] == 0.8 and p["params"]["law"] == "constant"
-    for key, bad in (("Rn", "1.2"), ("Rt", "-0.1"), ("phi", "90"), ("runs", "0"), ("runs", "2.5"), ("seed", "-1"),
-                     ("v_slide", "0"), ("c_stat", "0"), ("gamma", "x"), ("smooth", "0"), ("Rn_sd", "-1")):
+    for key, bad in (("runs", "0"), ("runs", "2.5"), ("seed", "-1"),
+                     ("v_slide", "0"), ("c_stat", "0"), ("gamma", "x"), ("smooth", "0")):
         with pytest.raises(ValueError, match=key):
             gr.parse_params(dict(gr.DEFAULTS, **{key: bad}))
     with pytest.raises(ValueError, match="csf_resolution"):
@@ -36,10 +39,36 @@ def test_parse_params_options_and_errors():
     gr.parse_params(dict(gr.DEFAULTS, csf_resolution="0"))  # CSF off: its fields are not read
 
 
-def test_material_values_round_trip():
-    raw = dict(gr.DEFAULTS, **gr.material_values("limestone face"))
-    m = gr.parse_params(raw)["material"]
-    assert (m["Rn"], m["Rn_sd"], m["Rt"], m["Rt_sd"]) == (0.315, 0.064, 0.712, 0.116)
+def test_ground_class_fields_1i():
+    """Table / law / zone fields, class validation and edits, library rows, class areas (task 1i)."""
+    import ground_zones as gz
+    r3 = gz.r3d_classes()
+    p = gr.parse_params(dict(gr.DEFAULTS, table="rockyfor3d", law="rockyfor3d", rt_from="roughness", zones="field",
+                             field="zone", outside="rapid_medium", default_class="6  bedrock", classes=r3))
+    assert p["params"]["law"] == "rockyfor3d" and p["params"]["rt_from"] == "roughness" and p["rapid"] == "medium"
+    assert p["default"] == 6 and p["zones"] == "field" and p["classes"][4]["rg"] == r3[4]["rg"]
+    # RocFall table: no roughness Rt, no rapid rule (Rockyfor3D rows only)
+    p = gr.parse_params(dict(gr.DEFAULTS, rt_from="roughness", outside="rapid_low"))
+    assert p["params"]["rt_from"] == "table" and p["rapid"] is None
+    for raw, key in ((dict(zones="field", field=" "), "field"), (dict(default_class="99  x"), "default_class")):
+        with pytest.raises(ValueError, match=key):
+            gr.parse_params(dict(gr.DEFAULTS, **raw))
+    for key, bad in (("Rn", "1.2"), ("Rt", "-0.1"), ("phi", "90"), ("Rn_sd", "-1")):
+        with pytest.raises(ValueError, match=key):
+            gr.parse_classes([dict(r3[6], **{key: bad})])
+    with pytest.raises(ValueError, match="rg20"):
+        gr.parse_classes([dict(r3[6], rg=(0, 101, 0))])
+    c = gr.set_class_value(r3[4], "rg20", "0,3")
+    assert c["rg"] == (0.1, 0.3, 0.2) and gr.set_class_value(r3[4], "Rn", "2") is None
+    assert gr.set_class_value(r3[4], "name", "my talus")["name"] == "my talus"
+    assert gr.class_row_values(c, ("index", "Rn", "rg20")) == [4, 0.38, 0.3]
+    assert gr.class_choices(r3)[6] == "6  bedrock"
+    rows = gz.rocfall_classes()
+    new = gr.library_class(next(r for r in gz.library() if r["name"] == "Chalk face"), rows)
+    assert new["index"] == 13 and (new["Rn"], new["Rt_sd"], new["phi"]) == (0.276, 0.087, 30.0)
+    V = np.array([[0, 0, 0], [2, 0, 0], [0, 1, 0], [2, 2, 0.0]])
+    lines = gr.class_areas(V, [[0, 1, 2], [1, 3, 2]], r3, np.array([6, 4]))
+    assert [(d["index"], d["triangles"], d["area"]) for d in lines] == [(4, 1, "2.0"), (6, 1, "1.0")]
 
 
 @pytest.mark.parametrize("text", ["1 2 3.5", "1;2;3.5", "1, 2, 3.5", "1,2,3.5", "1 2 3,5"])
@@ -121,7 +150,10 @@ def test_run_keeps_result_when_cloudcompare_output_fails(monkeypatch):
     monkeypatch.setattr(gui_progress, "DSEProgressDialog", Dlg)
     monkeypatch.setitem(sys.modules, "pycc", types.SimpleNamespace(ccHObject=boom))
     monkeypatch.setattr(rockfall, "ground_mesh", lambda P, s: (P, np.array([[0, 1, 2]])))
-    monkeypatch.setattr(rockfall, "make_mesh", lambda V, T, flip=False: dict(V=V, T=T))
+    monkeypatch.setattr(rockfall, "make_mesh", lambda V, T, flip=False, mat=None: dict(V=V, T=T))
+    def no_box(*a, **k):  # s91: a real Tk error box would hang pytest
+        raise AssertionError(a)
+    monkeypatch.setattr(gr.messagebox, "showerror", no_box)
     run = dict(source_id=1, kind="user", status="stopped", runout_m=1.0, max_E_kJ=1.0, max_h_m=0.0)
     monkeypatch.setattr(rockfall, "simulate", lambda *a: [run])
     monkeypatch.setattr(rockfall, "cell_stats", lambda *a: None)
@@ -135,3 +167,44 @@ def test_run_keeps_result_when_cloudcompare_output_fails(monkeypatch):
     gr._RockfallMixin._run_rockfall(app, dict(gr.DEFAULTS, smooth="1"))
     assert app.rockfall_result["runs"] == [run] and app.rockfall_result["cloud_id"] == 4
     assert "rockfall.error" in logs and "rockfall.done" in logs
+
+
+def test_rockfall_window_ground_classes_offscreen_1i():
+    """1i: the Rockfall window builds its Ground classes frame and both Classes dialogs with a fake app (real Tk, no
+    CloudCompare): 8 Rockyfor3D rows with 3 roughness columns, 12 RocFall rows."""
+    import types
+    import tkinter as tk
+    try:
+        root = tk.Tk()
+    except tk.TclError:
+        pytest.skip("no display")
+    root.withdraw()
+
+    class App(gr._RockfallMixin):
+        def __init__(self):
+            self.root, self.logs = root, []
+            self.cloud = types.SimpleNamespace(getUniqueID=lambda: 3, getNumberOfScalarFields=lambda: 1,
+                                               getScalarFieldName=lambda i: "zone")
+
+        def tr(self, k, **kw):
+            return k
+
+        def log(self, text):
+            self.logs.append(text)
+
+        def get_selected_cloud(self):
+            return self.cloud
+    try:
+        app = App()
+        app.rockfall_raw = dict(gr.DEFAULTS, table="rockyfor3d", rt_from="roughness", outside="rapid_low")
+        app.open_rockfall_tool()
+        root.update_idletasks()
+        assert gr.field_names(app.cloud) == ["zone"]
+        for table in ("rockyfor3d", "rocfall"):
+            app._rockfall_classes_dialog(table, lambda: None)
+            root.update_idletasks()
+        trees = [w for top in app.rockfall_window.winfo_children() if isinstance(top, tk.Toplevel)
+                 for w in top.winfo_children() if w.winfo_class() == "Treeview"]
+        assert [len(t.get_children()) for t in trees] == [8, 12] and len(trees[0]["columns"]) == 11
+    finally:
+        root.destroy()

@@ -48,6 +48,23 @@ def main(name="s58"):
         print("results:", walk.shot(rf, "rockfall_results"))
         print("CloudCompare:", walk.shot(walk.main, "rockfall_db_tree"))
         assert "run(s) of 1 source(s)" in line, line
+        # s91 (1i): Rockyfor3D table + law, Classes dialog screenshot, second run logs the ground class areas
+        for text in ("Rockyfor3D soil types", "ground roughness (Rockyfor3D)", "Rockyfor3D"):
+            cc_walk.tk_button(walk, "Rockfall", text)
+        cc_walk.tk_button(walk, "Rockfall", "Classes...")
+        time.sleep(2)
+        print("classes:", walk.shot(cc_walk.wait_window(r"^Classes\.\.\.$"), "rockfall_classes_1i"))
+        cc_walk.tk_button(walk, "Classes...", "Close")
+        start = LOG.stat().st_size if LOG.exists() else 0
+        cc_walk.tk_button(walk, "Rockfall", "Run")
+        line, deadline = "", time.monotonic() + 900
+        while not line and time.monotonic() < deadline:
+            time.sleep(3)
+            new = LOG.read_bytes()[start:].decode("utf-8", "replace") if LOG.exists() else ""
+            line = next((s for s in new.splitlines() if "Rockfall:" in s or "Rockfall failed" in s), "")
+        print("log 1i:", line, "| classes:", [s for s in new.splitlines() if "Ground class" in s][:3])
+        print("results 1i:", walk.shot(cc_walk.wait_window(r"^Rockfall$"), "rockfall_results_1i"))
+        assert "run(s) of 1 source(s)" in line and "Ground class 5" in new, line
         print(f"PASS: {line}")
         return 0
     except Exception:

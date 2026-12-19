@@ -96,6 +96,19 @@ class _Line(_Obj):
     def showColors(self, on):
         pass
 
+    def isClosed(self):  # 1i
+        return getattr(self, "closed", False)
+
+    def size(self):
+        return self.vertices.size()
+
+    def getPoint(self, i):
+        x, y, z = self.vertices.P[i]
+        return types.SimpleNamespace(x=x, y=y, z=z)
+
+    def getName(self):
+        return self.name
+
 
 def _io():
     """FileIOFilter stand-in: a .bin is an .npy of the points (np.save keeps the exact name with open())."""
@@ -196,3 +209,23 @@ def test_adapter_outputs_mesh_polylines_stop_cloud_fields():
     assert list(cloud.sf) == list(rcc.STAT_FIELDS) and cloud.field(rcc.STAT_FIELDS[0]).max() >= 1
     assert np.array_equal(cloud.field(rcc.STAT_FIELDS[0]), rf.stats_at(P, stats)[0])
     assert np.allclose(m.vertices.field(rcc.STAT_FIELDS[1]), vals[1], rtol=1e-6) and vals[1].max() > 0
+
+
+def test_zone_adapters_1i():
+    """closed_polylines walks the DB tree (closed lines with >= 3 vertices only), field_values reads a field,
+    write_class_field writes one class per vertex."""
+    root = _Obj("root")
+    grp = _Obj("zones")
+    root.addChild(grp)
+    for name, closed, n in (("4 talus", True, 4), ("open", False, 4), ("tiny", True, 2)):
+        P = np.arange(3.0 * n).reshape(n, 3)
+        line = _Line(_Cloud(*P.T))
+        line.setName(name)
+        line.setClosed(closed)
+        grp.addChild(line)
+    found = rcc.closed_polylines(pycc, root)
+    assert [f[0] for f in found] == ["4 talus"] and found[0][1].shape == (4, 3) and found[0][1][1, 0] == 3.0
+    cloud = _Cloud(np.zeros(4), np.zeros(4), np.zeros(4))
+    assert rcc.field_values(cloud, "zone") is None
+    vals = rcc.write_class_field(cloud, [[0, 1, 2]], [6])
+    assert list(vals) == [6, 6, 6, -1] and list(rcc.field_values(cloud, rcc.CLASS_FIELD)) == [6, 6, 6, -1]

@@ -1,5 +1,19 @@
 # DSEPy-plus findings (newest § on top, simple words)
 
+## §56 Rockfall ground classes: the Rockyfor3D options on the Perozzo strip (s91, 1i)
+- Same 200 runs of a 1 m3 rock (2.75 t) from a high point of the 70 m strip, ground built at 0.5 m smoothing (63,444 triangles), each option with its own ground table:
+
+| option | stopped on the mesh | runout median / p95 (m) | max energy median (kJ) | bounce height median (m) |
+|---|---|---|---|---|
+| RocFall 'bedrock outcrop' everywhere, Pfeiffer & Bowen (old default) | 6 % | 24.1 / 43.9 | 1210 | 21.6 |
+| Rockyfor3D rapid rule (low roughness), full Rockyfor3D law | 24 % | 22.0 / 37.5 | 1151 | 19.9 |
+| same ground, Pfeiffer & Bowen with roughness Rt | 10 % | 23.1 / 43.4 | 1212 | 20.3 |
+| same ground, Pfeiffer & Bowen with table Rt | 6 % | 22.9 / 43.3 | 1214 | 21.5 |
+| Rockyfor3D class 5 everywhere, full law | 13 % | 23.3 / 40.7 | 1180 | 21.5 |
+
+- In simple words: the full Rockyfor3D rebound loses a bit more energy at each impact (steep bounces lose most, eq. 5.18), so more rocks stop on the strip and the far runouts are shorter (p95 38 m instead of 44 m). Most runs still leave the strip at its toe (known: the scan ends there, FINDINGS §45; task 1n adds a regional terrain).
+- The first try started from the very highest point: it sits on the mesh edge, half the rocks fell off the scan at once (not a model problem).
+
 ## §55 Joint roughness split into waviness (i) and unevenness (JRC) (s90c, 1l-J3)
 - Each down-dip line of points is now split in two: the long, smooth shape (waviness, over a window W = the size of the blocks along the joint, else 1 m) and what is left (unevenness). JRC comes from what is left, measured on W-long pieces and capped at 20, never blank. The waviness angle i is how steeply the long shape climbs in the direction the block slides (falling parts ignored).
 - Strength: i no longer adds to the Barton peak angle; friction = the larger of (phi_r + JRC log10(JCS / sigma_n)) and (phi_r + i) (ISRM 1978, user's choice).
