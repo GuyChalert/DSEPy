@@ -6,6 +6,9 @@ All notable changes to DSEPy are documented in this file.
 
 ### Added
 
+- Rockfall: hard impacts bounce less (normal restitution lowered with impact speed, as Rockyfor3D); tick box 'Lower the normal restitution Rn at fast impacts', on by default. Bounce height is also given normal to the ground (CSV column max_hn_m, new CloudCompare field). The window warns that published coefficients were fitted on 2-5 m terrain models.
+- Stability: blocks that cannot come out are now shown and exported as 'not removable' instead of 'stable'.
+- Key blocks: toppling blocks are classed 'rotation' and ambiguous ones 'unresolved' instead of 'key block'.
 - Rockfall: holes inside the ground mesh are now closed (each separate piece of the mesh keeps its outer edge), and unscanned bands that split the ground into separate pieces are bridged, so fewer rocks fall through gaps in the scan.
 - Rockfall: ground mesh normals now point out of the slope (before: always up, i.e. into the rock under overhangs); rocks under an overhang fall off it. New tick box 'Reverse the normals' in case the mesh comes out inside-out.
 - Export Facets: roughness columns (and JRC) are now measured on each touching patch of a cluster, not on all its scattered points; JRC above 20 (off Barton's chart) is left blank; new column n_patches.

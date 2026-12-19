@@ -1,5 +1,16 @@
 # DSEPy-plus findings (newest § on top, simple words)
 
+## §52 'Actual persistence' with one outline per joint patch finds no blocks (s84, K1 tried, not merged)
+- Today 'actual persistence' draws ONE outline (convex hull) around all scanned points of a joint plane. On the Perozzo 20 m crop 37 of the 40 joint planes are made of several separate patches (median 9, max 262), and the outlines cover 5748 m2 while only 1372 m2 of joint were scanned: the rock between patches (rock bridges) is treated as cut.
+- Trial (branch wt/s84-k1-patch-hulls): one outline per touching patch. Perozzo crop with actual persistence: 0 blocks (with the single outline: 49). Ouray 3 m crop: 0 blocks either way, block search 164 s -> 211 s.
+- Why: the scan only sees a joint where it is already open on the cliff face. The joints BEHIND a block that is still in place are hidden, so no inner face of a block is 95 % covered by a scanned patch (f_min, U39), every piece glues to the rock mass and nothing can come out. 'Only what was scanned' is the lower bound of persistence (K4: blocks too small or none), the single outline sits somewhere between, 'infinite' is the upper bound.
+- So K1 cannot be fixed alone: it needs a rule for how far a joint goes beyond what was scanned (extension factor, fitted size law of task 1m, or report the bounds). Question U200.
+
+## §51 Rockfall bounce, statuses and key-block classes after the s82 review (s84)
+- Hard impacts bounce less now: the normal restitution Rn is divided by 1 + (vn / 9.144 m/s)^2 (Rockyfor3D's rule). A rock hitting at 9 m/s keeps half its Rn, at 20 m/s about a sixth. On by default, tick box in the Rockfall window. Runs from before s84 are not comparable.
+- Bounce height is now also given normal to the ground (what a barrier needs): on a 60 deg slope it is half the vertical height.
+- A block that cannot come out is now 'not removable' in the Stability table and exports, not 'stable' (needed for the block colours of task 1d).
+- Key-block class: toppling blocks are 'rotation' and ambiguous ones 'unresolved'; 'key block' now only means a block that slides or falls out, as in Goodman & Shi's theory.
 ## §50 Notch closed by bridging the mesh pieces; normals out of the slope (s83c, U197 / U198 answered)
 - ground_mesh = trimmed best-fit-plane Delaunay -> bridge_pieces (puts back the trimmed Delaunay triangles that join two different pieces) -> fill_inner_holes. Perozzo strip: 2 pieces -> 1, 8629 triangles. The bridge is a plain surface from the ledge (z ~146) down to the top of the lower face (z ~117): rocks now roll or bounce down it onto the lower face (sections: scratch_s83/sections_bridged.png, map_bridged.png).
 - make_mesh winds every triangle so its normal points out of the slope (consistent through shared edges, each piece turned toward the best-fit plane normal); 'Reverse the normals' tick box in the Rockfall window's Ground frame flips all of them (U198). A rock on a face whose outward normal faces down (overhang) flies off at once instead of sliding.
