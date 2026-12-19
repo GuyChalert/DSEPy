@@ -6,6 +6,8 @@ All notable changes to DSEPy are documented in this file.
 
 ### Added
 
+- Support window: bolt mode (passive dowel / tensioned anchor, also per block with 'Tensioned anchor for selected blocks'), load share (equal / sum), 'Grout the free length' and 'Temporary support' ticks, design method (global safety factor or limit state with EN 1997-1 DA1-C2 / DA2* / DA3 and Italy NTC 2018 presets; every factor editable), grout-bar bond table (cement, threadbar, resin) and the expansion shell anchored length. In limit state the stable blocks are re-checked with the factored strengths and bolted if they fail. New 'Mode' column; the CSV gets the preset, factors and grout tick.
+
 - Bolt design (numerics; Support window fields follow): passive dowels (default) or tensioned anchors, each bolt checked for steel, bond beyond the joint (grout-bar and grout-rock) and stripping out of the block; safety-factor or limit-state design with EN 1997-1 (DA1-C2, DA2*, DA3) or Italian NTC 2018 presets; bolt kinds (grouted / resin bar, hollow bar, strand, Split Set, Swellex, expansion shell; friction bolts only for temporary support); load shared equally or summed (SWedge style); note on flat holes.
 
 - Export Facets: Barton JRC measured with a straight edge along each down-dip profile (was the whole-patch spread, too high); new columns 'jrc_min_detectable' (smallest JRC above the scan noise) and 'n_patches_jrc_blank' (patches above JRC 20); 'jrc_z2_dip' left blank unless the profile step is 2 mm or less.

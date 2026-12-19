@@ -172,3 +172,17 @@ B-a numerics (bolt_design, bolt_catalogue, catalogue rows, tests on hand-worked 
   kN/m = 4 t per 2.4 m tube, Charette 2009). Swellex: no row (Epiroc sheet refused robots; values only secondary).
 - CSV (support_volumes): + kind, mode, method, share, target_FS, capacity_kN, strip_min_kN.
 - Left for B-b: Support window fields, per-block mode tick, grout table editor, walk_e7b_support rerun, locales.
+
+### 3.8 Slice B-b as built (s90; answers SPEC §5 's90')
+- `gui_support`: frame 'Bolt mode and design method': mode, share, method radios; grout_free / temporary ticks;
+  preset combobox (bolt_design.PRESETS) + 'Investigation profiles (Italy)' + 'Fill from preset' (`preset_values`;
+  France -> info box, fields unchanged); 6 factor entries (>= 1; FS_d > 0); grout-bar bond entries cement /
+  cement threadbar / resin (> 0 kPa, session values like the other fields: shortcut, not saved to a file next to the
+  user catalogue; upgrade if the user wants them kept between CloudCompare sessions). Field 'Expansion shell anchored
+  length (m)' (U210 answer, default 0.3, > 0).
+- Per-block mode (B1): result rows keyed by block id; 'Tensioned anchor for selected blocks (on / off)' toggles the
+  ids for the next Design (kept per cloud); new result column 'Mode'.
+- Limit state re-checks the E5-stable (removable) blocks with the factored strengths (user 2026-12-19, replaces
+  the §3.7 shortcut): bolt direction = le.required_force on the factored block for FS_d (shortcut: sliding T*;
+  toppling moments carry no strength factor); blocks that pass unbolted are left out of the table.
+- Option / CSV: + grout_free, preset, gamma_tanphi, gamma_c, gamma_a, xi, gamma_s (empty in FS mode).
