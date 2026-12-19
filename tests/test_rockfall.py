@@ -259,7 +259,7 @@ def _src(M=1000.0, r=0.5):
 
 def _mats(mu=np.tan(np.radians(30)), Rn=0.35, Rt=0.85, theta_r=0.0):
     return dict(Rn=np.array([Rn]), Rt=np.array([Rt]), mu=np.array([mu]), phi=np.degrees(np.arctan([mu])),
-                theta_r=np.array([theta_r]))
+                theta_r=np.array([theta_r]), rn_pm=np.zeros(1), rg=np.zeros((1, 3)), stop=np.zeros(1, bool))
 
 
 def _params(**kw):
@@ -428,20 +428,23 @@ def test_5d_gully_axis_rounding_stays_on_axis_s80():
 
 
 # ------------------------------------------------------------------ test 4: full runs (sliding + scatter)
-@pytest.mark.parametrize("law", ["pb1989", "constant"])
-def test_4_energy_never_grows_full_runs(law):
+@pytest.mark.parametrize("law, rt_from", [("pb1989", "table"), ("constant", "table"), ("rockyfor3d", "table"),
+                                          ("pb1989", "roughness")])
+def test_4_energy_never_grows_full_runs(law, rt_from):
     """200 runs (flight, impact with roughness theta_r 5 deg, slide, takeoff, stop) on a rough random mesh:
-    total energy never grows from row to row (+1e-9 of the run's energy scale)."""
+    total energy never grows from row to row (+1e-9 of the run's energy scale). 1i: also the Rockyfor3D law and
+    Rt from roughness (Rn +-10 % per rebound, rg of soil type 4)."""
     V, T = _random_mesh(3000, seed=11)
     mesh = rf.make_mesh(V, T)
     rng = np.random.default_rng(5)
-    mats = [dict(Rn=0.35, Rn_sd=0.04, Rt=0.85, Rt_sd=0.04, phi=20.0, phi_sd=3.0, theta_r=5.0)]
+    mats = [dict(Rn=0.35, Rn_sd=0.04, Rt=0.85, Rt_sd=0.04, phi=20.0, phi_sd=3.0, theta_r=5.0, rn_pm=0.1,
+                 rg=(0.1, 0.15, 0.2))]
     events, statuses = set(), set()
     for _ in range(200):
         c = np.array([*rng.uniform(5, 95, 2), 100.0])
         p0, tri = rf.start_point(c, mesh)
-        out = rf.simulate_run(p0, tri, _src(), mesh, rf.draw_materials(mats, rng), _params(law=law, max_edges=300),
-                              rng, v0=[*rng.uniform(-8, 3, 2), 0])
+        out = rf.simulate_run(p0, tri, _src(), mesh, rf.draw_materials(mats, rng),
+                              _params(law=law, rt_from=rt_from, max_edges=300), rng, v0=[*rng.uniform(-8, 3, 2), 0])
         E = _total_E(out["path"])
         assert np.all(np.diff(E) <= 1e-9 * np.abs(E).max())
         events |= set(out["events"])

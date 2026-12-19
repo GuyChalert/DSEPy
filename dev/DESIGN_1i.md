@@ -88,8 +88,10 @@ Rockyfor3D rebound ([R3D] §5.3 pp. 27-30), block = sphere of diameter d = 2r, m
   9278 M^(-1/3) pi/180 rad/s (5.16's 12480 is for flat blocks; a lumped mass is a sphere). Spin about n and t1
   kept (own: Rockyfor3D is written in the fall plane).
 - **Energy cap** (5.18): if TOTdev > 55 deg, KE_out / KE_in <= -0.01 TOTdev + 1.3, all components scaled by the
-  same factor. Own reading **U214**: TOTdev = angle between incoming and outgoing velocity (Noël et al. 2023a not
-  read); "ratio before and after" read as after / before (else it would be >= 1 everywhere).
+  same factor. TOTdev = 3D angle between incoming and outgoing velocity (Noël et al. 2022, ESurf 10:1141, Fig. 2 +
+  Eq. 17, read s91), ratio after / before (their COR_v = |v2| / |v1|, Eq. 10). **U214** (to confirm): the fit of
+  Noël et al. 2023a (Landslides 20) was not read (HAL / Springer blocked); a near-perpendicular bounce (TOTdev
+  >= 130 deg) keeps no energy. Own guard **U219**: a rebound never gains energy (eq. 5.15 with strong back-spin can).
 - Not taken: tree impacts, random lateral deviation (Table 5.1: the 3D mesh gives the lateral direction),
   "rolling = short rebounds" (DSEPy keeps its sliding phase with phi).
 

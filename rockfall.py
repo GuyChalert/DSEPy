@@ -283,6 +283,86 @@ def impact(v, w, n, Rn, Rt, r, M, I=None, law="pb1989", rn_scaling=False):
     return -Rn_out * vn * n + u1 * t1 + u2 * t2, wn * n - (u2 / r) * t1 + (u1 / r) * t2
 
 
+R3D_K, R3D_B = 1.207, 1.2  # sphere shape constant, compressibility ([R3D] p. 27-28, after Pichler et al. 2005)
+R3D_TILT = 4.0  # deg, largest random decrease of the slope angle at a rebound ([R3D] p. 30)
+R3D_SPIN = 9278.0  # deg/s x kg^(1/3): spin cap 9278 M^(-1/3) pi/180 rad/s ([R3D] eq. 5.17, Caviezel et al. 2021)
+
+
+def penetration_depth(Rn, V, M, d):
+    """Penetration depth Dp (m) of a sphere of diameter d (m), mass M (kg) hitting at speed V (m/s) ground of
+    normal restitution Rn ([R3D] eqs. 5.6-5.11 p. 28, after Pichler et al. 2005): Ri = 55e9 Rn^7 Pa,
+    Ie = V^2 M / (Ri d^3), rho = max(1000, 1200 ln Rn + 3300), N = M / (rho d^3 B 0.5);
+    Dp/d = sqrt((1 + k pi/4N) / (1 + Ie/N) 4k/pi Ie) (5.7), or when that exceeds k
+    Dp/d = 2/pi N ln((1 + Ie/N) / (1 + k pi/4N)) + k (5.6). Capped at the radius d/2 (p. 28); Rn 0 -> d/2."""
+    if Rn <= 0:
+        return 0.5 * d
+    Ri = 55e9 * Rn ** 7
+    Ie = V * V * M / (Ri * d ** 3)
+    N = M / (max(1000.0, 1200.0 * np.log(Rn) + 3300.0) * d ** 3 * R3D_B * 0.5)
+    a = 1 + R3D_K * np.pi / (4 * N)
+    x = np.sqrt(a / (1 + Ie / N) * 4 * R3D_K / np.pi * Ie)
+    if x > R3D_K:
+        x = 2 / np.pi * N * np.log((1 + Ie / N) / a) + R3D_K
+    return float(min(x * d, 0.5 * d))
+
+
+def rt_roughness(rg, Dp, R, rng):
+    """Rt = 1 / (1 + (MOH + Dp) / R) ([R3D] eq. 5.12 p. 29, Dorren et al. 2006), MOH = rg70 / rg20 / rg10 with
+    probability 0.7 / 0.2 / 0.1, then x U(0.9, 1.1) (p. 29), capped at 1."""
+    moh = rg[int(np.searchsorted([0.7, 0.9], rng.uniform(), side="right"))]
+    return float(min(1.0, rng.uniform(0.9, 1.1) / (1 + (moh + Dp) / R)))
+
+
+def r3d_tilt(n, rng, max_deg=R3D_TILT):
+    """Normal of the slope with its slope angle lowered by U(0, max_deg) ([R3D] p. 30): n turned toward vertical
+    about the strike (no change on a flat or vertical-normal-free plane)."""
+    n = np.asarray(n, float)
+    h = np.hypot(n[0], n[1])
+    if h < 1e-12:
+        return n
+    beta = np.arctan2(h, n[2]) - np.radians(rng.uniform(0, max_deg))
+    beta = max(beta, 0.0) if n[2] >= 0 else beta
+    return np.array([np.sin(beta) * n[0] / h, np.sin(beta) * n[1] / h, np.cos(beta)])
+
+
+def impact_r3d(v, w, n, Rn, Rt, r, M, I=None):
+    """Rockyfor3D rebound ([R3D] §5.3 pp. 28-30) of a sphere of radius r in the plane of n and the incoming
+    tangential velocity (t1 = its direction, t2 = n x t1, spin w1 = w.t2; rolling forward = +t2):
+    Vn2 = -Vn1 Rn / (1 + (Vn1/9.144)^2) (5.14); Vt2 = sqrt(R^2 (I w1^2 + M Vt1^2) Rt / (I + M R^2)) along t1 (5.13);
+    w2 = min(Vt2/R, w1 + 2 (Vt1 - Vt2) / (5R)) (5.15), at most 9278 M^(-1/3) pi/180 rad/s (5.17); spin about n and
+    t1 kept (own: the manual is written in the fall plane). Energy cap (5.18): TOTdev > 55 deg -> KE_out / KE_in
+    <= 1.3 - 0.01 TOTdev, all components scaled alike; TOTdev = 3D angle between incoming and outgoing velocity
+    (Noël et al. 2022, ESurf 10, Eq. 17), ratio after / before (their COR_v = |v2| / |v1|, Eq. 10). U214: the
+    2023 fit itself not read. A near-perpendicular bounce (TOTdev >= 130 deg) keeps no energy."""
+    v, w, n = (np.asarray(x, float) for x in (v, w, n))
+    if I is None:
+        I = 0.4 * M * r * r
+    vn = v @ n
+    vt = v - vn * n
+    vt1 = float(np.linalg.norm(vt))
+    if vt1 > 1e-12:
+        t1 = vt / vt1
+    else:
+        a = np.array([1.0, 0, 0]) if abs(n[0]) < 0.9 else np.array([0, 1.0, 0])
+        t1 = np.cross(n, a)
+        t1 /= np.linalg.norm(t1)
+    t2 = np.cross(n, t1)
+    w1 = w @ t2
+    vt2 = np.sqrt(r * r * (I * w1 * w1 + M * vt1 * vt1) * Rt / (I + M * r * r))
+    w2 = min(vt2 / r, w1 + 2 * (vt1 - vt2) / (5 * r), R3D_SPIN * M ** (-1 / 3) * np.pi / 180)
+    v2 = -vn * Rn / (1 + (vn / RN_SCALE_V) ** 2) * n + vt2 * t1
+    w_out = w - w1 * t2 + w2 * t2
+    dev = np.degrees(np.arccos(np.clip(v @ v2 / max(np.linalg.norm(v) * np.linalg.norm(v2), 1e-300), -1, 1)))
+    # own guard U219: with strong back-spin (w1 < 0) eq. 5.15 can raise the energy; a rebound never gains energy
+    cap = max(1.3 - 0.01 * dev, 0.0) if dev > 55 else 1.0
+    e_in = M * (v @ v) + I * (w @ w)
+    e_out = M * (v2 @ v2) + I * (w_out @ w_out)
+    if e_out > cap * e_in:
+        s = np.sqrt(cap * e_in / e_out)
+        v2, w_out = v2 * s, w_out * s
+    return v2, w_out
+
+
 def energy(z, v, w, M, I):
     """Kinetic (1/2 M v2 + 1/2 I w2) and potential (M g z) energy in J ([RF3-V] Table 2-5 p. 23 columns)."""
     return 0.5 * M * (v @ v) + 0.5 * I * (w @ w), M * G * z
@@ -358,7 +438,8 @@ def _fan_triangle(tri, p, v, mesh):
     k = next((int(k) for k in np.flatnonzero((T == vi).any(axis=1)) if _moves_over(int(k), V[vi], v, mesh)), None)
     return k, V[vi]
 PARAMS_DEFAULT = dict(law="pb1989", runs=100, v_slide=0.5, v_stop=0.1, max_impacts=500, max_edges=2000,
-                      t_max=600.0, dt_slide=0.25, jitter=True, rn_scaling=True)  # rn_scaling: R1, U191
+                      t_max=600.0, dt_slide=0.25, jitter=True, rn_scaling=True,  # rn_scaling: R1, U191
+                      rt_from="table")  # 1i: "table" or "roughness" ([R3D] eq. 5.12); law also "rockyfor3d"
 # Rn, Rt (sd) from RocFall 2D help "Coefficient of Restitution Table" (web, read 2026-12-17), which quotes Hoek
 # (unpublished notes), Pfeiffer & Bowen 1989 and Robotham et al. 1995; sd 0.04 of the Hoek rows applied by us.
 # phi 30 deg = [RF3-V] p. 15; phi_sd 0 and theta_r 0 deg (roughness tilt off) are own defaults (U60).
@@ -511,10 +592,14 @@ def _truncnorm(rng, mean, sd, lo, hi):
 
 
 def draw_materials(materials, rng):
-    """Per-run Rn, Rt, mu, theta_r arrays (one entry per material), drawn once per run (DESIGN_E6 §2.6)."""
+    """Per-run Rn, Rt, mu, theta_r arrays (one entry per material), drawn once per run (DESIGN_E6 §2.6), plus the
+    ground-class keys of task 1i (ground_zones): rn_pm (Rn x U(1 +- rn_pm) at each rebound), rg (m,3), stop."""
     out = np.array([[_truncnorm(rng, m["Rn"], m["Rn_sd"], 0, 1), _truncnorm(rng, m["Rt"], m["Rt_sd"], 0, 1),
                      _truncnorm(rng, m["phi"], m["phi_sd"], 0, 89), m["theta_r"]] for m in materials])
-    return dict(Rn=out[:, 0], Rt=out[:, 1], phi=out[:, 2], mu=np.tan(np.radians(out[:, 2])), theta_r=out[:, 3])
+    return dict(Rn=out[:, 0], Rt=out[:, 1], phi=out[:, 2], mu=np.tan(np.radians(out[:, 2])), theta_r=out[:, 3],
+                rn_pm=np.array([m.get("rn_pm", 0.0) for m in materials], float),
+                rg=np.array([m.get("rg", (0.0, 0.0, 0.0)) for m in materials], float),
+                stop=np.array([bool(m.get("stop")) for m in materials]))
 
 
 def start_point(c, mesh, k=8):
@@ -582,9 +667,22 @@ def simulate_run(p0, tri0, src, mesh, mats, params, rng, v0=(0, 0, 0), w0=(0, 0,
             p, v, t_tot = p1 + v1 * t + 0.5 * t * t * GRAV, v1 + GRAV * t, t1 + t   # [RF3-LM] eqs. 1.1-1.2
             rec("impact")
             n, k = N[tri], matid[tri]
+            if mats["stop"][k]:  # 1i: ground class that stops the rock (Rockyfor3D soil type 0, [R3D] p. 13)
+                v, w = np.zeros(3), np.zeros(3)
+                rec("stop")
+                status = "stopped"
+                break
             if v @ n < 0:
-                v, w = impact(v, w, tilt_normal(n, v, mats["theta_r"][k], rng), mats["Rn"][k], mats["Rt"][k],
-                              r, M, I, params["law"], params["rn_scaling"])
+                Rn, Rt = mats["Rn"][k], mats["Rt"][k]
+                if mats["rn_pm"][k] > 0:  # [R3D] p. 28: Rn uniform +-10 % at each rebound
+                    Rn *= rng.uniform(1 - mats["rn_pm"][k], 1 + mats["rn_pm"][k])
+                if params["law"] == "rockyfor3d" or params["rt_from"] == "roughness":  # 1i, [R3D] eq. 5.12
+                    Rt = rt_roughness(mats["rg"][k], penetration_depth(Rn, np.linalg.norm(v), M, 2 * r), r, rng)
+                if params["law"] == "rockyfor3d":
+                    v, w = impact_r3d(v, w, r3d_tilt(n, rng), Rn, Rt, r, M, I)
+                else:
+                    v, w = impact(v, w, tilt_normal(n, v, mats["theta_r"][k], rng), Rn, Rt,
+                                  r, M, I, params["law"], params["rn_scaling"])
                 rec("rebound")
                 n_imp += 1
                 if n_imp >= params["max_impacts"]:
@@ -631,7 +729,11 @@ def simulate_run(p0, tri0, src, mesh, mats, params, rng, v0=(0, 0, 0), w0=(0, 0,
                 rec("takeoff")
             else:
                 v, tri = v - vn * N[nxt], nxt
-    return dict(path=np.array(rows), events=events, status=status, n_impacts=n_imp, n_edges=n_edge)
+                if mats["stop"][matid[tri]]:  # 1i: slid onto a stopping ground class
+                    rec("stop")
+                    status = "stopped"
+                    break
+    return dict(path=np.array(rows), events=events, status=status, n_impacts=n_imp, n_edges=n_edge, tri=tri)
 
 
 def _height_above(P, mesh, normal=False):
@@ -708,7 +810,8 @@ def simulate(sources, mesh, materials=None, params=None, seed=0, progress=None):
             out = simulate_run(p, tri, src, mesh, mats, params, rng)
             m0 = mesh["mat"][tri]
             out.update(source_id=src["id"], kind=src.get("kind", "user"), run=k, seed=seed, Rn=mats["Rn"][m0],
-                       Rt=mats["Rt"][m0], phi_deg=mats["phi"][m0], M=src["M"])
+                       Rt=mats["Rt"][m0], phi_deg=mats["phi"][m0], M=src["M"],
+                       stop_class=materials[mesh["mat"][out["tri"]]].get("index", int(mesh["mat"][out["tri"]])))
             runs.append(run_summary(out, mesh))
             if progress and progress(100.0 * len(runs) / total, f"run {len(runs)} / {total}") is False:
                 return runs
@@ -758,7 +861,7 @@ def cell_stats(runs, mesh, c_stat=1.0):
 
 
 RUN_COLUMNS = ["source_id", "kind", "run", "seed", "Rn", "Rt", "phi_deg", "stop_x", "stop_y", "stop_z", "status",
-               "runout_m", "n_impacts", "t_end_s", "max_E_kJ", "max_h_m", "max_hn_m", "max_v_ms"]
+               "runout_m", "n_impacts", "t_end_s", "max_E_kJ", "max_h_m", "max_hn_m", "max_v_ms", "stop_class"]
 PATH_COLUMNS = ["run", "t", "x", "y", "z", "vx", "vy", "vz", "E_kJ", "event"]
 
 
