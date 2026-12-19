@@ -19,7 +19,9 @@ import numpy as np
 import tkinter as tk
 from tkinter import filedialog, font as tkfont, messagebox, ttk
 
+import geo_zones
 import ground_zones
+import gui_zones
 import rockfall
 
 LOG = logging.getLogger(__name__)
@@ -535,7 +537,8 @@ class _RockfallMixin:
             V, T = rockfall.ground_mesh(points, smooth)
             zone = None
             if p["zones"] == "polylines":
-                found = rockfall_cc.closed_polylines(pycc)
+                found = [(n, P) for n, P in rockfall_cc.closed_polylines(pycc)
+                         if not str(n).strip().lower().startswith(gui_zones.PREFIX)]  # 1h zones are not ground classes
                 named = [(ground_zones.match_name(n, p["classes"]), n, P) for n, P in found]
                 for idx, n, _P in named:
                     if idx is None:
@@ -546,6 +549,11 @@ class _RockfallMixin:
                 if values is None:
                     raise ValueError(self.tr("rockfall.no_field", name=p["field"]))
                 zone = ground_zones.assign_field(V, T, np.asarray(cloud.points(), dtype=np.float64), values)
+            geo = gui_zones.load(cloud)
+            if any(z["ground"] is not None for z in geo):  # 1h: a geological zone's ground class fills unzoned ground
+                polys, _ = gui_zones.zone_polygons(rockfall_cc.closed_polylines(pycc), geo)
+                zone = geo_zones.ground_fill(np.full(len(T), -1) if zone is None else zone,
+                                             ground_zones.assign_polygons(V, T, polys), geo)
             mats, mat, info = ground_zones.zone_materials(p["classes"], zone, p["default"], p["rapid"],
                                                           ground_zones.triangle_dips(V, T), smooth)
             if info["unknown"]:

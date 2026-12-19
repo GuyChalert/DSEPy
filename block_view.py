@@ -97,6 +97,7 @@ def block_summary(bid, kin, support=None, rockfall=None):
     st = next((r for r in kin.get("stability") or () if r["id"] == bid), None)
     out = [("geometry", "id", str(bid)), ("geometry", "volume", _f(block["volume"])),
            ("geometry", "weight", _f(st["weight"] if st else row.get("weight"))),
+           ("geometry", "zone", (block.get("zone") or {}).get("name") or "-"),
            ("geometry", "sets", " ".join(f"J{int(s)}" for s in row.get("sets", block.get("sets", ()))) or "-"),
            ("geometry", "joints", " ".join(map(str, g["joints"])) or "-"),
            ("geometry", "free_area", _f(g["free_area_m2"])), ("geometry", "height", _f(g["height_m"])),
@@ -132,6 +133,6 @@ def block_summary(bid, kin, support=None, rockfall=None):
     return out
 
 
-KEYS = ("id", "volume", "weight", "sets", "joints", "free_area", "height", "centre", "mechanism",
+KEYS = ("id", "volume", "weight", "zone", "sets", "joints", "free_area", "height", "centre", "mechanism",
                            "removable", "key_block", "not_run", "status", "fs", "fs_topple", "governs", "loads", "force",
                            "force_dir", "bolts", "bar", "length", "cost", "note", "runs", "runout", "energy", "bounce")  # i18n "block.<key>"

@@ -131,7 +131,8 @@ def block_props(block, res):
     """Face strengths {label: (phi, c)} as limit_equilibrium.analyse_stability builds them for the GUI run
     (kinematics.friction: facet > set_props > global phi, c, U38; no Barton-Bandis, as gui_stability)."""
     p = res["params"]
-    return {f["label"]: kinematics.friction(f, None, res["disc"], res.get("set_props"), (p["phi"], p["c"]))
+    return {f["label"]: kinematics.friction(f, None, res["disc"], res.get("set_props"), (p["phi"], p["c"]),
+                                       block.get("zone"))
             for f in le.contact_faces(block)}
 
 

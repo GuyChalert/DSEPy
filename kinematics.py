@@ -111,8 +111,10 @@ def flexural_toppling(face, plane, phi=PHI_DEFAULT, lam=LAMBDA_TOPPLING):
 
 # ---------------------------------------------------------------- friction (DESIGN_E3 4)
 
-def friction(face, sigma_n=None, disc=None, set_props=None, default=(PHI_DEFAULT, 0.0)):
-    """Mohr-Coulomb (phi_deg, c_kpa) of a face: facet override > set override > global (DESIGN_E3 4).
+def friction(face, sigma_n=None, disc=None, set_props=None, default=(PHI_DEFAULT, 0.0), zone=None):
+    """Mohr-Coulomb (phi_deg, c_kpa) of a face: facet override > set-in-zone > zone > set override > global
+    (DESIGN_E3 4; U211 with zone = the block's geological zone, geo_zones / DESIGN_1h; phi and c fall through
+    separately, None = not set).
 
     face: dict with "label" (plane index). disc: Discontinuities dict with optional phi_deg / c_kpa (NaN =
     not set) and set_ids; set_props: {set id: (phi, c)}. sigma_n: hook for Barton-Bandis (U8, DESIGN_U8 7);
@@ -124,12 +126,35 @@ def friction(face, sigma_n=None, disc=None, set_props=None, default=(PHI_DEFAULT
         return phi, c
     if set_props and disc is not None and disc.get("set_ids") is not None:
         phi, c = set_props.get(int(disc["set_ids"][lab]), (phi, c))
+    if zone:
+        zphi, zc = zone_strength(zone, face, disc)
+        phi = phi if zphi is None else zphi
+        c = c if zc is None else zc
     if disc is not None:
         if disc.get("phi_deg") is not None and np.isfinite(disc["phi_deg"][lab]):
             phi = float(disc["phi_deg"][lab])
         if disc.get("c_kpa") is not None and np.isfinite(disc["c_kpa"][lab]):
             c = float(disc["c_kpa"][lab])
     return phi, c
+
+
+ZONE_STRENGTH = ("phi", "c", "phi_r", "jrc", "jcs")  # order of a zone's per-set tuple (geo_zones, DESIGN_1h)
+
+
+def zone_values(zone, face, disc):
+    """{key: value} of the strength inputs (ZONE_STRENGTH) a geological zone sets for a face, key by key
+    set-in-zone > zone (U211); keys the zone leaves blank are absent."""
+    out = {k: zone[k] for k in ZONE_STRENGTH if zone.get(k) is not None}
+    if disc is not None and disc.get("set_ids") is not None and face["label"] >= 0:
+        row = zone.get("sets", {}).get(int(disc["set_ids"][face["label"]]), ())
+        out.update({k: v for k, v in zip(ZONE_STRENGTH, row) if v is not None})
+    return out
+
+
+def zone_strength(zone, face, disc):
+    """(phi, c) a geological zone gives a face, None where it sets nothing: set-in-zone > zone (U211)."""
+    z = zone_values(zone, face, disc)
+    return z.get("phi"), z.get("c")
 
 
 # ---------------------------------------------------------------- removability and modes (DESIGN_E3 2.6, 3.2)
@@ -292,7 +317,7 @@ def block_mechanism(block, r=None, disc=None, set_props=None, default=(PHI_DEFAU
     faces = contact_faces(block)
     r = np.array([0.0, 0.0, -block["volume"]]) if r is None else np.asarray(r, float)
     mode = mode_analysis(faces, r)
-    phis = [friction(f, None, disc, set_props, default)[0] for f in faces]
+    phis = [friction(f, None, disc, set_props, default, block.get("zone"))[0] for f in faces]
     slides = mode["mode"] == "lifting" or (mode["mode"] in ("single", "double") and mode["D"] > sum(
         mode["N"][i] * np.tan(np.radians(phis[i])) for i in mode["faces"]))
     if mode["mode"] == "single":
@@ -328,7 +353,7 @@ def analyse_blocks(blocks, disc=None, unit_weight=UNIT_WEIGHT, set_props=None, d
     """
     rows = []
     for b in blocks:
-        row = dict(id=b["id"], sets=b["sets"], volume=float(b["volume"]), weight=unit_weight * float(b["volume"]),
+        row = dict(id=b["id"], sets=b["sets"], volume=float(b["volume"]), weight=b.get("gamma", unit_weight) * float(b["volume"]),
                    slope_face=b.get("slope_face"), removable=None, mechanism="error", mode=None, error=None,
                    closed_by=b.get("closed_by"))
         try:

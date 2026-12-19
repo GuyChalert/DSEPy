@@ -29,6 +29,7 @@ from tkinter import font as tkfont, messagebox, simpledialog, ttk
 import gui_block
 import gui_stereogram
 import gui_volume_plot
+import gui_zones
 import keyblock
 import kinematics
 import limit_equilibrium as le
@@ -112,11 +113,12 @@ def block_fs(block, row, disc, p, set_props=None, crack="auto"):
         out["status"] = "not removable"
         return out
     try:
-        props = {f["label"]: kinematics.friction(f, None, disc, set_props, (p["phi"], p["c"])) for f in faces}
+        props = {f["label"]: kinematics.friction(f, None, disc, set_props, (p["phi"], p["c"]), block.get("zone"))
+                 for f in faces}
         # DESIGN_E5 2 / 8: Hoek-Bray on planar / two-joint wedges, generic hydrostatic on > 2 joint faces
         method = "hoek_bray" if len([f for f in faces if f["label"] != found]) <= 2 else "hydrostatic"
         water = le.water_forces(block, method, p["fill"], crack=crack) if p["fill"] > 0 else None
-        ld = le.loads(block, p["gamma"], water)
+        ld = le.loads(block, block.get("gamma", p["gamma"]), water)
         fs = le.factor_of_safety(block, ld["A"], props)
         FS = fs["FS"]
         if row["mechanism"] in ("toppling", "sliding+toppling"):
@@ -239,6 +241,8 @@ class _KinematicsMixin:
         self.kinematics_per_set = dict(prev.get("per_set") or {})
         tk.Button(par, text=self.tr("kinematics.per_set"), command=lambda: self._open_per_set(cloud)
                   ).grid(row=0, column=4, sticky="w", padx=6)  # U200
+        tk.Button(par, text=self.tr("zones.button"), command=lambda: gui_zones.open_window(self, cloud)
+                  ).grid(row=1, column=4, sticky="w", padx=6)  # 1h
         entries, top = ENTRIES, len(radios)
         for i, (key, label) in enumerate(entries):
             r, c = top + i // 2, (i % 2) * 2
@@ -337,6 +341,7 @@ class _KinematicsMixin:
                 np.asarray(cloud.points(), dtype=np.float64), disc, mode=p["mode"], W=p["W"], H_max=p["H_max"],
                 window_budget_s=p["window_budget_s"], progress=dlg.update_progress, min_volume=p["min_volume"],
                 f_min=p["f_min"])
+            gui_zones.tag_run(self, cloud, blocks)  # 1h: zone of each block before any strength / weight
             rows = compute_rows(blocks, disc, p)
             face = free_face(cloud.points())
         except stereonet.CalculationCancelledException:

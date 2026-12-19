@@ -782,7 +782,7 @@ def sources_from_blocks(blocks, rows=None, gamma=27.0, include=()):
         if not keep:
             continue
         vol = float(b["volume"])
-        M = gamma * 1000.0 / G * vol
+        M = b.get("gamma", gamma) * 1000.0 / G * vol  # zone unit weight first (1h)
         r = (3 * vol / (4 * np.pi)) ** (1 / 3)
         kind = b.get("kind") or ("E5" if rw and rw.get("status") else "E3")
         out.append(dict(id=b["id"], kind=kind, p0=np.asarray(b["centroid"], float), vol=vol, M=M, r=r,

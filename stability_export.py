@@ -12,7 +12,7 @@ import numpy as np
 import rock_blocks
 
 # SPEC E5 columns first, then the DESIGN_E5 7 extras (own choice, to confirm U47)
-CSV_COLUMNS = ("id", "sets", "volume", "weight", "mechanism", "FS", "required_force_kN", "force_trend",
+CSV_COLUMNS = ("id", "sets", "zone", "volume", "weight", "mechanism", "FS", "required_force_kN", "force_trend",
                "force_plunge", "status", "governs", "mode_faces", "FS_topple", "N_kN", "sigma_n_kPa", "phi_eff_deg",
                "water_method", "fill", "kh", "kv", "seismic_trend", "target_FS", "error")
 STATUSES = ("not removable", "stable", "marginal", "unstable", "unknown")

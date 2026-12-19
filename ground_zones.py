@@ -132,15 +132,21 @@ def assign_polygons(V, T, polygons):
     Centroids and polygons are projected into the ground mesh's best-fit plane (the plane it was triangulated in,
     rockfall.ground_mesh, so each centroid maps once; on a gentle slope = plan view). Overlaps: the smallest
     polygon (projected area) wins, so a road inside a talus zone keeps its class (own U216)."""
-    from matplotlib.path import Path
     V, T = np.asarray(V, float), np.asarray(T, int)
-    c, u, w = _plane(V)
-    C = V[T].mean(axis=1) - c
+    return points_in_polygons(V[T].mean(axis=1), polygons, V)
+
+
+def points_in_polygons(P, polygons, plane_points):
+    """Polygon index per point (-1 = none), tested in the best-fit plane of `plane_points`; the smallest polygon
+    (projected area) wins (U216). Shared by assign_polygons and geo_zones (1h)."""
+    from matplotlib.path import Path
+    c, u, w = _plane(np.asarray(plane_points, float))
+    C = np.asarray(P, float).reshape(-1, 3) - c
     C2 = np.column_stack([C @ u, C @ w])
-    out, best = np.full(len(T), -1), np.full(len(T), np.inf)
-    for idx, P in polygons:
-        P = np.asarray(P, float) - c
-        P2 = np.column_stack([P @ u, P @ w])
+    out, best = np.full(len(C), -1), np.full(len(C), np.inf)
+    for idx, Q in polygons:
+        Q = np.asarray(Q, float) - c
+        P2 = np.column_stack([Q @ u, Q @ w])
         if len(P2) < 3:
             continue
         area = 0.5 * abs(np.dot(P2[:, 0], np.roll(P2[:, 1], -1)) - np.dot(P2[:, 1], np.roll(P2[:, 0], -1)))

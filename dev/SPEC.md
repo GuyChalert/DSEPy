@@ -257,6 +257,14 @@ CloudCompare → agent walk → docs.
 
 ## 5. Open questions (answer in an interactive session; they also go to the chain's `questions.md`)
 
+### Answers (user 2026-12-19, s92: 1h geological zones, dev/DESIGN_1h.md)
+- **Face strength**: every face of a block uses the block's zone (one zone per block).
+- **Drawing**: pycc cannot start CloudCompare's Trace polyline tool (user asked) -> 'Use selected polyline' in DSEPy's Zones dialog renames the selected closed polyline 'zone: <name>'.
+- **Rockfall**: a zone sets the source block density (its unit weight) and the ground class of the ground inside it that no 1i zone covers.
+- **U190 contacts as joints + per-zone joint sets**: later slice 1h-c with a design addendum.
+- Own choices s92: **U220** zone table stored as JSON in the cloud's metadata (key DSE_zones, saved with the .bin project): kept (user did not object). **U221** answered: zones also take Barton-Bandis inputs (phi_r, JRC, JCS) per zone and per set-in-zone (built s92: key by key set-in-zone > zone; with all three a face uses Barton-Bandis; any zone strength still outranks the set's Barton-Bandis).
+- **Next package after 1h-a/b**: 1p Compass joints. **1p source**: the open project's DB tree only (no CSV step); first a pycc probe on a real Compass project (tests/smoke/probe_compass.py; research dev/research_s82/P_compass.md: pycc may see Compass planes / traces as plain ccHObject while Compass is loaded, and cannot convert its float metadata Dip / Cx / RMS). **Plane outside every set cone**: 'unassigned', the user assigns it to a set / new set / leaves it out; out of block search until assigned.
+
 ### Answers (user 2026-12-19, s91b: 1i own choices, 1h)
 - **U214**: keep the Rockyfor3D energy rule (eq. 5.18, Noël 2022 deviation angle) but make it OPTIONAL (tick box, on by default); the user puts Noël et al. 2023 (Landslides 20:1561-1582) in the Drive library to check the fit.
 - **U215, U216, U217, U218, U219** confirmed as built (DESIGN_1i).

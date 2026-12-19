@@ -315,6 +315,7 @@ def _fs_function(block, row, props, params, check=True, passive=False):
     and direction stay those of A (planar block); shortcut: a mode change under T uses the same formula.
     Toppling needs no change: toppling_fs already counts every resisting moment on the resisting side."""
     p = dict(le.STABILITY_DEFAULTS, **(params or {}))
+    p["gamma"] = block.get("gamma", p["gamma"])  # geological zone unit weight (1h)
     water = (le.water_forces(block, row["water_method"], p["fill"], crack=row["crack"])
              if p["fill"] > 0 else None)
     ld = le.loads(block, p["gamma"], water)
@@ -470,10 +471,13 @@ def design_support(blocks, e5_rows, props_by_id, catalogue, params=None, bolt=No
                    **choice):
     """design_block on every unstable / marginal E5 row -> {block id: options best first}. per_block {block id:
     bolt overrides} (e.g. dict(mode="tensioned"), B1 per-block tick) on top of bolt."""
+    import geo_zones
     by_id = {b["id"]: b for b in blocks}
     per_block = per_block or {}
+    table = dict(bolt or {}).get("bond_table") or BOND_ULT_KPA
     return {r["id"]: design_block(by_id[r["id"]], r, props_by_id[r["id"]], catalogue, params,
-                                  dict(bolt or {}, **per_block.get(r["id"], {})), goal, **choice)
+                                  dict(bolt or {}, **geo_zones.bolt_overrides(by_id[r["id"]], table),
+                                       **per_block.get(r["id"], {})), goal, **choice)
             for r in e5_rows if r["status"] in ("unstable", "marginal")
             or (r["status"] == "stable" and dict(bolt or {}).get("method") == "limit_state")}
 

@@ -631,10 +631,12 @@ def solve_block(block, row, props, params=None, crack="auto"):
     per-block row: E3 gives no ordered column row (own choice, to confirm U166).
     """
     p = dict(STABILITY_DEFAULTS, **(params or {}))
+    p["gamma"] = block.get("gamma", p["gamma"])  # geological zone unit weight (1h, geo_zones.tag_blocks)
     mech = row["mechanism"]
     faces = contact_faces(block)
     found = find_crack_face(faces) if isinstance(crack, str) and crack == "auto" else crack
     out = dict(id=row["id"], sets=" ".join(f"J{int(s)}" for s in row.get("sets", block.get("sets", ()))),
+               zone=(block.get("zone") or {}).get("name", ""),
                volume=float(block["volume"]), weight=p["gamma"] * float(block["volume"]), mechanism=mech,
                FS=np.nan, required_force_kN=0.0, force_trend=np.nan, force_plunge=np.nan, status="stable",
                governs="", mode_faces="", FS_topple=np.nan, N_kN="", sigma_n_kPa="", phi_eff_deg="",
@@ -701,8 +703,15 @@ def analyse_stability(blocks, rows, disc, params=None, set_props=None, cracks=No
         b = by_id[r["id"]]
         props = {}
         for f in contact_faces(b):
-            fphi, fc = kinematics.friction(f, None, disc, set_props, (phi, c))
+            fphi, fc = kinematics.friction(f, None, disc, set_props, (phi, c), b.get("zone"))
             sid = int(disc["set_ids"][f["label"]]) if disc is not None and disc.get("set_ids") is not None else None
-            props[f["label"]] = dict(phi=fphi, c=fc, **bb_by_set[sid]) if bb_by_set and sid in bb_by_set else (fphi, fc)
+            zv = kinematics.zone_values(b["zone"], f, disc) if b.get("zone") else {}
+            zbb = {k: zv[k] for k in BB_KEYS if k in zv}
+            if zbb:  # zone Barton-Bandis inputs (user s92); a missing one falls back to Mohr-Coulomb (U24)
+                props[f["label"]] = dict(phi=fphi, c=fc, **{k: zbb.get(k, np.nan) for k in BB_KEYS})
+            elif bb_by_set and sid in bb_by_set and not zv:  # any zone strength outranks the set's (U211, U221)
+                props[f["label"]] = dict(phi=fphi, c=fc, **bb_by_set[sid])
+            else:
+                props[f["label"]] = (fphi, fc)
         out.append(solve_block(b, r, props, params, (cracks or {}).get(r["id"], "auto")))
     return out
