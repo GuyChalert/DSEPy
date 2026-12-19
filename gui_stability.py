@@ -95,7 +95,7 @@ class _StabilityMixin:
         tk.Button(buttons, text=self.tr("stability.export"), width=16,
                   command=lambda: self._export_stability(self._stability_raw())).pack(side=tk.LEFT, padx=8, pady=4)
         for s in stability_export.STATUSES:  # export filter (SPEC E5: all, only stable and/or only unstable)
-            tk.Checkbutton(buttons, text=self.tr(f"kinematics.word_{s}"), variable=v[f"export_{s}"]
+            tk.Checkbutton(buttons, text=self.tr("kinematics.word_" + s.replace(" ", "_")), variable=v[f"export_{s}"]
                            ).pack(side=tk.LEFT)
         frame = tk.Frame(box)
         frame.pack(fill=tk.BOTH, expand=True, padx=6, pady=(0, 6))

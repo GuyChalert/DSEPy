@@ -15,7 +15,7 @@ import rock_blocks
 CSV_COLUMNS = ("id", "sets", "volume", "weight", "mechanism", "FS", "required_force_kN", "force_trend",
                "force_plunge", "status", "governs", "mode_faces", "FS_topple", "N_kN", "sigma_n_kPa", "phi_eff_deg",
                "water_method", "fill", "kh", "kv", "seismic_trend", "target_FS", "error")
-STATUSES = ("stable", "marginal", "unstable", "unknown")
+STATUSES = ("not removable", "stable", "marginal", "unstable", "unknown")
 FIELDS = ("E5 FS", "E5 required force (kN)")
 FS_FIELD_CAP = 100.0  # own choice (to confirm U165): FS inf (nothing drives) -> 100 so the colour scale stays finite
 
@@ -50,7 +50,7 @@ def write_stability_dxf(path, blocks, rows):
     msp = doc.modelspace()
     by_id = {b["id"]: b for b in blocks}
     for r in rows:
-        layer = "E5_" + r["status"].upper()
+        layer = "E5_" + r["status"].upper().replace(" ", "_")
         if layer not in doc.layers:
             doc.layers.add(layer)
         V, T = rock_blocks.block_mesh(by_id[r["id"]])

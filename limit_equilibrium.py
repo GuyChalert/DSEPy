@@ -619,7 +619,7 @@ def solve_block(block, row, props, params=None, crack="auto"):
     Barton-Bandis dict} as factor_of_safety. params: STABILITY_DEFAULTS keys (gamma 27 U44, fill r, kh, kv,
     seismic_trend None = worst (worst_seismic, U44), target 1.5 U10/U45). crack: "auto" / None / label (U64/U65).
     Same rules as the Kinematics table (gui_kinematics.block_fs): "ambiguous" / "error" -> "unknown"; not
-    removable -> "stable", FS not computed; water "hoek_bray" on <= 2 joint faces besides the crack, else
+    removable -> "not removable" (K2, DESIGN_S82 §1: was "stable", so 1d could not tell it from removable and stable), FS not computed; water "hoek_bray" on <= 2 joint faces besides the crack, else
     "hydrostatic" (DESIGN_E5 2); toppling on a single base by moments, sliding+toppling the lower FS (U46);
     toppling without a single base (tipping wedge, U53): FS NaN = "unknown". Seismic E enters A (sliding) and the
     toppling loads. Required force (active, U45) only for FS < target: required_force for sliding,
@@ -640,6 +640,7 @@ def solve_block(block, row, props, params=None, crack="auto"):
         out["status"] = "unknown"
         return out
     if not row.get("removable"):  # tapered / not removable: stable whatever the strength (DESIGN_E3 2.6)
+        out["status"] = "not removable"
         return out
     try:
         if p["fill"] > 0:

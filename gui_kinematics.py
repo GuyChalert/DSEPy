@@ -81,7 +81,7 @@ def parse_params(raw):
 def block_fs(block, row, disc, p, set_props=None, crack="auto"):
     """FS and status of one analysed block (row of analyse_blocks) -> dict(FS, status, crack, error).
 
-    Not removable blocks are not computed (status "stable"); "ambiguous" / "error" -> "unknown". Removable blocks
+    Not removable blocks are not computed (status "not removable", K2); "ambiguous" / "error" -> "unknown". Removable blocks
     the c = 0 mechanism test calls "stable" still get their FS, so 1 <= FS < target shows as "marginal" (U10/U45).
     Sliding: limit_equilibrium.factor_of_safety under loads (weight gamma V + water at fill > 0: Hoek-Bray with
     crack face "auto" / None / label (U64/U65) on 1-2 joint faces, else "hydrostatic", DESIGN_E5 2), strength per face by kinematics.friction (facet > set > global).
@@ -95,6 +95,7 @@ def block_fs(block, row, disc, p, set_props=None, crack="auto"):
         out["status"] = "unknown"
         return out
     if not row.get("removable"):  # tapered / not removable: stable whatever the strength (DESIGN_E3 2.6)
+        out["status"] = "not removable"
         return out
     try:
         props = {f["label"]: kinematics.friction(f, None, disc, set_props, (p["phi"], p["c"])) for f in faces}

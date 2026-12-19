@@ -87,7 +87,7 @@ def test_water_set_override_ignored_and_rules(planar):
     assert r["FS"] == pytest.approx(np.tan(np.radians(40)) / np.tan(PSI), rel=1e-6) and r["status"] == "marginal"
     assert all(x["id"] != b["id"] for x in le.analyse_stability(blocks, rows, disc, ignored={b["id"]}))
     stable = le.solve_block(b, dict(id=b["id"], mechanism="stable", removable=False), {})
-    assert stable["status"] == "stable" and np.isnan(stable["FS"]) and stable["required_force_kN"] == 0.0
+    assert stable["status"] == "not removable" and np.isnan(stable["FS"]) and stable["required_force_kN"] == 0.0
     assert le.solve_block(b, dict(id=b["id"], mechanism="ambiguous", removable=True), {})["status"] == "unknown"
     calls = []
     assert le.analyse_stability(blocks, rows, disc, progress=lambda i, n: calls.append(i) or False) == []
@@ -134,7 +134,7 @@ def test_csv_dxf_and_fields(planar, tmp_path):
     doc = ezdxf.readfile(pd)
     faces = doc.modelspace().query("3DFACE")
     assert len(faces) == sum(len(block_mesh(x)[1]) for x in blocks if any(r["id"] == x["id"] for r in res))
-    assert {f.dxf.layer for f in faces} == {"E5_" + r["status"].upper() for r in res}
+    assert {f.dxf.layer for f in faces} == {"E5_" + r["status"].upper().replace(" ", "_") for r in res}
     xd = [f.get_xdata("DSEPY") for f in faces if f.has_xdata("DSEPY")]
     assert len(xd) == len(res)
     _, pd2 = se.export_stability(str(tmp_path), blocks, res, ("stable",))
@@ -160,7 +160,7 @@ def test_gui_parse_table_and_locale_keys(planar):
     en = json.loads((Path(gs.__file__).parent / "locales" / "en.json").read_text(encoding="utf-8"))["messages"]
     used = [k for _, k in gs.ENTRIES] + [gs.column_key(c) for c in gs.COLUMNS] + [
         f"stability.{k}" for k in ("title", "note", "loads", "compute", "export", "no_run", "error", "done",
-                                   "export_done")] + [f"kinematics.word_{s}" for s in se.STATUSES]
+                                   "export_done")] + ["kinematics.word_" + s.replace(" ", "_") for s in se.STATUSES]
     assert all(k in en for k in used)
 
 

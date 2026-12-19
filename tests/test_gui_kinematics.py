@@ -74,7 +74,7 @@ def test_crack_override_and_stable_rows(planar):
     row = next(r for r in gk.compute_rows(blocks, disc, p, cracks={b["id"]: None}) if r["id"] == b["id"])
     assert row["crack"] is None and gk.table_values(row, False, disc)[7] == "-"
     stable = gk.block_fs(b, dict(mechanism="stable", removable=False), disc, p)
-    assert stable["status"] == "stable" and np.isnan(stable["FS"])
+    assert stable["status"] == "not removable" and np.isnan(stable["FS"])  # K2 s84
     assert gk.block_fs(b, dict(mechanism="ambiguous", removable=True), disc, p)["status"] == "unknown"
 
 
