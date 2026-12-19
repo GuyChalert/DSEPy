@@ -884,6 +884,8 @@
     "kinematics.word_key_block": "키 블록",
     "kinematics.word_potential_key_block": "잠재 키 블록",
     "kinematics.word_not_removable": "제거 불가",
+    "kinematics.word_rotation": "회전",
+    "kinematics.word_unresolved": "미결정",
     "kinematics.stereogram": "스테레오넷...",
     "stereogram.title": "운동학 스테레오넷",
     "stereogram.lambda": "측방 한계 λ, 평면 (°)",

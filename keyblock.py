@@ -37,8 +37,9 @@ Design (text also proposed for dev/DESIGN_E4.md):
    present sets with free face = the block's local slope face (E3 slope_face, rock below; U126). Block class
    reuses the analyse_blocks row (removable, mechanism, mode) and, if given, the E5 FS (factor_of_safety FS
    by block id): "not removable" (kinematics.removable false), "key block" (falling, sliding with FS < 1 or
-   E3's friction test, toppling, ambiguous), "potential key block" (sliding mode held by friction), "stable"
-   (no mode), "error" (U127, U128). agrees = same class as the set level ("not removable" = set type
+   E3's friction test), "rotation" (toppling: block theory's key block is translational, rotation is a separate
+   extension, Goodman 1995 pp. 400-401; K3 s84), "unresolved" (ambiguous, K3), "potential key block" (sliding
+   mode held by friction), "stable" (no mode), "error" (U127, U128). agrees = same class as the set level ("not removable" = set type
    tapered or infinite); a disagreement gets a note (finite persistence, both sides, curved ground, friction).
 Tolerances (1e-9 LP / rank): float64 round-off guards, own choice as kinematics (to confirm).
 """
@@ -133,6 +134,8 @@ def _block_class(row, fs):
         return "not removable"
     if row["mode"] in ("single", "double") and fs is not None and row["mechanism"] in ("planar", "wedge", "stable"):
         return "key block" if fs < 1 else "potential key block"
+    if row["mechanism"] in ("toppling", "ambiguous"):  # K3
+        return "rotation" if row["mechanism"] == "toppling" else "unresolved"
     if row["mechanism"] != "stable":
         return "key block"
     return "potential key block" if row["mode"] in ("single", "double") else "stable"

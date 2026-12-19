@@ -884,6 +884,8 @@
     "kinematics.word_key_block": "anahtar blok",
     "kinematics.word_potential_key_block": "potansiyel anahtar blok",
     "kinematics.word_not_removable": "çıkarılamaz",
+    "kinematics.word_rotation": "dönme",
+    "kinematics.word_unresolved": "belirsiz",
     "kinematics.stereogram": "Stereogram...",
     "stereogram.title": "Kinematik stereogram",
     "stereogram.lambda": "Yanal sınır λ, düzlemsel (°)",

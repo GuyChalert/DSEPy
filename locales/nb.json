@@ -884,6 +884,8 @@
     "kinematics.word_key_block": "nøkkelblokk",
     "kinematics.word_potential_key_block": "potensiell nøkkelblokk",
     "kinematics.word_not_removable": "ikke fjernbar",
+    "kinematics.word_rotation": "rotasjon",
+    "kinematics.word_unresolved": "uavklart",
     "kinematics.stereogram": "Stereogram...",
     "stereogram.title": "Kinematisk stereogram",
     "stereogram.lambda": "Lateral grense λ, plan (°)",

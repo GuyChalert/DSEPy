@@ -72,3 +72,12 @@ def test_absent_set_is_x_and_left_out_of_the_set_level():
                  centroid=np.vstack([f["polygon"] for f in blk["faces"]]).mean(axis=0))
     (c,) = kb.check_blocks([block], k.analyse_blocks([block], disc), disc)
     assert c["code"] == "011x" and c["set_level"]["code"] == "011" and c["agrees"]
+
+
+def test_rotation_and_ambiguous_are_not_key_blocks_k3_s84():
+    """K3 (Goodman 1995 pp. 400-401): key blocks are translational; toppling -> 'rotation', ambiguous ->
+    'unresolved'; sliding+toppling still slides -> 'key block'."""
+    row = dict(removable=True, mode="none")
+    assert kb._block_class(dict(row, mechanism="toppling"), None) == "rotation"
+    assert kb._block_class(dict(row, mechanism="ambiguous"), None) == "unresolved"
+    assert kb._block_class(dict(row, mechanism="sliding+toppling"), None) == "key block"

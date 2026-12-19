@@ -884,6 +884,8 @@
     "kinematics.word_key_block": "key block",
     "kinematics.word_potential_key_block": "potential key block",
     "kinematics.word_not_removable": "not removable",
+    "kinematics.word_rotation": "rotation",
+    "kinematics.word_unresolved": "unresolved",
     "kinematics.stereogram": "Stereogram...",
     "stereogram.title": "Kinematics stereogram",
     "stereogram.lambda": "Lateral limit λ, planar (°)",

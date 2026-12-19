@@ -884,6 +884,8 @@
     "kinematics.word_key_block": "bloc cheie",
     "kinematics.word_potential_key_block": "bloc cheie potențial",
     "kinematics.word_not_removable": "neextractibil",
+    "kinematics.word_rotation": "rotație",
+    "kinematics.word_unresolved": "nerezolvat",
     "kinematics.stereogram": "Stereogramă...",
     "stereogram.title": "Stereogramă cinematică",
     "stereogram.lambda": "Limită laterală λ, planară (°)",

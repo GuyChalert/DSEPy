@@ -884,6 +884,8 @@
     "kinematics.word_key_block": "nyckelblock",
     "kinematics.word_potential_key_block": "potentiellt nyckelblock",
     "kinematics.word_not_removable": "ej borttagbart",
+    "kinematics.word_rotation": "rotation",
+    "kinematics.word_unresolved": "oavgjord",
     "kinematics.stereogram": "Stereogram...",
     "stereogram.title": "Kinematiskt stereogram",
     "stereogram.lambda": "Lateral gräns λ, plan (°)",

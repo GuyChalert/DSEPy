@@ -884,6 +884,8 @@
     "kinematics.word_key_block": "bloco-chave",
     "kinematics.word_potential_key_block": "bloco-chave potencial",
     "kinematics.word_not_removable": "não removível",
+    "kinematics.word_rotation": "rotação",
+    "kinematics.word_unresolved": "não resolvido",
     "kinematics.stereogram": "Estereograma...",
     "stereogram.title": "Estereograma cinemático",
     "stereogram.lambda": "Limite lateral λ, planar (°)",

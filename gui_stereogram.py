@@ -28,7 +28,7 @@ import keyblock
 import kinematics
 import stereonet
 
-CLASS_COLOURS = {"key block": "#d62728", "potential key block": "#ff7f0e"}  # others grey (E4 classes)
+CLASS_COLOURS = {"key block": "#d62728", "potential key block": "#ff7f0e", "rotation": "#9467bd"}  # others grey (E4 classes)
 GREY = "#9e9e9e"
 
 

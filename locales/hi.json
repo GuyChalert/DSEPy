@@ -884,6 +884,8 @@
     "kinematics.word_key_block": "कुंजी ब्लॉक",
     "kinematics.word_potential_key_block": "संभावित कुंजी ब्लॉक",
     "kinematics.word_not_removable": "हटाने योग्य नहीं",
+    "kinematics.word_rotation": "घूर्णन",
+    "kinematics.word_unresolved": "अनिर्धारित",
     "kinematics.stereogram": "स्टीरियोग्राम...",
     "stereogram.title": "काइनेमेटिक स्टीरियोग्राम",
     "stereogram.lambda": "पार्श्व सीमा λ, समतलीय (°)",

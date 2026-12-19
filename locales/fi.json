@@ -884,6 +884,8 @@
     "kinematics.word_key_block": "avainlohko",
     "kinematics.word_potential_key_block": "mahdollinen avainlohko",
     "kinematics.word_not_removable": "ei irrotettavissa",
+    "kinematics.word_rotation": "kiertyminen",
+    "kinematics.word_unresolved": "ratkaisematon",
     "kinematics.stereogram": "Stereogrammi...",
     "stereogram.title": "Kinemaattinen stereogrammi",
     "stereogram.lambda": "Sivuraja λ, tasoliukuma (°)",

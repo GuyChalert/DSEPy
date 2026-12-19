@@ -884,6 +884,8 @@
     "kinematics.word_key_block": "キーブロック",
     "kinematics.word_potential_key_block": "潜在キーブロック",
     "kinematics.word_not_removable": "除去不可",
+    "kinematics.word_rotation": "回転",
+    "kinematics.word_unresolved": "未判定",
     "kinematics.stereogram": "ステレオネット...",
     "stereogram.title": "運動学的ステレオネット",
     "stereogram.lambda": "側方限界 λ、平面すべり (°)",

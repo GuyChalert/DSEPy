@@ -19,9 +19,9 @@ COLOURS = {"stable": (150, 150, 150), "falling": (230, 25, 75), "planar": (245, 
            "wedge": (145, 30, 180), "toppling": (0, 130, 200), "sliding+toppling": (60, 180, 75),
            "ambiguous": (0, 0, 0), "error": (0, 0, 0)}
 # E4 classes (keyblock.check_blocks); colours as gui_stereogram.CLASS_COLOURS, others grey, error black.
-KB_CLASSES = ("not removable", "stable", "potential key block", "key block", "error")
+KB_CLASSES = ("not removable", "stable", "potential key block", "key block", "error", "rotation", "unresolved")
 KB_COLOURS = {"not removable": (150, 150, 150), "stable": (150, 150, 150), "potential key block": (255, 127, 14),
-              "key block": (214, 39, 40), "error": (0, 0, 0)}
+              "key block": (214, 39, 40), "error": (0, 0, 0), "rotation": (148, 103, 189), "unresolved": (0, 0, 0)}
 FIELDS = ("Block id", "Mechanism", "Key-block class")
 
 

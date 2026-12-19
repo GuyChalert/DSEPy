@@ -884,6 +884,8 @@
     "kinematics.word_key_block": "كتلة مفتاحية",
     "kinematics.word_potential_key_block": "كتلة مفتاحية محتملة",
     "kinematics.word_not_removable": "غير قابلة للإزالة",
+    "kinematics.word_rotation": "دوران",
+    "kinematics.word_unresolved": "غير محسوم",
     "kinematics.stereogram": "مخطط مجسامي...",
     "stereogram.title": "المخطط المجسامي الحركي",
     "stereogram.lambda": "الحد الجانبي λ، مستوٍ (°)",

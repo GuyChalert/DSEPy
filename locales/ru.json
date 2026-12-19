@@ -884,6 +884,8 @@
     "kinematics.word_key_block": "ключевой блок",
     "kinematics.word_potential_key_block": "потенциальный ключевой блок",
     "kinematics.word_not_removable": "неизвлекаемый",
+    "kinematics.word_rotation": "вращение",
+    "kinematics.word_unresolved": "не определено",
     "kinematics.stereogram": "Стереограмма...",
     "stereogram.title": "Кинематическая стереограмма",
     "stereogram.lambda": "Боковой предел λ, плоское (°)",

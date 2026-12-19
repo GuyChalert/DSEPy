@@ -884,6 +884,8 @@
     "kinematics.word_key_block": "sleutelblok",
     "kinematics.word_potential_key_block": "potentieel sleutelblok",
     "kinematics.word_not_removable": "niet verwijderbaar",
+    "kinematics.word_rotation": "rotatie",
+    "kinematics.word_unresolved": "onbeslist",
     "kinematics.stereogram": "Stereogram...",
     "stereogram.title": "Kinematica-stereogram",
     "stereogram.lambda": "Laterale grens λ, vlak (°)",

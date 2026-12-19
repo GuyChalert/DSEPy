@@ -884,6 +884,8 @@
     "kinematics.word_key_block": "Schlüsselblock",
     "kinematics.word_potential_key_block": "potenzieller Schlüsselblock",
     "kinematics.word_not_removable": "nicht entfernbar",
+    "kinematics.word_rotation": "Rotation",
+    "kinematics.word_unresolved": "ungeklärt",
     "kinematics.stereogram": "Stereogramm...",
     "stereogram.title": "Kinematik-Stereogramm",
     "stereogram.lambda": "Seitliche Grenze λ, ebenes Gleiten (°)",

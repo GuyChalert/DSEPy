@@ -884,6 +884,8 @@
     "kinematics.word_key_block": "บล็อกหลัก",
     "kinematics.word_potential_key_block": "บล็อกหลักที่อาจเกิด",
     "kinematics.word_not_removable": "ถอดออกไม่ได้",
+    "kinematics.word_rotation": "การหมุน",
+    "kinematics.word_unresolved": "ยังไม่ได้ข้อสรุป",
     "kinematics.stereogram": "สเตอริโอแกรม...",
     "stereogram.title": "สเตอริโอแกรมจลนศาสตร์",
     "stereogram.lambda": "ขีดจำกัดด้านข้าง λ, ระนาบ (°)",

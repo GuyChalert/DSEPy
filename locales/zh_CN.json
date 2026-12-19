@@ -884,6 +884,8 @@
     "kinematics.word_key_block": "关键块",
     "kinematics.word_potential_key_block": "潜在关键块",
     "kinematics.word_not_removable": "不可移动",
+    "kinematics.word_rotation": "转动",
+    "kinematics.word_unresolved": "未定",
     "kinematics.stereogram": "赤平投影图...",
     "stereogram.title": "运动学赤平投影图",
     "stereogram.lambda": "侧向界限 λ，平面滑动 (°)",
