@@ -260,7 +260,7 @@ CloudCompare → agent walk → docs.
 - **U213** confirmed: long wave = local least-squares quadratic over W; i = arctan(climb / piece length).
 - **U211** confirmed: zone vs set joint strength precedence = facet > set-in-zone > zone > set > global.
 - **1i** (rockfall ground zones): offer all three, user's choice: zones as closed CloudCompare polylines named after a ground class OR a class-index scalar field painted on the ground mesh; default rebound tables selectable between Rockyfor3D / Dorren soil classes and the RocFall3 manual tables (each value cited).
-- **U212**: user asked for an explanation (given in chat s90e); still open.
+- **U212** confirmed (after the explanation): W of a set = smallest mean spacing of the OTHER sets (Normal Spacing), else 1 m.
 
 ### Answers (user 2026-12-19, s90b: JRC + waviness 1l-J3, dev/DESIGN_J3.md)
 - **Own choices s90d (built, to confirm U213)**: (1) the long wave is a local least-squares quadratic, not a line (a line = moving average leaves a curvature bias of h'' W^2 / 24, 20 mm on the design's 4 m test wave; with the quadratic a wave as long as W counts as waviness); (2) waviness i of a W piece = arctan(total climb of the long wave down-dip / piece length) (net rise on a monotone piece, Barton's arctan(2a / L) on a whole wave), pieces with no climb ignored.
