@@ -113,3 +113,21 @@ def test_disc_from_cloud_merges_near_planes_only_in_infinite_persistence():
     assert log["after"] == len(set(ref["set_ids"].tolist())) == len(one["offsets"])
     act, log = disc_from_cloud(cloud, actual_persistence=True, min_block_thickness=1e6)
     assert log is None and len(act["offsets"]) == len(ref["offsets"]) and act["polygons"][0] is not None
+
+
+def test_disc_from_cloud_per_set_persistence_u200_s84():
+    """U200: one set unlimited (merged, no polygon), one 'seen' (list of hulls), the rest outline (one hull);
+    coverage per set -> disc f_min per plane (NaN where not given)."""
+    from kinematics_cc import disc_from_cloud, set_ids
+    xyz, _, ans = planar_block(noise=0.0, seed=1)
+    cloud = FakeCloud(*slope_cut_cloud(xyz, ans, 0, [1, 2, 3, 4, 5]))
+    ids = set_ids(cloud)
+    a, b = ids[0], ids[1]
+    disc, log = disc_from_cloud(cloud, actual_persistence=True, min_block_thickness=1e6,
+                                set_modes={a: "unlimited", b: "seen"}, coverage={b: 0.6})
+    sid = disc["set_ids"]
+    assert log["after"] == 1 and (sid == a).sum() == 1                      # only set a merged, to one plane
+    assert all(p is None for p, s in zip(disc["polygons"], sid) if s == a)
+    assert all(isinstance(p, list) for p, s in zip(disc["polygons"], sid) if s == b)
+    assert all(isinstance(p, np.ndarray) for p, s in zip(disc["polygons"], sid) if s not in (a, b))
+    assert np.all(disc["f_min"][sid == b] == 0.6) and np.isnan(disc["f_min"][sid != b]).all()

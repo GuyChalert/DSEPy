@@ -38,11 +38,13 @@ LOG = logging.getLogger(__name__)
 
 DEFAULTS = dict(persistence="infinite", ground="plane", phi="30", c="0", gamma="27", target="1.5", W="",
                 H_max="", budget="120", no_budget=False, min_thickness="0.01", fill="0",
-                merge_angle="5", min_volume="1e-4", paint=True, colour_by="mechanism")
+                merge_angle="5", min_volume="1e-4", paint=True, colour_by="mechanism", coverage="95")
 ENTRIES = (("phi", "kinematics.phi"), ("c", "kinematics.c"), ("gamma", "kinematics.gamma"),
            ("target", "kinematics.target"), ("W", "kinematics.window"), ("H_max", "kinematics.depth"),
            ("budget", "kinematics.budget"), ("min_thickness", "kinematics.min_thickness"), ("fill", "kinematics.fill"),
-           ("merge_angle", "kinematics.merge_angle"), ("min_volume", "kinematics.min_volume"))
+           ("merge_angle", "kinematics.merge_angle"), ("min_volume", "kinematics.min_volume"),
+           ("coverage", "kinematics.coverage"))
+MODE_OF = dict(infinite="unlimited", actual="outline", seen="seen")  # global radio -> kinematics_cc mode (U200)
 COLUMNS = ("ignore", "id", "volume", "mechanism", "fs", "status", "sets", "crack", "jp", "kb")
 JP_COLUMNS = ("jp", "type", "mode", "fs", "class")  # set-level table (keyblock.analyse_sets)
 SUMMARY_COLUMNS = ("jp", "n", "volume", "classes", "agree")  # per JP code (keyblock.summary)
@@ -65,14 +67,25 @@ def parse_params(raw):
     """Tk variable values (strings / bools, keys of DEFAULTS) -> run parameters; ValueError(key) on a bad field.
     W / H_max empty = find_blocks' automatic sizes (U70); no_budget -> window_budget_s None (U73);
     min_block_thickness 0 = no pre-merge, ignored with actual persistence (U76); merge_angle_deg 0-90 (U92);
-    min_volume m3, 0 = keep all blocks (U82); paint / colour_by ("mechanism" | "class") for the 3D painting."""
-    actual = raw.get("persistence") == "actual"
+    min_volume m3, 0 = keep all blocks (U82); paint / colour_by ("mechanism" | "class") for the 3D painting.
+    U200 (DESIGN_K1): persistence infinite / actual (one outline per plane) / seen (one outline per scanned patch)
+    -> default_mode; coverage % (0-100, default 95 = rock_blocks.F_MIN) -> f_min; raw["per_set"] {set id:
+    (mode or "" = default, coverage text or "" = global)} -> set_modes, set_coverage (fractions); ValueError("coverage")."""
+    actual = raw.get("persistence") in ("actual", "seen")
+    set_modes, set_cov = {}, {}
+    for s, (m, cov) in (raw.get("per_set") or {}).items():
+        if m:
+            set_modes[int(s)] = m
+        if str(cov).strip():
+            set_cov[int(s)] = _number(dict(coverage=cov), "coverage", 0, 100, strict_lo=True) / 100
     return dict(actual=actual, mode="mesh" if raw.get("ground") == "mesh" else "plane",
+                default_mode=MODE_OF.get(raw.get("persistence"), "unlimited"), set_modes=set_modes,
+                set_coverage=set_cov, f_min=_number(raw, "coverage", 0, 100, strict_lo=True) / 100,
                 phi=_number(raw, "phi", 0, 90), c=_number(raw, "c", 0),
                 gamma=_number(raw, "gamma", 0, strict_lo=True), target=_number(raw, "target", 1.0),
                 W=_number(raw, "W", 0, blank=True, strict_lo=True), H_max=_number(raw, "H_max", 0, blank=True, strict_lo=True),
                 window_budget_s=None if raw.get("no_budget") else _number(raw, "budget", 0, strict_lo=True),
-                min_block_thickness=0.0 if actual else _number(raw, "min_thickness", 0),
+                min_block_thickness=_number(raw, "min_thickness", 0),  # only unlimited sets are pre-merged (U200)
                 fill=_number(raw, "fill", 0, 1), merge_angle_deg=_number(raw, "merge_angle", 0, 90),
                 min_volume=_number(raw, "min_volume", 0), paint=bool(raw.get("paint")),
                 colour_by="class" if raw.get("colour_by") == "class" else "mechanism")
@@ -212,7 +225,8 @@ class _KinematicsMixin:
 
         par = ttk.LabelFrame(win, text=" " + self.tr("kinematics.parameters") + " ")
         par.pack(fill=tk.X, padx=8, pady=6)
-        radios = (("persistence", "kinematics.persistence", (("infinite", "kinematics.infinite"), ("actual", "kinematics.actual"))),
+        radios = (("persistence", "kinematics.persistence", (("infinite", "kinematics.infinite"), ("actual", "kinematics.actual"),
+                                                             ("seen", "kinematics.seen"))),
                   ("ground", "kinematics.ground", (("plane", "kinematics.ground_plane"), ("mesh", "kinematics.ground_mesh"))),
                   ("colour_by", "kinematics.colour_by", (("mechanism", "kinematics.colour_mechanism"), ("class", "kinematics.colour_class"))))
         for r, (key, label, choices) in enumerate(radios):
@@ -220,6 +234,9 @@ class _KinematicsMixin:
             for c, (value, text) in enumerate(choices, 1):
                 tk.Radiobutton(par, text=self.tr(text), variable=v[key], value=value).grid(row=r, column=c, sticky="w")
         tk.Checkbutton(par, text=self.tr("kinematics.paint"), variable=v["paint"]).grid(row=2, column=3, sticky="w")
+        self.kinematics_per_set = dict(prev.get("per_set") or {})
+        tk.Button(par, text=self.tr("kinematics.per_set"), command=lambda: self._open_per_set(cloud)
+                  ).grid(row=0, column=4, sticky="w", padx=6)  # U200
         entries, top = ENTRIES, len(radios)
         for i, (key, label) in enumerate(entries):
             r, c = top + i // 2, (i % 2) * 2
@@ -227,7 +244,8 @@ class _KinematicsMixin:
             tk.Entry(par, textvariable=v[key], width=8).grid(row=r, column=c + 1, sticky="w", padx=4)
         tk.Checkbutton(par, text=self.tr("kinematics.no_budget"), variable=v["no_budget"]
                        ).grid(row=top + len(entries) // 2, column=2, columnspan=2, sticky="w", padx=6)
-        run = lambda *_: self._run_kinematics(cloud, {k: x.get() for k, x in v.items()})
+        run = lambda *_: self._run_kinematics(cloud, {**{k: x.get() for k, x in v.items()},
+                                                      "per_set": dict(self.kinematics_per_set)})
         button = tk.Button(par, text=self.tr("kinematics.run"), bg="#d1e7dd", width=16, command=run)
         for w in par.winfo_children():  # Enter in the parameters runs (as facet export), not in the table
             w.bind("<Return>", run)
@@ -260,6 +278,37 @@ class _KinematicsMixin:
         self._fill_kinematics_table()
         self._build_stability(win, cloud)  # E5 "Stability" section (gui_stability, U47)
 
+    def _open_per_set(self, cloud):
+        """U200: persistence option and coverage % per joint set (empty = the main window's values)."""
+        import kinematics_cc
+        ids = kinematics_cc.set_ids(cloud)
+        win = tk.Toplevel(self.kinematics_window)
+        win.title(self.tr("kinematics.per_set_title"))
+        win.transient(self.kinematics_window)
+        names = {"": self.tr("kinematics.mode_default"), "unlimited": self.tr("kinematics.infinite"),
+                 "outline": self.tr("kinematics.actual"), "seen": self.tr("kinematics.seen")}
+        em = tkfont.nametofont("TkDefaultFont").measure("0")
+        tk.Label(win, text=self.tr("kinematics.per_set_note"), fg="#555555", wraplength=60 * em, justify=tk.LEFT
+                 ).grid(row=0, column=0, columnspan=3, sticky="w", padx=8, pady=6)
+        tk.Label(win, text=self.tr("kinematics.persistence")).grid(row=1, column=1, sticky="w", padx=4)
+        tk.Label(win, text=self.tr("kinematics.coverage")).grid(row=1, column=2, sticky="w", padx=4)
+        rows = {}
+        for r, s in enumerate(ids, 2):
+            m, cov = self.kinematics_per_set.get(s, ("", ""))
+            mv, cv = tk.StringVar(value=names[m]), tk.StringVar(value=cov)
+            tk.Label(win, text=f"J{s}").grid(row=r, column=0, sticky="w", padx=8)
+            ttk.Combobox(win, textvariable=mv, values=list(names.values()), state="readonly", width=28
+                         ).grid(row=r, column=1, sticky="w", padx=4, pady=1)
+            tk.Entry(win, textvariable=cv, width=8).grid(row=r, column=2, sticky="w", padx=4)
+            rows[s] = (mv, cv)
+
+        def ok():
+            back = {t: k for k, t in names.items()}
+            self.kinematics_per_set = {s: (back[mv.get()], cv.get().strip()) for s, (mv, cv) in rows.items()
+                                       if back[mv.get()] or cv.get().strip()}
+            win.destroy()
+        tk.Button(win, text="OK", width=10, command=ok).grid(row=len(ids) + 2, column=0, columnspan=3, pady=8)
+
     def _run_kinematics(self, cloud, raw):
         import kinematics_cc
         import stereonet
@@ -272,14 +321,16 @@ class _KinematicsMixin:
             return
         dlg = None
         try:
+            modes = {s: p["set_modes"].get(s, p["default_mode"]) for s in kinematics_cc.set_ids(cloud)}
             disc, merge_log = kinematics_cc.disc_from_cloud(cloud, p["actual"], p["min_block_thickness"],
-                                                             p["merge_angle_deg"])
+                                                             p["merge_angle_deg"], modes, p["set_coverage"])
             LOG.info("kinematics: pre-merge (U76) %s", merge_log)
             dlg = DSEProgressDialog(self.root, title)
             dlg.lbl_title.config(text=self.tr("kinematics.progress"))
             blocks, wlog = rock_blocks.find_blocks(
                 np.asarray(cloud.points(), dtype=np.float64), disc, mode=p["mode"], W=p["W"], H_max=p["H_max"],
-                window_budget_s=p["window_budget_s"], progress=dlg.update_progress, min_volume=p["min_volume"])
+                window_budget_s=p["window_budget_s"], progress=dlg.update_progress, min_volume=p["min_volume"],
+                f_min=p["f_min"])
             rows = compute_rows(blocks, disc, p)
             face = free_face(cloud.points())
         except stereonet.CalculationCancelledException:

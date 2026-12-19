@@ -1,6 +1,10 @@
 # DSEPy-plus findings (newest § on top, simple words)
 
-## §52 'Actual persistence' with one outline per joint patch finds no blocks (s84, K1 tried, not merged)
+## §53 Persistence per joint set: what each choice gives on Perozzo (s84b, U200)
+- Each joint set can now be: infinite (cuts everything; e.g. bedding that runs beyond the outcrop), one outline per plane (the old 'actual'), or 'as seen' (only the scanned patches). A face between two rock pieces counts as a joint when 'Joint coverage to cut' of it (default 95 %) lies inside the outlines; lower it to let joints reach further. Per-set values in 'Per set...'.
+- Perozzo 20 m crop, all sets the same: outline 95 %: 49 blocks, 40 can come out; as seen 95 %: 0; as seen 50 %: 4 (4); as seen 20 %: 12 (8). Infinite (s79, before the off-scan filter): 1243 blocks, 156 could come out.
+- Other programs (DESIGN_K1 §2): the usual middle case is a joint SIZE per set from the measured trace lengths (a fitted law), used as discs (DFN, Kong et al. 2021) or as a length check (RocPlane, UnWedge). That is the 4th option, built with task 1m.
+ 'Actual persistence' with one outline per joint patch finds no blocks (s84, K1 tried, not merged)
 - Today 'actual persistence' draws ONE outline (convex hull) around all scanned points of a joint plane. On the Perozzo 20 m crop 37 of the 40 joint planes are made of several separate patches (median 9, max 262), and the outlines cover 5748 m2 while only 1372 m2 of joint were scanned: the rock between patches (rock bridges) is treated as cut.
 - Trial (branch wt/s84-k1-patch-hulls): one outline per touching patch. Perozzo crop with actual persistence: 0 blocks (with the single outline: 49). Ouray 3 m crop: 0 blocks either way, block search 164 s -> 211 s.
 - Why: the scan only sees a joint where it is already open on the cliff face. The joints BEHIND a block that is still in place are hidden, so no inner face of a block is 95 % covered by a scanned patch (f_min, U39), every piece glues to the rock mass and nothing can come out. 'Only what was scanned' is the lower bound of persistence (K4: blocks too small or none), the single outline sits somewhere between, 'infinite' is the upper bound.

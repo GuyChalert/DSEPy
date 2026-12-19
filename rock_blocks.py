@@ -21,7 +21,7 @@ from scipy.optimize import linprog
 from scipy.spatial import ConvexHull, HalfspaceIntersection, QhullError, cKDTree
 from scipy.spatial.distance import pdist
 
-from facet_export import _plane_basis, best_fit_plane, mesh_points
+from facet_export import _plane_basis, best_fit_plane, mesh_points, touching_patches
 
 GROUND, BOX, FOOTPRINT = -1, -2, -3  # FOOTPRINT: prism side of a mesh triangle (open edge of the mesh, s29)
 LOG = logging.getLogger(__name__)
@@ -460,13 +460,17 @@ def _window_pieces(win, ground, H_max, disc, max_planes, max_pieces, entry, dead
     return pieces
 
 
-def facet_polygons(groups):
-    """Extent polygon of each plane group (actual persistence, DESIGN_E3 1 and 2.4) -> list of (k, 3).
+def facet_polygons(groups, per_patch=False):
+    """Extent polygons of each plane group (actual persistence, DESIGN_E3 1 and 2.4) -> per group a (k, 3)
+    array (one outline) or, per_patch=True, a list of (k, 3) arrays (one per touching patch, 'as seen').
 
-    As stereonet.analyze_persistence: the group points in 2D coordinates of their plane, 2D convex
-    hull, lifted back (here onto the plane n.x + D = 0 itself). Convex hull, no dilation: own choice
-    (to confirm, U39 of DESIGN_E3). groups: dicts with normal, D, points (_cluster_plane_groups).
-    Fewer than 3 points or collinear points -> empty (0, 3): the facet covers nothing.
+    As stereonet.analyze_persistence: points in 2D coordinates of their plane, 2D convex hull, lifted back
+    (here onto the plane n.x + D = 0 itself). Convex hull, no dilation: own choice (to confirm, U39 of DESIGN_E3).
+    per_patch (K1, U200, DESIGN_K1): one hull per touching patch (facet_export.touching_patches, U183) = only the
+    joint seen (lower bound); the default one hull over the whole group fills the rock bridges between patches
+    (Perozzo 20 m crop: 37 of 40 groups have several patches, hulls 5748 m2 for 1372 m2 scanned, FINDINGS §52).
+    groups: dicts with normal, D, points (_cluster_plane_groups). A patch with fewer than 3 points or collinear
+    points covers nothing (dropped); no patch left -> empty (0, 3).
     """
     out = []
     for g in groups:
@@ -475,10 +479,15 @@ def facet_polygons(groups):
         P = np.asarray(g["points"], float).reshape(-1, 3)
         P = P - (P @ n + g["D"])[:, None] * n
         u, v = _plane_basis(n)
-        try:
-            out.append(P[ConvexHull(np.column_stack([P @ u, P @ v])).vertices])
-        except (QhullError, ValueError):
-            out.append(np.zeros((0, 3)))
+        labels = touching_patches(P) if per_patch else np.zeros(len(P), int)
+        hulls = []
+        for k in np.unique(labels):
+            Q = P[labels == k]
+            try:
+                hulls.append(Q[ConvexHull(np.column_stack([Q @ u, Q @ v])).vertices])
+            except (QhullError, ValueError):
+                pass
+        out.append(hulls[0] if len(hulls) == 1 else hulls if hulls else np.zeros((0, 3)))
     return out
 
 
@@ -555,7 +564,9 @@ def fuse_pieces(pieces, disc, f_min=F_MIN, deadline=None):
 
     Clustering of sub-blocks across fictitious joints (Warburton 1985, C&G 11(6):707-712; Yu et al.
     2009, C&G 36(6):953-959). Coverage of a shared face = area(shared ∩ facet polygon) / area(shared),
-    facet polygon = disc["polygons"][label] (None or no "polygons" key = infinite persistence, coverage 1).
+    facet polygon = disc["polygons"][label] (None or no "polygons" key = infinite persistence, coverage 1; a list of
+    polygons = one per touching patch, K1: areas summed, capped at 1). disc["f_min"] (optional, per plane, NaN =
+    the f_min argument): the coverage threshold of that plane's set (U200: user-tunable per set).
     Artificial shared faces (BOX, e.g. the prism sides of cut_by_ground_mesh) have coverage 0.
     Coverage < f_min (own choice 0.95, to confirm U39) -> same block (union-find).
     Block faces = piece faces minus the parts shared inside the block (convex fragments, outward CCW);
@@ -563,8 +574,9 @@ def fuse_pieces(pieces, disc, f_min=F_MIN, deadline=None):
     checked in tests). open = an exterior face is BOX or FOOTPRINT. sets = sorted disc["set_ids"] of the joint faces
     (plane indices if no set_ids).
     """
-    polygons, sids = disc.get("polygons"), disc.get("set_ids")
+    polygons, sids, fmins = disc.get("polygons"), disc.get("set_ids"), disc.get("f_min")
     parent = list(range(len(pieces)))
+    boxes = {}
 
     def find(x):
         while parent[x] != x:
@@ -583,10 +595,18 @@ def fuse_pieces(pieces, disc, f_min=F_MIN, deadline=None):
             cover = 0.0
         elif facet is None:
             cover = 1.0
-        else:
+        else:  # K1: a list = one hull per touching patch; overlapping hulls could count twice, so capped at 1
             n = pieces[p]["halfspaces"][pieces[p]["faces"][i]["row"], :3]
-            cover = polygon_area(clip_polygon(s, facet, n)) / polygon_area(s) if len(facet) >= 3 else 0.0
-        if cover < f_min:
+            if lab not in boxes:  # hulls whose bounding box misses the shared face's cannot overlap it (same result)
+                hs = [f for f in ([facet] if isinstance(facet, np.ndarray) else facet) if len(f) >= 3]
+                boxes[lab] = (hs, np.array([f.min(axis=0) for f in hs]).reshape(-1, 3),
+                              np.array([f.max(axis=0) for f in hs]).reshape(-1, 3))
+            hs, lo, hi = boxes[lab]
+            tol = 1e-9 * max(1.0, float(np.abs(s).max()))
+            near = np.flatnonzero(np.all((lo <= s.max(axis=0) + tol) & (hi >= s.min(axis=0) - tol), axis=1))
+            cover = min(1.0, sum(polygon_area(clip_polygon(s, hs[h], n)) for h in near) / polygon_area(s))
+        f = f_min if lab < 0 or fmins is None or not np.isfinite(fmins[lab]) else fmins[lab]
+        if cover < f:
             parent[find(p)] = find(q)
     size = {}
     for p in range(len(pieces)):

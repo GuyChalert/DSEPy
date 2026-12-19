@@ -6,6 +6,7 @@ All notable changes to DSEPy are documented in this file.
 
 ### Added
 
+- Kinematics: persistence can be set per joint set (infinite, one outline per plane, or only the scanned patches 'as seen') in 'Per set...'; new field 'Joint coverage to cut (%)' (default 95, also per set) lets joints reach further than what was scanned.
 - Rockfall: hard impacts bounce less (normal restitution lowered with impact speed, as Rockyfor3D); tick box 'Lower the normal restitution Rn at fast impacts', on by default. Bounce height is also given normal to the ground (CSV column max_hn_m, new CloudCompare field). The window warns that published coefficients were fitted on 2-5 m terrain models.
 - Stability: blocks that cannot come out are now shown and exported as 'not removable' instead of 'stable'.
 - Key blocks: toppling blocks are classed 'rotation' and ambiguous ones 'unresolved' instead of 'key block'.

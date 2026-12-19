@@ -20,7 +20,18 @@ def test_parse_params_defaults():
     p = gk.parse_params(gk.DEFAULTS)
     assert p == dict(actual=False, mode="plane", phi=30.0, c=0.0, gamma=27.0, target=1.5, W=None, H_max=None,
                      window_budget_s=120.0, min_block_thickness=0.01, fill=0.0, merge_angle_deg=5.0, min_volume=1e-4,
-                     paint=True, colour_by="mechanism")
+                     paint=True, colour_by="mechanism", default_mode="unlimited", set_modes={}, set_coverage={},
+                     f_min=0.95)
+
+
+def test_parse_params_per_set_persistence_u200_s84():
+    p = gk.parse_params(dict(gk.DEFAULTS, persistence="seen", coverage="80",
+                             per_set={1: ("unlimited", ""), 3: ("", "60,5")}))
+    assert p["default_mode"] == "seen" and p["f_min"] == 0.8
+    assert p["set_modes"] == {1: "unlimited"} and p["set_coverage"] == {3: 0.605}
+    for bad in (dict(coverage="0"), dict(coverage="101"), dict(per_set={2: ("", "x")})):
+        with pytest.raises(ValueError, match="coverage"):
+            gk.parse_params(dict(gk.DEFAULTS, **bad))
 
 
 def test_parse_params_s63_fields():
@@ -36,7 +47,8 @@ def test_parse_params_options_and_errors():
     raw = dict(gk.DEFAULTS, persistence="actual", ground="mesh", no_budget=True, budget="x", W="4,5", H_max="2")
     p = gk.parse_params(raw)
     assert p["actual"] and p["mode"] == "mesh" and p["window_budget_s"] is None
-    assert p["min_block_thickness"] == 0.0 and p["W"] == 4.5 and p["H_max"] == 2.0
+    assert p["min_block_thickness"] == 0.01 and p["W"] == 4.5 and p["H_max"] == 2.0  # U200: merge only unlimited sets
+    assert p["default_mode"] == "outline"
     for key, bad in (("phi", "95"), ("gamma", "0"), ("target", "0.9"), ("fill", "1.2"), ("budget", "0"),
                      ("c", "abc"), ("W", "-1")):
         with pytest.raises(ValueError, match=key):

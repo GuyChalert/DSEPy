@@ -306,12 +306,29 @@ def test_facet_polygons_hull_on_plane():
     n = plane_normal(60, 180)
     u, v = _plane_basis(n)
     c = np.array([1.0, 2.0, 3.0])
-    ab = np.random.default_rng(0).uniform([0, 0], [2, 3], (200, 2))
-    pts = c + np.vstack([ab, [[0, 0], [2, 0], [2, 3], [0, 3]]]) @ np.array([u, v]) + 0.01 * n  # 1 cm off
+    ab = np.array([[a, b] for a in np.linspace(0, 2, 21) for b in np.linspace(0, 3, 31)])  # s84: one touching patch
+    pts = c + ab @ np.array([u, v]) + 0.01 * n  # 1 cm off
     poly, empty = facet_polygons([dict(normal=n, D=-n @ c, points=pts),
                                   dict(normal=n, D=0.0, points=pts[:2])])
     assert len(poly) == 4 and abs(polygon_area(poly) - 6.0) < 1e-12
     assert np.allclose(poly @ n - n @ c, 0.0, atol=1e-12) and empty.shape == (0, 3)
+
+
+def test_facet_polygons_one_hull_per_patch_k1_s84():
+    """K1: two 1 x 1 m patches of one plane group 3 m apart -> two hulls (area 1 m2 each, 1e-12), not one
+    4 x 1 m hull; a shared face over both patches and the gap is covered 2/4 (fuse_pieces, 1e-12)."""
+    g = np.linspace(0, 1, 11)
+    sq = np.array([[x, y, 0.0] for x in g for y in g])
+    pts = np.vstack([sq, sq + [3.0, 0, 0]])
+    assert len(facet_polygons([dict(normal=[0, 0, 1.0], D=0.0, points=pts)])[0]) == 4     # default: one outline
+    hulls = facet_polygons([dict(normal=[0, 0, 1.0], D=0.0, points=pts)], per_patch=True)[0]
+    assert isinstance(hulls, list) and len(hulls) == 2
+    assert all(abs(polygon_area(h) - 1.0) < 1e-12 for h in hulls)
+    pieces = cut_box((4, 1, 2), [[0, 0, 1]], [-1.0])  # shared face z = 1, x 0-4, y 0-1
+    lifted = [h + [0, 0, 1.0] for h in hulls]
+    assert len(fuse_pieces(pieces, dict(polygons=[lifted]), 0.95)) == 1      # 50 % covered: glued
+    assert len(fuse_pieces(pieces, dict(polygons=[lifted]), 0.49)) == 2      # 50 % >= 0.49: separate
+    assert len(fuse_pieces(pieces, dict(polygons=[lifted], f_min=np.array([0.4])), 0.95)) == 2  # per-set threshold
 
 
 def test_adjacency_two_cubes():

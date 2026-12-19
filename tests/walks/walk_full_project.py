@@ -1,8 +1,10 @@
 """Full-project walk on a REAL cloud: every DSEPy step in one CloudCompare session, in the real DSEPy window.
 
-    .venv/Scripts/python tests/walks/walk_full_project.py CLOUD.xyz [shots-name] [actual] [bond_force]
+    .venv/Scripts/python tests/walks/walk_full_project.py CLOUD.xyz [shots-name] [actual|seen] [cov=NN] [bond_force]
 
-actual: Kinematics with actual persistence (facet extent); bond_force: Support's bond length for the required force.
+actual: Kinematics with actual persistence (facet extent); seen: only the scanned patches (U200); cov=NN: joint
+coverage to cut in % (default 95; the entry's Return starts the run); bond_force: Support's bond length for the
+required force.
 
 CLOUD: '//X Y Z Nx Ny Nz' ASCII in local coordinates (CloudCompare's big-coordinate shift dialog is not handled),
 e.g. the 20 m Perozzo (2024, CC BY 4.0) crop of FINDINGS §43. Steps 1-3 with default parameters, Export Facets,
@@ -64,7 +66,13 @@ def main(cloud, name="full_project", *opts):
         cc_walk.wait_window(r"^Kinematics$", timeout=30)
         if "actual" in opts:
             cc_walk.tk_button(walk, "Kinematics", "Actual (facet extent)")
-        cc_walk.tk_button(walk, "Kinematics", "Run")
+        if "seen" in opts:
+            cc_walk.tk_button(walk, "Kinematics", "As seen (scanned patches only)")
+        cov = next((o[4:] for o in opts if o.startswith("cov=")), None)
+        if cov:  # Return in a parameter entry runs (gui_kinematics binding)
+            cc_walk.tk_entry(walk, "Kinematics", "Joint coverage to cut (%)", cov)
+        else:
+            cc_walk.tk_button(walk, "Kinematics", "Run")
         line = step(walk, "kinematics", start, ("Kinematics:", "Kinematics failed"), timeout=3600)
         step(walk, "removable", start, ("removable",), timeout=30)
         ok["kinematics"] = "block(s)" in line

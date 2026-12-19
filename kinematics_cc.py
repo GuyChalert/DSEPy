@@ -35,22 +35,41 @@ def groups_from_cloud(cloud, d_tolerance=1.0e-5):
             for g in stereonet._cluster_plane_groups(cloud, int(f), d_tolerance)]
 
 
+PERSISTENCE_MODES = ("unlimited", "outline", "seen")  # U200 / DESIGN_K1 ("statistical" comes with task 1m)
+
+
+def set_ids(cloud):
+    """Joint set ids (> 0) of the cloud's 'Discontinuity Set (DS)' field, sorted; [] without the field."""
+    i = cloud.getScalarFieldIndexByName("Discontinuity Set (DS)")
+    return [] if i < 0 else sorted(int(v) for v in np.unique(np.asarray(cloud.getScalarField(i).asArray(), int)) if v > 0)
+
+
 def disc_from_cloud(cloud, actual_persistence=False, min_block_thickness=rock_blocks.MIN_BLOCK_THICKNESS,
-                    merge_angle_deg=rock_blocks.MERGE_ANGLE_DEG):
+                    merge_angle_deg=rock_blocks.MERGE_ANGLE_DEG, set_modes=None, coverage=None):
     """Discontinuities of a cloud for find_blocks -> (disc, merge log or None).
 
     Infinite persistence (s37, U76): planes of one set closer than min_block_thickness (m, default = the spacing
     tool's "Minimum spacing" 0.01) and within merge_angle_deg (default 5, U92) are merged first
     (rock_blocks.merge_near_planes; min_block_thickness None or 0 = no merge).
     Actual persistence: no merge, facet polygons per plane. The time budget per window is find_blocks'
-    window_budget_s (default rock_blocks.WINDOW_BUDGET_S, any value, None = no budget; U73)."""
+    window_budget_s (default rock_blocks.WINDOW_BUDGET_S, any value, None = no budget; U73).
+    U200 (DESIGN_K1): set_modes {set id: PERSISTENCE_MODES entry} overrides the default per set ("unlimited" =
+    infinite; "outline" = one hull per plane, the old actual persistence; "seen" = one hull per scanned patch);
+    the default is "outline" if actual_persistence else "unlimited". Only unlimited sets are pre-merged.
+    coverage {set id: fraction 0-1} -> disc["f_min"] per plane (NaN = find_blocks' f_min)."""
     groups = groups_from_cloud(cloud)
-    if actual_persistence:
-        return rock_blocks.planes_from_groups(groups, rock_blocks.facet_polygons(groups)), None
+    default = "outline" if actual_persistence else "unlimited"
+    mode = lambda g: (set_modes or {}).get(int(g["family_id"]), default)  # noqa: E731
+    unl = [g for g in groups if mode(g) == "unlimited"]
+    fin = [g for g in groups if mode(g) != "unlimited"]
     log = None
-    if min_block_thickness:
-        groups, log = rock_blocks.merge_near_planes(groups, min_block_thickness, merge_angle_deg)
-    return rock_blocks.planes_from_groups(groups), log
+    if unl and min_block_thickness:
+        unl, log = rock_blocks.merge_near_planes(unl, min_block_thickness, merge_angle_deg)
+    polys = [None] * len(unl) + [rock_blocks.facet_polygons([g], per_patch=mode(g) == "seen")[0] for g in fin]
+    disc = rock_blocks.planes_from_groups(unl + fin, polys)
+    if coverage:
+        disc["f_min"] = np.array([coverage.get(int(s), np.nan) for s in disc["set_ids"]], float)
+    return disc, log
 
 
 def _codes(ids, labels, names):
