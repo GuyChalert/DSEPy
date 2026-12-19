@@ -6,6 +6,8 @@ All notable changes to DSEPy are documented in this file.
 
 ### Added
 
+- Kinematics: 'Colour by: Stability' paints the blocks yellow (no stability result yet), green (not removable), blue (stable), orange (marginal) or red (unstable); Compute FS repaints them. 'Show selected block' (block mesh selected in CloudCompare) or a double-click on a table row opens a Block window with the block's geometry, kinematics / key-block class, stability, support and rockfall results.
+
 - Support window: bolt mode (passive dowel / tensioned anchor, also per block with 'Tensioned anchor for selected blocks'), load share (equal / sum), 'Grout the free length' and 'Temporary support' ticks, design method (global safety factor or limit state with EN 1997-1 DA1-C2 / DA2* / DA3 and Italy NTC 2018 presets; every factor editable), grout-bar bond table (cement, threadbar, resin) and the expansion shell anchored length. In limit state the stable blocks are re-checked with the factored strengths and bolted if they fail. New 'Mode' column; the CSV gets the preset, factors and grout tick.
 
 - Bolt design (numerics; Support window fields follow): passive dowels (default) or tensioned anchors, each bolt checked for steel, bond beyond the joint (grout-bar and grout-rock) and stripping out of the block; safety-factor or limit-state design with EN 1997-1 (DA1-C2, DA2*, DA3) or Italian NTC 2018 presets; bolt kinds (grouted / resin bar, hollow bar, strand, Split Set, Swellex, expansion shell; friction bolts only for temporary support); load shared equally or summed (SWedge style); note on flat holes.

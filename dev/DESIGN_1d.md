@@ -42,5 +42,8 @@ Tests: a box block with a known free face -> basis axes, projected corners exact
 without Stability ('not run'); colour table per status.
 
 ## 4. Slices
+**1d-a DONE s90b** (`block_view.py`, `gui_block.py`, kinematics_cc STAB_COLOURS, gui_kinematics 'Show selected block'
++ double-click on columns 2+, gui_stability repaints when colour_by = stability). Vertices for geometry come from the
+face polygons (rock_blocks.block_mesh only takes the convex-piece form). Window = summary tree only.
 1d-a: stability colours + 'Show selected' + double-click (pick only opens a stub window listing the summary).
 1d-b: front view + walk (walk_e3f extended: pick by the Tk command channel, screenshot of the Block window).
